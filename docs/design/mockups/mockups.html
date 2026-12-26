@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8" />
+<title>Legio Chess · Puzzles & Ranks mockups</title>
+<style>
+@font-face { font-family: Cinzel; font-weight: 900; src: url(../../../node_modules/@fontsource/cinzel/files/cinzel-latin-900-normal.woff2); }
+@font-face { font-family: Cinzel; font-weight: 700; src: url(../../../node_modules/@fontsource/cinzel/files/cinzel-latin-700-normal.woff2); }
+@font-face { font-family: Inter; font-weight: 100 900; src: url(../../../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2); }
+:root { --bg: #120708; --text: #EBE0CA; --muted: #B5A28C; --gold: #E7C24E; --goldfill: linear-gradient(180deg,#FFF9DC 0%,#F6DC7E 38%,#D8AE34 52%,#EBC95A 78%,#C99A1E 100%);
+  --goldline: linear-gradient(90deg,#7A5A08 0%,#FFF8D6 22%,#E0B93A 45%,#9A7410 60%,#FBE89A 80%,#7A5A08 100%); --enamel: linear-gradient(180deg,#C63C52 0%,#B02A40 46%,#7E1626 50%,#8A1A2C 78%,#9E2236 100%); }
+* { box-sizing: border-box; margin: 0; }
+body { background: #222; display: flex; gap: 24px; padding: 24px; font: 500 14px/18px Inter, sans-serif; color: var(--text); }
+.phone { position: relative; width: 390px; height: 844px; overflow: hidden; background: radial-gradient(120% 55% at 30% 0%,#2E0C12 0%,#120708 70%); }
+.head { display: flex; align-items: center; gap: 12px; height: 64px; padding: 0 16px; }
+.menu { width: 20px; height: 14px; border-top: 2px solid #F0D27A; border-bottom: 2px solid #F0D27A; position: relative; } .menu::after { content: ""; position: absolute; left: 0; right: 0; top: 4px; border-top: 2px solid #F0D27A; }
+.head h1 { flex: 1; font: 900 22px Cinzel; letter-spacing: .03em; }
+.ins { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 35% 30%,#F6DE8A,#B08A24 60%,#6E5208); box-shadow: 0 0 0 1.5px #6E5208, inset 0 1px 0 #fff8d6; color: #1A0A0B; font: 900 11px Cinzel; }
+.hair { height: 2px; background: var(--goldline); margin: 0 16px; }
+.btn { display: flex; justify-content: space-between; align-items: center; height: 52px; margin: 0 20px; padding: 0 18px; color: #FFF8F0; font: 700 16px Inter; border: 2px solid transparent; background: var(--enamel) padding-box, linear-gradient(180deg,#FFF8D6,#F2CE5A 30%,#8A6608 55%,#D4A82A 80%,#FBE89A) border-box; box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 3px 7px rgba(0,0,0,.5); }
+.tabs { position: absolute; left: 0; right: 0; bottom: 0; height: 62px; display: flex; background: linear-gradient(180deg,#2A1014,#0C0405); border-top: 3px solid #C9A24A; }
+.tabs b { flex: 1; display: grid; place-items: center; font-weight: 700; } .tabs b.on { color: #F0D27A; }
+.cap { position: absolute; left: 20px; right: 20px; color: var(--muted); }
+/* path */
+.road { position: absolute; left: 0; top: 70px; width: 390px; height: 560px; }
+.stone { position: absolute; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; display: grid; place-items: center; font: 900 17px Cinzel; }
+.stone.done { background: var(--goldfill); color: #1A0A0B; box-shadow: 0 0 0 2px #6E5208, 0 3px 6px rgba(0,0,0,.5); }
+.stone.cur { width: 76px; height: 76px; margin: -38px 0 0 -38px; background: radial-gradient(circle at 40% 30%,#B02A40,#6E1322); color: #FFE9A6; font-size: 24px; box-shadow: 0 0 0 3px #E7C24E, 0 0 0 5px #6E5208, 0 0 28px rgba(231,194,78,.45); }
+.stone.new { background: #1c0b0e; color: #B5A28C; box-shadow: inset 0 0 0 2px #C9A24A; }
+.lbl { position: absolute; font: 700 14px Cinzel; letter-spacing: .03em; white-space: nowrap; } .lbl small { display: block; font: 500 12px Inter; color: var(--muted); letter-spacing: 0; }
+.banner { position: absolute; width: 46px; height: 66px; background: var(--enamel); clip-path: polygon(0 0,100% 0,100% 100%,50% 82%,0 100%); box-shadow: inset 0 0 0 2px #E7C24E; }
+.banner i { position: absolute; left: 8px; right: 8px; height: 2px; background: #F6DC7E; }
+/* lamps */
+.bridge { position: absolute; left: 14px; right: 14px; top: 190px; height: 170px; }
+.arch { position: absolute; bottom: 0; width: 48px; height: 110px; border: 6px solid #8A6231; border-bottom: 0; border-radius: 24px 24px 0 0; background: linear-gradient(#1c0b0e,#120708); }
+.deck { position: absolute; left: 0; right: 0; bottom: 104px; height: 12px; background: linear-gradient(180deg,#B08A24,#6E4B22); border-radius: 2px; box-shadow: 0 2px 0 #3a2410; }
+.lamp { position: absolute; top: 18px; left: 50%; width: 18px; height: 24px; margin-left: -9px; border-radius: 4px 4px 9px 9px; background: #3a191e; box-shadow: inset 0 0 0 1.5px #8A6231; }
+.lamp.gold { background: radial-gradient(circle at 50% 60%,#FFF6C9,#F4D15E 40%,#C8981C); box-shadow: 0 0 18px 6px rgba(244,209,94,.55), inset 0 0 0 1.5px #6E5208; }
+.lamp.bronze { background: radial-gradient(circle at 50% 60%,#F3D9B0,#C48A4A 45%,#7A5527); box-shadow: 0 0 14px 4px rgba(196,138,74,.45), inset 0 0 0 1.5px #4A3014; }
+.day { position: absolute; bottom: -22px; left: 0; right: 0; text-align: center; font: 700 12px Inter; color: var(--muted); }
+.board { position: absolute; left: 95px; top: 420px; width: 200px; height: 200px; display: grid; grid-template-columns: repeat(8,1fr); box-shadow: 0 0 0 4px #C9A24A, 0 0 0 5px #6E5208; }
+.board i { background: #E2D6BE; } .board i.d { background: #8C3F45; }
+/* ranks */
+.ladder { position: absolute; left: 20px; right: 20px; top: 224px; display: flex; flex-direction: column; gap: 6px; }
+.rung { display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 10px; background: #1c0b0e; box-shadow: inset 0 0 0 1px rgba(201,162,74,.45); }
+.rung.me { box-shadow: inset 0 0 0 2px #E7C24E; background: #2a1114; }
+.rung .ins { width: 28px; height: 28px; font-size: 9px; } .rung .ins.br { background: radial-gradient(circle at 35% 30%,#E9C08A,#8A6231 60%,#4A3014); box-shadow: 0 0 0 1.5px #3a2410; }
+.rung b { flex: 1; font: 700 15px Cinzel; } .rung span { color: var(--muted); font-weight: 600; }
+.xpbar { position: absolute; left: 20px; right: 20px; top: 200px; height: 10px; background: #2A1114; box-shadow: inset 0 0 0 1px #6E5208; } .xpbar i { display: block; height: 100%; width: 58%; background: var(--goldfill); }
+.big { position: absolute; left: 0; right: 0; top: 74px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.big .ins { width: 64px; height: 64px; font-size: 18px; }
+</style></head>
+<body>
+<!-- 1 · Path -->
+<div class="phone" id="path">
+  <div class="head"><span class="menu"></span><h1>Learn</h1><span class="ins">V</span></div>
+  <div class="hair"></div>
+  <svg class="road" viewBox="0 0 390 560"><path d="M70 500 C 170 470, 300 470, 300 400 S 90 360, 110 290 S 320 250, 290 180 S 110 140, 130 70" fill="none" stroke="#C9A24A" stroke-width="6" stroke-dasharray="2 12" stroke-linecap="round"/></svg>
+  <div class="stone done" style="left:70px;top:570px">I</div><div class="lbl" style="left:106px;top:560px">The March<small>5 stitches</small></div>
+  <div class="stone done" style="left:300px;top:470px">II</div><div class="lbl" style="left:190px;top:500px">The Camp<small>3 stitches</small></div>
+  <div class="stone done" style="left:110px;top:360px">III</div><div class="lbl" style="left:150px;top:350px">The Signal<small>2 of 3</small></div>
+  <div class="stone cur" style="left:290px;top:250px">IV</div><div class="lbl" style="left:120px;top:236px">The Pay<small>in progress · 1 of 3</small></div>
+  <div class="banner" style="left:318px;top:182px"><i style="top:12px"></i><i style="top:20px"></i><i style="top:28px"></i><i style="top:36px;background:#6E1322"></i></div>
+  <div class="stone new" style="left:130px;top:140px">V</div><div class="lbl" style="left:168px;top:128px">The Augur<small>Reading the engine</small></div>
+  <div class="stone new" style="left:250px;top:88px;display:none">VI</div>
+  <div class="cap" style="top:648px">10 of 22 stitches · Stop VI "The Battle" opens after V</div>
+  <div style="position:absolute;left:0;right:0;top:690px"><div class="btn"><span>Continue · The Pay</span><span>→</span></div></div>
+  <div class="tabs"><b>Home</b><b>Battle</b><b>Play</b><b class="on">Learn</b></div>
+</div>
+
+<!-- 2 · Seven Lamps -->
+<div class="phone" id="lamps">
+  <div class="head"><span class="menu"></span><h1>Puzzles</h1><span class="ins">V</span></div>
+  <div class="hair"></div>
+  <p class="cap" style="top:84px;font:700 18px Cinzel;color:#F0D27A">Seven Lamps</p>
+  <p class="cap" style="top:112px">Span 3 · 5 of 7 lamps lit · best: 2 spans</p>
+  <div class="bridge">
+    <div class="deck"></div>
+    <div class="arch" style="left:0"><span class="lamp gold"></span><span class="day">Mon</span></div>
+    <div class="arch" style="left:52px"><span class="lamp gold"></span><span class="day">Tue</span></div>
+    <div class="arch" style="left:104px"><span class="lamp bronze"></span><span class="day">Wed</span></div>
+    <div class="arch" style="left:156px"><span class="lamp gold"></span><span class="day">Thu</span></div>
+    <div class="arch" style="left:208px;border-color:#E7C24E"><span class="lamp gold"></span><span class="day" style="color:#F0D27A">Fri</span></div>
+    <div class="arch" style="left:260px"><span class="lamp"></span><span class="day">Sat</span></div>
+    <div class="arch" style="left:312px"><span class="lamp"></span><span class="day">Sun</span></div>
+  </div>
+  <p class="cap" style="top:392px;text-align:center;color:#EBE0CA;font-weight:700">Today · Discovered check · ★★★</p>
+  <div class="board" id="b"></div>
+  <p class="cap" style="top:640px;text-align:center">White to move. Gold lamp without a hint, bronze with one.</p>
+  <div style="position:absolute;left:0;right:0;top:690px"><div class="btn"><span>Solve today's puzzle</span><span>→</span></div></div>
+  <div class="tabs"><b>Home</b><b>Battle</b><b>Play</b><b>Learn</b></div>
+</div>
+
+<!-- 3 · Ranks -->
+<div class="phone" id="ranks">
+  <div class="head"><span class="menu"></span><h1>Your rank</h1></div>
+  <div class="hair"></div>
+  <div class="big"><span class="ins">V</span><b style="font:900 22px Cinzel;letter-spacing:.04em;color:#F0D27A">OPTIO</b><span style="color:#B5A28C">1,820 XP · 380 to Signifer</span></div>
+  <div class="xpbar"><i></i></div>
+  <div class="ladder">
+    <div class="rung"><span class="ins">X</span><b>Legatus</b><span>13,000</span></div>
+    <div class="rung"><span class="ins">IX</span><b>Tribunus</b><span>8,500</span></div>
+    <div class="rung"><span class="ins">VIII</span><b>Primus Pilus</b><span>5,500</span></div>
+    <div class="rung"><span class="ins">VII</span><b>Centurio</b><span>3,500</span></div>
+    <div class="rung"><span class="ins">VI</span><b>Signifer</b><span>2,200</span></div>
+    <div class="rung me"><span class="ins">V</span><b>Optio</b><span>1,300 · you</span></div>
+    <div class="rung"><span class="ins br">IV</span><b>Tesserarius</b><span>700</span></div>
+    <div class="rung"><span class="ins br">III</span><b>Immunis</b><span>300</span></div>
+    <div class="rung"><span class="ins br">II</span><b>Miles</b><span>100</span></div>
+    <div class="rung"><span class="ins br">I</span><b>Tiro</b><span>0</span></div>
+  </div>
+  <p class="cap" style="top:690px">Last: +20 daily puzzle · +40 win vs level 4 · +5 battle watched</p>
+  <div class="tabs"><b>Home</b><b>Battle</b><b>Play</b><b>Learn</b></div>
+</div>
+<script>
+  // Board of Friday's puzzle: 4k3/8/8/8/4B3/1q6/8/4R1K1 (glyphs only, for the mockup).
+  const pos = { e8: "♚", e4: "♗", b3: "♛", e1: "♖", g1: "♔" };
+  const b = document.getElementById("b");
+  for (let r = 8; r >= 1; r--) for (const f of "abcdefgh") {
+    const i = document.createElement("i"); const dark = ("abcdefgh".indexOf(f) + r) % 2 === 1; if (!dark) i.className = "d";
+    i.style.cssText = "display:grid;place-items:center;font-size:20px;color:" + ("♚♛".includes(pos[f + r]) ? "#170A0A" : "#FCF6E8");
+    i.textContent = pos[f + r] || ""; b.appendChild(i);
+  }
+</script>
+</body></html>
