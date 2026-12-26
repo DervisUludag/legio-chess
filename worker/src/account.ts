@@ -67,6 +67,9 @@ async function userFor(env: AccountEnv, uid: string, create: boolean): Promise<s
 
 /** /api/me/progress (GET, PUT) and /api/me (DELETE). */
 export async function account(req: Request, env: AccountEnv, path: string[]): Promise<Response> {
+  // Public check for the app (no token, always 200, so the browser logs no error): is cloud save on?
+  if (path[1] === "status" && path.length === 2 && req.method === "GET")
+    return json({ cloud: Boolean(env.DB && env.FIREBASE_PROJECT_ID && !env.FIREBASE_PROJECT_ID.startsWith("PASTE")) });
   const auth = req.headers.get("authorization") ?? "";
   const uid = auth.startsWith("Bearer ") ? await verifyIdToken(auth.slice(7), env) : null;
   if (!uid) return json({ error: "sign in again" }, 401);

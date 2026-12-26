@@ -70,11 +70,12 @@ export function initCloud() {
   if (!CLOUD_ON) return;
   const href = window.location.href;
   void (async () => {
-    // The save server must be live (it answers 401 without a token). Until the D1-backed Worker is
-    // deployed, the feature stays hidden even though the Firebase config is in the build.
-    const probe = await fetch("/api/me/progress", { cache: "no-store" }).catch(() => null);
-    const body = probe?.status === 401 ? await probe.json().catch(() => null) : null;
-    if (!body || typeof body.error !== "string") return set({ status: "off" });
+    // The save server must be live: /api/me/status says {cloud: true} (200, so no console error).
+    // Until then the feature stays hidden even though the Firebase config is in the build.
+    const status = await fetch("/api/me/status", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .catch(() => null);
+    if (!status || status.cloud !== true) return set({ status: "off" });
     const a = await load();
     if (fb!.isSignInWithEmailLink(a, href)) {
       const email = localStorage.getItem(EMAIL_KEY);

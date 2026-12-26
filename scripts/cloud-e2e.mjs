@@ -30,7 +30,7 @@ const phone = async (theme, progress) => {
   );
   const page = await ctx.newPage();
   page.on("pageerror", (e) => errors.push(`${theme}: ${e.message}`));
-  page.on("console", (m) => m.type() === "error" && !/401|Failed to load resource/.test(m.text()) && errors.push(`${theme}: ${m.text()}`));
+  page.on("console", (m) => m.type() === "error" && errors.push(`${theme}: ${m.text()}`));
   page.shot = async (n) => {
     await page.locator("#settings-account").scrollIntoViewIfNeeded();
     await page.evaluate(() => window.scrollBy(0, -70));
