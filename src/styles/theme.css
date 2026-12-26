@@ -228,6 +228,7 @@ html[data-theme="steel"] {
   --bad-bg: rgba(255, 120, 100, 0.12);
   --scrim: rgba(8, 3, 4, 0.84);
   --piece-filter: none;
+  --tab-gold: #e6c387;
 }
 html[data-theme="light"] {
   color-scheme: light;
@@ -240,6 +241,7 @@ html[data-theme="light"] {
   --bad-bg: rgba(143, 28, 46, 0.1);
   --scrim: rgba(40, 26, 14, 0.7);
   --piece-filter: none;
+  --tab-gold: #7a5214;
 }
 html[data-theme="steel"] {
   color-scheme: dark;
@@ -253,5 +255,6 @@ html[data-theme="steel"] {
   --scrim: rgba(5, 7, 9, 0.84);
   /* Cooler white for the SVG pieces on steel (Fable's note in C5S/NOTES.md). */
   --piece-filter: saturate(0.4) brightness(1.02);
+  --tab-gold: #e6c387;
 }
 

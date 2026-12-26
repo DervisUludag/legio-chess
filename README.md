@@ -4,7 +4,9 @@ A mobile-first chess web app / PWA from the Decide in 3 "Who Wins?" chess shorts
 
 - **Battle:** build two armies with a live points counter and material limits, or load a battle from our videos.
 - **Who wins?:** Stockfish plays both sides in a series of games, colours swapped every game, with a score and a move-by-move replay.
-- **Play:** normal chess (or any battle) vs Stockfish at 10 levels, with undo, hint, draw offer and resign.
+- **Play:** normal chess (or any battle) vs Stockfish at 10 levels or an exact depth (8–22), with undo, hint (shows the eval), draw offer and resign; or **play a friend on the same device** (pass & play, optional board flip every turn).
+- **Points:** Classic (1-3-3-5-9) or Kaufman 1999 values on the flags, ruler and result.
+- **Watching a battle:** engine strength (Fast / Normal / Deep / exact depth) is separate from the watch speed (0.25–2 s per shown move, pause, step, ×4, skip game, show result). An (i) panel explains depth and the evaluation.
 - **Learn:** six short lessons (piece moves, castling, notation, piece values, Stockfish depth/eval, tactics with five engine-checked puzzles). Each ends with a link to its short.
 - **Featured daily battle:** one tap runs 2 fast engine games; tapping a flag first records your guess.
 - **Three themes** (C5 "Aquila Colours"): Dark (default), Light and Steel (preview), picked in Settings and saved on the device.
@@ -35,6 +37,12 @@ Other scripts:
 - `node scripts/make-icons.mjs`: renders the PWA icons (banner logo) with Chrome; needs `npm run preview` running.
 - `npm run verify-puzzles`: checks every Learn puzzle with Stockfish (multipv 3) and chess.js.
 - `npm run screenshots`: phone-size screenshots of the main screens in every theme into `screenshots/<theme>/` (`THEMES=dark,light` to limit) (needs `npm run preview` running, and Google Chrome installed). It also works as an end-to-end smoke test: simulation, share card, play and puzzle flows.
+
+## Docs
+
+- `docs/MULTIPLAYER_PLAN.md`: online play between two phones (Durable Objects rooms), effort and cost.
+- `docs/STORE_PLAN.md`: App Store / Google Play via Capacitor, licence routes, effort, decisions.
+- `docs/ACCOUNTS_NOTE.md`: why there are no accounts, what is stored on the device.
 
 ## Deploy (Cloudflare Pages)
 

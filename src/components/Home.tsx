@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Board } from "./Board";
-import { Flag, Logo, Standards, armyInWords, budgetOf, pointsOf, savedLevel } from "./Ui";
+import { Flag, Logo, ShortChip, Standards, budgetOf, fmtPts, pointsOf, savedLevel } from "./Ui";
+import { usePointsSystem } from "../lib/values";
 import { dailyPreset, PRESETS, type Preset } from "../lib/battles";
 import { fromFen } from "../lib/position";
 import { LESSON_COUNT, lessonsDone, nextLesson } from "../lib/progress";
@@ -27,6 +28,7 @@ export function Home({ onOpen, onWatch, onEdit, onPlay, onLearn, onSettings }: P
     else localStorage.removeItem(key);
     setGuess(next);
   };
+  usePointsSystem();
   const level = savedLevel();
   const done = lessonsDone();
   const next = nextLesson();
@@ -52,14 +54,14 @@ export function Home({ onOpen, onWatch, onEdit, onPlay, onLearn, onSettings }: P
 
       <article className="featured" aria-labelledby="featured-title">
         <div className="row-between">
-          <span className="lab">Daily battle · {daily.episode}</span>
-          <span className="dim">{pw === pb ? `${pw} pts a side` : `${pw} vs ${pb} pts`}</span>
+          <span className="lab">Daily battle</span>
+          <span className="dim">{pw === pb ? `${fmtPts(pw)} pts a side` : `${fmtPts(pw)} vs ${fmtPts(pb)} pts`}</span>
         </div>
         <h2 id="featured-title" className="display-h">
           {daily.title}
         </h2>
         <p className="dim">
-          {cap(armyInWords(board, "w"))} against {armyInWords(board, "b")}.
+          {daily.about}
         </p>
 
         <div className="duel">
@@ -70,7 +72,7 @@ export function Home({ onOpen, onWatch, onEdit, onPlay, onLearn, onSettings }: P
             </div>
             <span className="duel__name">
               <span>{daily.a}</span>
-              <b>{pw} pts</b>
+              <b>{fmtPts(pw)} pts</b>
             </span>
           </button>
           <button type="button" className={`duel__side${guess === "B" ? " duel__side--guess" : ""}`} onClick={() => pick("B")} aria-pressed={guess === "B"} aria-label={`Guess ${daily.b} wins`}>
@@ -79,7 +81,7 @@ export function Home({ onOpen, onWatch, onEdit, onPlay, onLearn, onSettings }: P
             </div>
             <span className="duel__name">
               <span>{daily.b}</span>
-              <b>{pb} pts</b>
+              <b>{fmtPts(pb)} pts</b>
             </span>
           </button>
           <span className="vs">vs</span>
@@ -91,6 +93,7 @@ export function Home({ onOpen, onWatch, onEdit, onPlay, onLearn, onSettings }: P
         <button type="button" className="btn" onClick={() => onEdit(daily)}>
           Edit armies
         </button>
+        <ShortChip code={daily.episode} />
       </article>
 
       <section className="block">
@@ -122,7 +125,7 @@ export function Home({ onOpen, onWatch, onEdit, onPlay, onLearn, onSettings }: P
         <div className="hair" />
         <div className="block__head block__head--static">
           <h3>Battles</h3>
-          <span className="dim">From our videos</span>
+          <span className="dim">Ready-made armies</span>
         </div>
         <div className="presets">
           {PRESETS.map((p) => {
@@ -132,7 +135,7 @@ export function Home({ onOpen, onWatch, onEdit, onPlay, onLearn, onSettings }: P
                 <Board board={b} small />
                 <span className="preset__title">{p.title}</span>
                 <span className="preset__meta">
-                  {pointsOf(b, "w")} vs {pointsOf(b, "b")} pts · {p.episode}
+                  {fmtPts(pointsOf(b, "w"))} vs {fmtPts(pointsOf(b, "b"))} pts
                 </span>
               </button>
             );
@@ -142,5 +145,3 @@ export function Home({ onOpen, onWatch, onEdit, onPlay, onLearn, onSettings }: P
     </section>
   );
 }
-
-const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);

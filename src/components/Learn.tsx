@@ -1,14 +1,16 @@
 import { useMemo, useState } from "react";
 import { Chess, type Square } from "chess.js";
 import { Board } from "./Board";
-import { Logo } from "./Ui";
+import { Logo, ShortChip } from "./Ui";
 import { LESSONS, lessonsDone, markLesson, type LessonId } from "../lib/progress";
 import { PUZZLES } from "../lib/puzzles";
-import { CHANNEL, SHORTS } from "../lib/links";
 import { FILES, fromFen, KIND_NAME, square, type Kind } from "../lib/position";
 
-export function Learn({ onSettings }: { onSettings?: () => void }) {
-  const [open, setOpenState] = useState<LessonId | null>(null);
+export function Learn({ onSettings, initial = null }: { onSettings?: () => void; initial?: LessonId | null }) {
+  const [open, setOpenState] = useState<LessonId | null>(() => {
+    if (initial) markLesson(initial);
+    return initial;
+  });
   const setOpen = (id: LessonId | null) => {
     if (id) markLesson(id);
     setOpenState(id);
@@ -61,20 +63,9 @@ export function Learn({ onSettings }: { onSettings?: () => void }) {
 }
 
 function ShortLink({ code }: { code: string }) {
-  const s = SHORTS[code];
-  const text = `Watch the short: ${s?.title ?? code} (${code})`;
   return (
-    <div className="shortlink">
-      <span className="chip">From the channel</span>
-      {s?.url ? (
-        <a href={s.url} target="_blank" rel="noreferrer">
-          {text} ↗
-        </a>
-      ) : (
-        <span>
-          {text} · on {CHANNEL.name}
-        </span>
-      )}
+    <div className="shortlink-row">
+      <ShortChip code={code} />
     </div>
   );
 }
@@ -228,7 +219,7 @@ function ValuesLesson() {
       </table>
       <h3>Queen vs three minor pieces (CHS-007)</h3>
       <p>
-        Classic: 9 vs 3 + 3 + 3 = 9, perfectly equal. Kaufman: 9¾ vs 3¼ × 3 + ½ for the bishop pair = 10¼. The minor pieces are half a pawn ahead. In our video
+        Classic: 9 vs 3 + 3 + 3 = 9, perfectly equal. Kaufman: 9¾ vs 3¼ × 3 + ½ for the bishop pair = 10¼. The minor pieces are half a pawn ahead. In the short
         they won by checkmate on move 76, and Stockfish's start evaluation at depth 22 was −1.51 for their side.
       </p>
       <p>Values are averages. The position decides the game.</p>

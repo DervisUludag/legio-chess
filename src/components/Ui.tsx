@@ -1,6 +1,8 @@
 // Shared C5 pieces: the banner logo, army flags (stripe width = points), level standards I–X.
 import type { ReactNode } from "react";
-import { counts, POINTS, type Board, type Color, type Kind } from "../lib/position";
+import { CHANNEL, SHORTS } from "../lib/links";
+import { counts, type Board, type Color, type Kind } from "../lib/position";
+import { armyValue, fmtPts, stripeValue, usePointsSystem, setPointsSystem, type PointsSystem } from "../lib/values";
 
 export const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
 
@@ -22,22 +24,22 @@ export function Logo({ size = "sm" }: { size?: "lg" | "sm" }) {
 
 /** Points of the bigger army: the 100 % width of both flags. */
 export const budgetOf = (board: Board) => Math.max(1, pointsOf(board, "w"), pointsOf(board, "b"));
-export const pointsOf = (board: Board, side: Color) => {
-  const c = counts(board, side);
-  return ORDER.reduce((s, k) => s + POINTS[k] * c[k], 0);
-};
+/** Army points in the chosen system (Classic or Kaufman). */
+export const pointsOf = (board: Board, side: Color) => armyValue(board, side);
+export { fmtPts };
 
 export const pieceLabel = (k: Kind, n: number) => `${n} ${NAME[k]}${n === 1 ? "" : "s"}`;
 
 /** Army flag: one stripe per piece type, stripe width = its points / budget. Hatched = points not used. */
 export function Flag({ board, side, budget, banner, width = 170 }: { board: Board; side: Color; budget: number; banner?: boolean; width?: number }) {
+  usePointsSystem();
   const c = counts(board, side);
   const parts = ORDER.filter((k) => c[k] > 0);
   const label = parts.map((k) => pieceLabel(k, c[k])).join(", ") || "no pieces";
   return (
     <div className={`flag flag--${side}${banner ? " flag--banner" : ""}`} role="img" aria-label={`${side === "w" ? "White" : "Black"}: ${label}`}>
       {parts.map((k) => {
-        const share = (POINTS[k] * c[k]) / budget;
+        const share = stripeValue(k, c[k]) / budget;
         const px = share * width;
         return (
           <i key={k} style={{ width: `${share * 100}%`, background: `var(--army-${side === "w" ? "white" : "black"}-${TONE[k]})` }}>
@@ -52,6 +54,7 @@ export function Flag({ board, side, budget, banner, width = 170 }: { board: Boar
 
 /** Legend under the flag of the side being edited: "2 rooks · 10 pts". */
 export function Legend({ board, side }: { board: Board; side: Color }) {
+  usePointsSystem();
   const c = counts(board, side);
   const parts = ORDER.filter((k) => c[k] > 0);
   return (
@@ -61,7 +64,7 @@ export function Legend({ board, side }: { board: Board; side: Color }) {
           <s style={{ background: `var(--army-${side === "w" ? "white" : "black"}-${TONE[k]})` }} className={`flag--${side}`}>
             <span className="pc">{GLYPH[k]}</span>
           </s>
-          {pieceLabel(k, c[k])} · {POINTS[k] * c[k]} pts
+          {pieceLabel(k, c[k])} · {fmtPts(stripeValue(k, c[k]))} pts
         </li>
       ))}
     </ul>
@@ -116,4 +119,47 @@ export function armyInWords(board: Board, side: Color) {
   const parts = ORDER.filter((k) => c[k] > 0).map((k) => `${WORD[c[k]] ?? c[k]} ${NAME[k]}${c[k] === 1 ? "" : "s"}`);
   if (!parts.length) return "a lone king";
   return parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
+}
+
+/** Classic / Kaufman switch with one line of explanation and a link to Learn IV. */
+export function PointsToggle({ onLearn }: { onLearn?: () => void }) {
+  const s = usePointsSystem();
+  return (
+    <div className="points-toggle">
+      <Seg<PointsSystem>
+        label="Points system"
+        value={s}
+        onChange={setPointsSystem}
+        options={[
+          { id: "classic", label: "Classic 1-3-3-5-9" },
+          { id: "kaufman", label: "Kaufman 1999" },
+        ]}
+      />
+      <p className="dim">
+        {s === "classic" ? "The textbook values: pawn 1, knight and bishop 3, rook 5, queen 9." : "Kaufman: knight and bishop 3¼, rook 5, queen 9¾, +½ for the bishop pair."}{" "}
+        {onLearn ? (
+          <button type="button" className="link link--inline" onClick={onLearn}>
+            Why? Learn IV
+          </button>
+        ) : null}
+      </p>
+    </div>
+  );
+}
+
+/** Small secondary link to the matching short. The app stands on its own; this is a footnote. */
+export function ShortChip({ code, note }: { code: string; note?: string }) {
+  const s = SHORTS[code];
+  const label = `▶ Watch the short${note ? ` · ${note}` : ""}`;
+  if (s?.url)
+    return (
+      <a className="short-chip" href={s.url} target="_blank" rel="noreferrer">
+        {label}
+      </a>
+    );
+  return (
+    <span className="short-chip short-chip--off" title={`${s?.title ?? code} · ${CHANNEL.name}`}>
+      {label} · {CHANNEL.name} ({code})
+    </span>
+  );
 }

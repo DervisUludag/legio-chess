@@ -3,7 +3,7 @@
 
 const ENGINE_URL = "/engine/stockfish-19-lite-single.js";
 
-export type SearchLimit = { nodes?: number; movetime?: number; skill?: number };
+export type SearchLimit = { nodes?: number; movetime?: number; depth?: number; skill?: number };
 
 export class Engine {
   private worker: Worker;
@@ -93,7 +93,7 @@ export class Engine {
       };
       this.listeners.add(onInfo);
       this.send(`position fen ${startFen}${moves.length ? ` moves ${moves.join(" ")}` : ""}`);
-      this.send(limit.nodes ? `go nodes ${limit.nodes}` : `go movetime ${limit.movetime ?? 300}`);
+      this.send(limit.depth ? `go depth ${limit.depth}` : limit.nodes ? `go nodes ${limit.nodes}` : `go movetime ${limit.movetime ?? 300}`);
       try {
         const line = await this.waitFor((l) => l.startsWith("bestmove"));
         const move = line.split(" ")[1];
@@ -155,6 +155,11 @@ export const LEVELS = [
 ] as const;
 
 /** Search budget per move for simulations (both sides at full strength). */
+export const DEPTHS = [8, 12, 16, 20, 22] as const;
+
+/** Delay between shown moves when watching a battle (ms). Independent of the engine's thinking. */
+export const WATCH_SPEEDS = [250, 500, 1000, 2000] as const;
+
 export const SIM_SPEEDS = [
   { id: "fast", label: "Fast", nodes: 8000 },
   { id: "normal", label: "Normal", nodes: 30000 },

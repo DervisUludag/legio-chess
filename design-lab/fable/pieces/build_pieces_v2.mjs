@@ -54,6 +54,8 @@ function svg(shapes,color,sy=1,gold=true){const F=FIN[color];
     else if(t==='c'){o+=`<circle cx="${s[1]}" cy="${s[2]}" r="${s[3]}" ${s[4]==='acc'?(used=true,acc):body}/>`;}
     else if(t==='e'){used=true;o+=`<ellipse cx="${s[1]}" cy="${s[2]}" rx="${s[3]}" ry="${s[4]}" transform="rotate(${s[5]} ${s[1]} ${s[2]})" ${acc}/>`;}
     else if(t==='l')o+=`<path d="${s[1]}" fill="none" stroke="${F.line}" stroke-width="${s[2]}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    else if(t==='la')o+=`<path d="${s[1]}" fill="none" stroke="#5A4206" stroke-width="${s[2]}" stroke-linecap="round"/>`;
+    else if(t==='lo')o+=`<path d="${s[1]}" fill="none" stroke="${F.line}" stroke-width="${s[2]}" opacity="${s[3]}" stroke-linecap="round"/>`;
     else if(t==='f')o+=`<path d="${s[1]}" fill="${F.line}"/>`;
     else if(t==='d')o+=`<circle cx="${s[1]}" cy="${s[2]}" r="${s[3]}" fill="${F.line}"/>`;
     else if(t==='sh')o+=`<path d="${s[1]}" fill="#000" opacity="${F.sh}"/>`;
@@ -68,6 +70,22 @@ const KOPT=[['K1','Orb','P1'],['K2','Grand crown','P1'],['K3','Laurel + gold but
 const kfile=(k,c)=>`kings/${k.replace('L','_P2')}_${c}.svg`;
 for(const [k] of KOPT)for(const c of 'wb')w(kfile(k,c),svg(king(k),c));
 for(const c of 'wb'){w(`kings/Q_${c}.svg`,svg(P1.Q,c,QS));w(`kings/Q_P2_${c}.svg`,svg(P2.Q,c,QS));}
+fs.writeFileSync(path.join(dir,'sizes_v2.json'),JSON.stringify(sizes,null,1));
+// ---------- P2_final: Derviş's pick — K3 (laurel + gold button) in Legion style with a bigger orb; small-size polish ----------
+const BAND_K=[['p',bar(30.5,69.5,44.5,51),'acc'],['la','M36.5 45.4L39.5 50.2M42.5 45.4L45.5 50.2M57.5 45.4L54.5 50.2M63.5 45.4L60.5 50.2',.9]];
+const BAND_Q=[['p',bar(32.5,67.5,46,52),'acc'],['la','M38.5 46.8L41.2 51.2M44 46.8L46.7 51.2M56 46.8L53.3 51.2M61.5 46.8L58.8 51.2',.9]];
+const PF={
+ P:[P1.P[0],['sh',bar(39,61,46.2,53.4)],['p',bar(37,63,43,50)],['c',50,29,13.5],['hl',45,24,3.6,5.6],['p','M43 17Q50 8 57 17L57 21Q50 15 43 21Z'],['c',50,64.5,11.8],['lo','M42.3 64.5a7.7 7.7 0 1 0 15.4 0a7.7 7.7 0 1 0 -15.4 0',1.1,.7],['c',50,64.5,3.7,'acc']],
+ R:[...P1.R.slice(0,5),['l','M44.5 80V69Q50 62 55.5 69V80',1.8],['lo','M36.2 53H63.8M35.3 65H43M57 65H64.7',1,.5],['l','M67 14V3',2.2],['p','M68.2 3.5L81 6.5L68.2 10.5Z','acc']],
+ B:P2.B,
+ Q:[...Q1.slice(0,4),['c',23,25,3],['c',37,17,3],['c',50,13.5,3],['c',63,17,3],['c',77,25,3],...BAND_Q],
+ K:[...KBODY,KHEAD,...BAND_K,['p',bar(44,56,24.5,29.5)],['c',50,16.2,9.6,'acc'],['hl',46.8,13,2.6,3.7],['hl',39.5,38,2.6,4.6]],
+ N:[['p',HEAD],['p',CREST],['lo','M50 20L51.5 26M58.5 22L58.5 28.5M66 27.5L64.5 33.5M72 35L69 40M75.5 44.5L71.5 47.5M77 54L72 55',1.3,.8],...KN_D,['l','M31 41.5Q37 45.5 43.5 42.5',1.5]]};
+for(const c of 'wb')for(const k of 'KQRBNP')w(`P2_final/${c}${k}.svg`,svg(PF[k],c,k==='Q'?QS:1));
+fs.writeFileSync(path.join(dir,'sizes_v2.json'),JSON.stringify(sizes,null,1));
+// ---------- P2_final2: exactly "K3 in P2 style" from the kings sheet (separate laurel leaves), knob 1.6x; rest = P2 v2 ----------
+const PF2={...P2,K:[...KBODY,KHEAD,leaf(34.5,41,-58),leaf(65.5,41,58),leaf(33,35.5,-72),leaf(67,35.5,72),...LAUREL,['p',bar(44,56,24.5,29.5)],['c',50,16.2,9.6,'acc'],['hl',46.8,13,2.6,3.7],['hl',39.5,39,2.6,5]]};
+for(const c of 'wb')for(const k of 'KQRBNP')w(`P2_final2/${c}${k}.svg`,svg(PF2[k],c,k==='Q'?QS:1));
 fs.writeFileSync(path.join(dir,'sizes_v2.json'),JSON.stringify(sizes,null,1));
 // ---------- sheets ----------
 const TH={Dark:DARK_M4,Steel:STEEL_M4,Light:LIGHT_M4};const u=rel=>pathToFileURL(path.join(dir,rel)).href;
@@ -103,4 +121,15 @@ await shot(head+`<body style="width:1420px"><h1>Legio Chess — king finial opti
 ${Object.entries(TH).map(([tk,T])=>`<h2>${tk} board · 96 px</h2><div style="display:inline-block;background:${T.bg};padding:0">${zoom(T)}</div>`).join('')}
 <h2>40 px strip (true size): K1 Q · K2 Q · K3 Q · K4 Q · K5 Q · K3-P2 Q · K4-P2 Q — Dark, Steel, Light squares</h2>${Object.values(TH).map(T=>strip40(kseq,T)).join('')}</body>`,'kings_sheet.png',1476);
 await shot(head+`<body style="width:1900px;padding:16px">${Object.values(TH).map(T=>strip40(kseq,T)).join('')}</body>`,'kings/strip_40px.png',1932);
+// final sheet
+for(const [tk,T] of Object.entries(TH))await shot(preview('P2_final',T),`P2_final/preview_${tk.toLowerCase()}.png`,608);
+await shot(head+`<body style="width:1880px"><h1>Legio Chess — final piece set: P2 Legion with the K3 king (laurel band + larger gold orb)</h1><p>Start position on the Metal v4 boards at 44 px squares, a 96 px zoom row, then every piece at 40 px (king beside queen).</p>
+<div class="g" style="grid-template-columns:repeat(3,608px)">${['Dark','Light','Steel'].map(tk=>`<figure><figcaption>${tk}</figcaption><img src="${u(`P2_final/preview_${tk.toLowerCase()}.png`)}"></figure>`).join('')}</div>
+<h2>40 px strip (true size): K Q R B N P — Dark, Light, Steel squares</h2>${['Dark','Light','Steel'].map(tk=>strip40(allSeq('P2_final'),TH[tk])).join('')}</body>`,'final_sheet.png',1936);
+await shot(head+`<body style="width:900px;padding:16px">${['Dark','Light','Steel'].map(tk=>strip40(allSeq('P2_final'),TH[tk])).join('')}</body>`,'P2_final/strip_40px.png',932);
+for(const [tk,T] of Object.entries(TH))await shot(preview('P2_final2',T),`P2_final2/preview_${tk.toLowerCase()}.png`,608);
+await shot(head+`<body style="width:1880px"><h1>Legio Chess — final piece set v2: P2 Legion with the "K3 in P2 style" king (laurel leaves, gold orb 1.6×)</h1><p>Start position on the Metal v4 boards at 44 px squares, a 96 px zoom row, then every piece at 40 px (king beside queen).</p>
+<div class="g" style="grid-template-columns:repeat(3,608px)">${['Dark','Light','Steel'].map(tk=>`<figure><figcaption>${tk}</figcaption><img src="${u(`P2_final2/preview_${tk.toLowerCase()}.png`)}"></figure>`).join('')}</div>
+<h2>40 px strip (true size): K Q R B N P — Dark, Light, Steel squares</h2>${['Dark','Light','Steel'].map(tk=>strip40(allSeq('P2_final2'),TH[tk])).join('')}</body>`,'final2_sheet.png',1936);
+await shot(head+`<body style="width:900px;padding:16px">${['Dark','Light','Steel'].map(tk=>strip40(allSeq('P2_final2'),TH[tk])).join('')}</body>`,'P2_final2/strip_40px.png',932);
 fs.unlinkSync(tmp);await browser.close();console.log('done',Object.keys(sizes).length,'svgs');

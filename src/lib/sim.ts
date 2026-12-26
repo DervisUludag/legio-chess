@@ -47,7 +47,7 @@ export function applyUci(game: Chess, uci: string): string | null {
 export async function playGame(
   engine: Engine,
   startFen: string,
-  nodes: number,
+  limit: { nodes: number } | { depth: number },
   onMove: (game: Chess, san: string[]) => void,
   cancelled: () => boolean,
 ): Promise<{ san: string[]; uci: string[]; evals: number[]; end: GameEnd; winnerColor: "w" | "b" | null } | null> {
@@ -65,8 +65,9 @@ export async function playGame(
     if (cancelled()) return null;
     // Stockfish with one thread and a fixed node count plays the same game every time.
     // A random ±25 % budget per move makes every game in a series its own game.
-    const budget = Math.round(nodes * (0.75 + Math.random() * 0.5));
-    const { move, cp } = await engine.search(startFen, uci, { nodes: budget });
+    // (An exact depth is deterministic by design: same colours, same game.)
+    const search = "depth" in limit ? { depth: limit.depth } : { nodes: Math.round(limit.nodes * (0.75 + Math.random() * 0.5)) };
+    const { move, cp } = await engine.search(startFen, uci, search);
     if (!move) {
       // The engine found no move although chess.js did: treat as stalemate.
       return { san, uci, evals, end: "stalemate", winnerColor: null };

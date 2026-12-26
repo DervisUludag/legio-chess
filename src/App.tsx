@@ -24,6 +24,11 @@ export default function App() {
   const [sim, setSim] = useState<SimRun>({ key: 0, autostart: false, count: 6, speed: "normal", guess: null });
   const [playFrom, setPlayFrom] = useState<"standard" | "battle">(initial.battle ? "battle" : "standard");
   const [playKey, setPlayKey] = useState(0);
+  const [learnAt, setLearnAt] = useState<{ key: number; lesson: "values" | null }>({ key: 0, lesson: null });
+  const learnValues = () => {
+    setLearnAt((l) => ({ key: l.key + 1, lesson: "values" }));
+    go("learn");
+  };
 
   useEffect(() => {
     writeUrl(battle, tab === "learn" ? "home" : tab);
@@ -70,12 +75,15 @@ export default function App() {
               go("build");
             }}
             onPlay={(level) => openPlay("standard", level)}
-            onLearn={() => go("learn")}
+            onLearn={() => {
+              setLearnAt((l) => ({ key: l.key + 1, lesson: null }));
+              go("learn");
+            }}
             onSettings={() => go("about")}
           />
         )}
         {tab === "build" && (
-          <Builder battle={battle} setBattle={setBattle} onPlay={() => openPlay("battle")} onRun={() => runSim(true)} onSimulate={() => runSim(false)} onShare={() => setShare(null)} />
+          <Builder battle={battle} setBattle={setBattle} onPlay={() => openPlay("battle")} onRun={() => runSim(true)} onSimulate={() => runSim(false)} onShare={() => setShare(null)} onLearnValues={learnValues} />
         )}
         {tab === "play" && <Play key={`${playFrom}-${playKey}`} battle={battle} startFrom={playFrom} onBack={playFrom === "battle" ? () => go("build") : undefined} />}
         {tab === "sim" && (
@@ -88,9 +96,10 @@ export default function App() {
             initialSpeed={sim.speed}
             onEdit={() => go("build")}
             onShare={(g) => setShare(g)}
+            onLearnValues={learnValues}
           />
         )}
-        {tab === "learn" && <Learn onSettings={() => go("about")} />}
+        {tab === "learn" && <Learn key={learnAt.key} initial={learnAt.lesson} onSettings={() => go("about")} />}
         {tab === "about" && <Settings onBack={() => setTab(prevTab === "about" ? "home" : prevTab)} />}
       </main>
 

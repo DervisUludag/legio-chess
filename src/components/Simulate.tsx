@@ -1,18 +1,21 @@
 import { useEffect, useRef, useState } from "react";
 import { Chess } from "chess.js";
 import { Board } from "./Board";
-import { Flag, Logo, Seg, budgetOf } from "./Ui";
-import { Engine, SIM_SPEEDS } from "../lib/engine";
+import { EngineInfo } from "./EngineInfo";
+import { Flag, Logo, PointsToggle, Seg, ShortChip, budgetOf, fmtPts, pointsOf } from "./Ui";
+import { DEPTHS, Engine, SIM_SPEEDS, WATCH_SPEEDS } from "../lib/engine";
 import { fromFen, mirror, toFen, type Board as BoardMap } from "../lib/position";
 import { applyUci, playGame, score, type GameRecord } from "../lib/sim";
+import { usePointsSystem } from "../lib/values";
 import type { Battle } from "../state";
 
-export type SpeedId = (typeof SIM_SPEEDS)[number]["id"];
+export type SpeedId = (typeof SIM_SPEEDS)[number]["id"] | "depth";
 
 type Props = {
   battle: Battle;
   onEdit: () => void;
   onShare: (games: GameRecord[]) => void;
+  onLearnValues?: () => void;
   /** Daily challenge: the viewer's guess, shown against the result. */
   guess?: "A" | "B" | null;
   autostart?: boolean;
@@ -21,22 +24,47 @@ type Props = {
 };
 
 const GAME_COUNTS = [2, 4, 6, 10, 20];
+const WATCH_KEY = "legio.watch";
+const DEPTH_KEY = "legio.depth";
 
 /** "Three Minors win", "The Queen wins". */
 const wins = (name: string) => `${name} ${/s$/i.test(name) ? "win" : "wins"}`;
 
-export function Simulate({ battle, onEdit, onShare, guess, autostart, initialCount = 6, initialSpeed = "normal" }: Props) {
+/** One step of the playback queue: a move to show, or the end of a game. */
+type Frame = { kind: "move"; index: number; board: BoardMap; ply: number; last: [string, string] | null } | { kind: "end"; game: GameRecord };
+type Shown = { board: BoardMap; index: number; ply: number; last: [string, string] | null };
+
+export function Simulate({ battle, onEdit, onShare, onLearnValues, guess, autostart, initialCount = 6, initialSpeed = "normal" }: Props) {
+  usePointsSystem();
   const [count, setCount] = useState(initialCount);
   const [speed, setSpeed] = useState<SpeedId>(initialSpeed);
-  const [running, setRunning] = useState(false);
-  const [games, setGames] = useState<GameRecord[]>([]);
-  const [live, setLive] = useState<{ board: BoardMap; index: number; ply: number; last: [string, string] | null } | null>(null);
+  const [depth, setDepthState] = useState<number>(() => Number(localStorage.getItem(DEPTH_KEY)) || 12);
+  const [watch, setWatchState] = useState<number>(() => Number(localStorage.getItem(WATCH_KEY)) || 250);
+  const [paused, setPaused] = useState(false);
+  const [turbo, setTurbo] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [running, setRunning] = useState(false); // engine still computing
+  const [started, setStarted] = useState(false);
+  const [games, setGames] = useState<GameRecord[]>([]); // games already shown to the end
+  const [shown, setShown] = useState<Shown | null>(null);
+  const [queued, setQueued] = useState(0);
   const [replay, setReplay] = useState<GameRecord | null>(null);
   const [graphGame, setGraphGame] = useState(0);
-  const [showSetup, setShowSetup] = useState(!autostart);
   const [error, setError] = useState("");
   const cancel = useRef(false);
   const engine = useRef<Engine | null>(null);
+  const frames = useRef<Frame[]>([]);
+  const instant = useRef(false);
+  const [instantOn, setInstantOn] = useState(false);
+
+  const setDepth = (d: number) => {
+    setDepthState(d);
+    localStorage.setItem(DEPTH_KEY, String(d));
+  };
+  const setWatch = (w: number) => {
+    setWatchState(w);
+    localStorage.setItem(WATCH_KEY, String(w));
+  };
 
   useEffect(
     () => () => {
@@ -46,45 +74,85 @@ export function Simulate({ battle, onEdit, onShare, guess, autostart, initialCou
     [],
   );
 
+  const push = (f: Frame) => {
+    frames.current.push(f);
+    setQueued(frames.current.length);
+  };
+
+  /** Shows the next frame. Returns false when the queue is empty. */
+  const step = (): boolean => {
+    const f = frames.current.shift();
+    setQueued(frames.current.length);
+    if (!f) return false;
+    if (f.kind === "move") setShown({ board: f.board, index: f.index, ply: f.ply, last: f.last });
+    else setGames((g) => [...g, f.game]);
+    return true;
+  };
+
+  /** Jumps to the end of the game on screen. */
+  const skipGame = () => {
+    while (frames.current.length) {
+      const f = frames.current[0];
+      step();
+      if (f.kind === "end") break;
+    }
+  };
+
+  // Playback loop: one frame per watch delay (×4 when turbo). A fixed interval, so the
+  // engine pushing new frames (re-renders) never resets the timer.
+  useEffect(() => {
+    if (!started || paused) return;
+    const id = setInterval(
+      () => {
+        if (instant.current) while (step());
+        else step();
+      },
+      instant.current ? 30 : watch / (turbo ? 4 : 1),
+    );
+    return () => clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [started, paused, watch, turbo, instantOn]);
+
   const run = async () => {
     setError("");
     setGames([]);
     setReplay(null);
-    setShowSetup(false);
+    setShown(null);
+    setPaused(false);
+    instant.current = false;
+    setInstantOn(false);
+    frames.current = [];
+    setQueued(0);
     cancel.current = false;
     setRunning(true);
+    setStarted(true);
     engine.current?.terminate();
     engine.current = new Engine();
-    const nodes = SIM_SPEEDS.find((s) => s.id === speed)!.nodes;
-    const done: GameRecord[] = [];
+    const limit = speed === "depth" ? { depth } : { nodes: SIM_SPEEDS.find((s) => s.id === speed)!.nodes };
     try {
       for (let i = 0; i < count && !cancel.current; i++) {
         const aIsWhite = i % 2 === 0;
         const startFen = toFen(aIsWhite ? battle.board : mirror(battle.board));
-        setLive({ board: fromFen(startFen), index: i, ply: 0, last: null });
+        push({ kind: "move", index: i, board: fromFen(startFen), ply: 0, last: null });
         const g = await playGame(
           engine.current,
           startFen,
-          nodes,
+          limit,
           (game: Chess, san) => {
             const h = game.history({ verbose: true });
             const m = h[h.length - 1];
-            setLive({ board: fromFen(game.fen()), index: i, ply: san.length, last: m ? [m.from, m.to] : null });
+            push({ kind: "move", index: i, board: fromFen(game.fen()), ply: san.length, last: m ? [m.from, m.to] : null });
           },
           () => cancel.current,
         );
         if (!g) break;
         const winner = g.winnerColor === null ? "draw" : (g.winnerColor === "w") === aIsWhite ? "A" : "B";
-        done.push({ index: i, aIsWhite, startFen, san: g.san, uci: g.uci, evals: g.evals, winner, end: g.end });
-        setGames([...done]);
+        push({ kind: "end", game: { index: i, aIsWhite, startFen, san: g.san, uci: g.uci, evals: g.evals, winner, end: g.end } });
       }
     } catch (e) {
-      setError(`The engine stopped (${(e as Error).message}). Try a smaller army or the Fast speed.`);
+      setError(`The engine stopped (${(e as Error).message}). Try a smaller army or the Fast setting.`);
     }
     setRunning(false);
-    setLive(null);
-    const firstDecisive = done.findIndex((g) => g.winner !== "draw");
-    setGraphGame(firstDecisive >= 0 ? firstDecisive : 0);
   };
 
   useEffect(() => {
@@ -93,13 +161,55 @@ export function Simulate({ battle, onEdit, onShare, guess, autostart, initialCou
   }, []);
 
   const s = score(games);
-  const finished = !running && games.length > 0;
+  const finished = started && !running && queued === 0 && games.length > 0;
+  const watching = started && !finished;
+  useEffect(() => {
+    if (!finished) return;
+    const firstDecisive = games.findIndex((g) => g.winner !== "draw");
+    setGraphGame(firstDecisive >= 0 ? firstDecisive : 0);
+    window.scrollTo(0, 0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [finished]);
+
   const leader = s.a === s.b ? null : s.a > s.b ? "A" : "B";
   const leaderName = leader === "A" ? battle.nameA : leader === "B" ? battle.nameB : null;
   const budget = budgetOf(battle.board);
   // Same order as the big score and Home: army A (left) – army B (right).
   const scoreLine = `${battle.nameA} ${s.a} – ${s.b} ${battle.nameB}${s.draws ? ` · ${s.draws} draw${s.draws === 1 ? "" : "s"}` : ""}`;
-  const shown = games[graphGame] ?? games[0];
+  const graphed = games[graphGame] ?? games[0];
+  const speedLabel = speed === "depth" ? `depth ${depth}` : SIM_SPEEDS.find((x) => x.id === speed)!.label.toLowerCase();
+
+  const settings = (
+    <div className="panel sim-settings">
+      <div className="row-between">
+        <span className="field-label">Engine strength · how hard each side thinks per move</span>
+      </div>
+      <Seg
+        label="Engine strength"
+        value={speed}
+        onChange={setSpeed}
+        options={[...SIM_SPEEDS.map((sp) => ({ id: sp.id as SpeedId, label: sp.label })), { id: "depth" as SpeedId, label: "Depth…" }]}
+      />
+      {speed === "depth" ? (
+        <>
+          <Seg label="Exact depth (plies)" value={depth} onChange={setDepth} options={DEPTHS.map((d) => ({ id: d, label: String(d) }))} />
+          <p className="dim">Exact depth per move. 20 and 22 are near full strength but can take several seconds per move on a phone.</p>
+        </>
+      ) : null}
+      <span className="field-label">Watch speed · time between the moves you see</span>
+      <Seg label="Watch speed" value={watch} onChange={setWatch} options={WATCH_SPEEDS.map((w) => ({ id: w, label: `${w / 1000} s` }))} />
+      <button type="button" className="sheet-toggle" aria-expanded={moreOpen} onClick={() => setMoreOpen((o) => !o)}>
+        More settings {moreOpen ? "▴" : "▾"} <span className="dim">{count} games · colours swap every game</span>
+      </button>
+      {moreOpen ? (
+        <>
+          <span className="field-label">Number of games</span>
+          <Seg label="Number of games" value={count} onChange={setCount} options={GAME_COUNTS.map((n) => ({ id: n, label: String(n) }))} />
+        </>
+      ) : null}
+      <EngineInfo />
+    </div>
+  );
 
   return (
     <section className="view sim">
@@ -110,7 +220,7 @@ export function Simulate({ battle, onEdit, onShare, guess, autostart, initialCou
         <Logo />
       </header>
 
-      {finished ? (
+      {finished && !replay ? (
         <>
           <h1 className="winner-line">{leaderName ? wins(leaderName) : "Dead even"}</h1>
           <p className="big-score" aria-label={`${battle.nameA} ${s.a}, ${battle.nameB} ${s.b}`}>
@@ -142,6 +252,9 @@ export function Simulate({ battle, onEdit, onShare, guess, autostart, initialCou
               <Flag board={battle.board} side="b" budget={budget} banner />
             </div>
           </div>
+          <p className="dim">
+            Material: {battle.nameA} {fmtPts(pointsOf(battle.board, "w"))} pts · {battle.nameB} {fmtPts(pointsOf(battle.board, "b"))} pts
+          </p>
           <p className="verdict-line">{leaderName ? `The field goes to ${leaderName}.` : "Neither army breaks."}</p>
           {guess ? (
             <p className={`verdict ${guess === leader ? "verdict--ok" : "verdict--no"}`}>
@@ -149,7 +262,7 @@ export function Simulate({ battle, onEdit, onShare, guess, autostart, initialCou
             </p>
           ) : null}
 
-          {shown ? (
+          {graphed ? (
             <section className="graph-block" aria-label="Who was ahead">
               <div className="hair" />
               <div className="row-between graph-block__t">
@@ -163,7 +276,7 @@ export function Simulate({ battle, onEdit, onShare, guess, autostart, initialCou
                   </button>
                 ))}
               </div>
-              <EvalGraph game={shown} nameA={battle.nameA} nameB={battle.nameB} />
+              <EvalGraph game={graphed} nameA={battle.nameA} nameB={battle.nameB} />
               <p className="dim">
                 Above 0 = {battle.nameA} side better, below 0 = {battle.nameB} better
               </p>
@@ -181,54 +294,91 @@ export function Simulate({ battle, onEdit, onShare, guess, autostart, initialCou
               Edit armies
             </button>
           </div>
-
+          <PointsToggle onLearn={onLearnValues} />
           {battle.preset ? (
-            <p className="dim">
-              In our video ({battle.preset.episode}): {battle.preset.video.winner === "A" ? battle.nameA : battle.preset.video.winner === "B" ? battle.nameB : "nobody"} won by{" "}
-              {battle.preset.video.reason}.
-            </p>
+            <ShortChip
+              code={battle.preset.episode}
+              note={`there, ${battle.preset.video.winner === "A" ? battle.nameA : battle.preset.video.winner === "B" ? battle.nameB : "nobody"} won by ${battle.preset.video.reason}`}
+            />
           ) : null}
         </>
-      ) : (
-        <h1 className="winner-line">Who wins?</h1>
-      )}
+      ) : null}
 
       {replay ? (
         <Replay game={replay} battle={battle} onClose={() => setReplay(null)} />
-      ) : live ? (
-        <>
-          <p className="status" aria-live="polite">
-            Game {live.index + 1} of {count} · {battle.nameA} plays {live.index % 2 === 0 ? "White" : "Black"} · move {Math.ceil(live.ply / 2)}
-          </p>
-          <p className="score-line">
-            So far: {battle.nameA} {s.a} – {s.b} {battle.nameB}
-            {s.draws ? ` · ${s.draws} draw${s.draws === 1 ? "" : "s"}` : ""}
-          </p>
-          <Board board={live.board} lastMove={live.last} />
-          <button type="button" className="btn" onClick={() => (cancel.current = true)}>
-            Stop after this move
-          </button>
-        </>
       ) : !finished ? (
-        <Board board={battle.board} />
+        <>
+          <div className={`board-wrap${watching ? " board-wrap--sticky" : ""}`}>
+            <Board board={shown?.board ?? battle.board} lastMove={shown?.last ?? null} />
+          </div>
+          {watching ? (
+            <>
+              <p className="status" aria-live="polite">
+                {shown
+                  ? `Game ${shown.index + 1} of ${count} · ${battle.nameA} plays ${shown.index % 2 === 0 ? "White" : "Black"} · move ${Math.ceil(shown.ply / 2)}`
+                  : "Stockfish is setting up the board…"}
+              </p>
+              <p className="score-line">
+                So far: {battle.nameA} {s.a} – {s.b} {battle.nameB}
+                {s.draws ? ` · ${s.draws} draw${s.draws === 1 ? "" : "s"}` : ""}
+              </p>
+              <div className="playback" role="toolbar" aria-label="Playback">
+                <button type="button" className={`btn${paused ? " btn--on" : ""}`} onClick={() => setPaused((p) => !p)}>
+                  {paused ? "▶ Play" : "❚❚ Pause"}
+                </button>
+                <button type="button" className="btn" onClick={() => step()} disabled={!paused || queued === 0}>
+                  Step
+                </button>
+                <button type="button" className={`btn${turbo ? " btn--on" : ""}`} onClick={() => setTurbo((t) => !t)} aria-pressed={turbo}>
+                  ×4
+                </button>
+                <button type="button" className="btn" onClick={skipGame} disabled={queued === 0}>
+                  Skip game
+                </button>
+              </div>
+              <p className="dim">
+                Showing a move every {watch / 1000} s{turbo ? " ×4" : ""} · engine: {speedLabel}
+                {running ? ` · ${queued} moves ready` : ""}
+              </p>
+              <div className="actions">
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => {
+                    instant.current = true;
+                    setInstantOn(true);
+                    setPaused(false);
+                  }}
+                >
+                  Show the result
+                </button>
+                {running ? (
+                  <button type="button" className="btn" onClick={() => (cancel.current = true)}>
+                    Stop after this game
+                  </button>
+                ) : null}
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="dim">{battle.preset ? battle.preset.about : "Your own armies."} Stockfish plays both sides; colours swap every game.</p>
+              {settings}
+              <button type="button" className="btn btn--primary" onClick={run}>
+                <span>Start the battle</span> <span aria-hidden="true">→</span>
+              </button>
+            </>
+          )}
+        </>
       ) : null}
 
-      {!running && !replay ? (
-        showSetup || !finished ? (
-          <div className="panel">
-            <span className="field-label">Games (colours swap every game)</span>
-            <Seg label="Number of games" value={count} onChange={setCount} options={GAME_COUNTS.map((n) => ({ id: n, label: String(n) }))} />
-            <span className="field-label">Thinking per move</span>
-            <Seg label="Thinking per move" value={speed} onChange={setSpeed} options={SIM_SPEEDS.map((sp) => ({ id: sp.id, label: sp.label }))} />
-            <button type="button" className="btn btn--primary" onClick={run}>
-              <span>{games.length ? "Run again" : "Start the simulation"}</span> <span aria-hidden="true">→</span>
-            </button>
-          </div>
-        ) : (
-          <button type="button" className="btn" onClick={() => setShowSetup(true)}>
-            More games or deeper search…
+      {finished && !replay ? (
+        <details className="sheet">
+          <summary>Settings ▾ · engine {speedLabel}, watch {watch / 1000} s, {count} games</summary>
+          {settings}
+          <button type="button" className="btn btn--primary" onClick={run}>
+            <span>Run again</span> <span aria-hidden="true">→</span>
           </button>
-        )
+        </details>
       ) : null}
 
       {error ? <p className="errors">{error}</p> : null}

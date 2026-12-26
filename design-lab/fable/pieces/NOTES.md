@@ -71,3 +71,36 @@ The extra weight over round 1 is the shading shapes. Exact figures: `sizes_v2.js
 **Limits**
 - The knight is better but still built from a handful of curves; a final hand pass in a vector tool is still worth doing.
 - Round 1 folders (`P1/`, `P2/`, `P3/`) are unchanged.
+
+---
+
+# Final set — `P2_final/`
+
+Derviş's pick: P2 Legion with the K3 king (laurel band + gold knob), the knob enlarged. Generator: `build_pieces_v2.mjs` (the last section). Sheet: `final_sheet.png`; strip alone: `P2_final/strip_40px.png`; board previews: `P2_final/preview_dark.png`, `preview_light.png`, `preview_steel.png`.
+
+**King:** the knob's radius went from 6 to 9.6 (1.6× the diameter), on the same small collar; it now reads as a gold orb at 40 px. The king is still the tallest piece (the queen is drawn 8 % shorter).
+
+**Small-size polish**
+- Laurel (king and queen): the separate leaves became one clean gold band with four fine leaf strokes, visible at 96 px and reading as a plain band at 40 px.
+- Pawn: the shield is larger (radius 11.8, was 10.5) and simpler: one faint inner ring and a gold boss; the cross lines are gone.
+- Rook: the stone courses are down to three short faint lines (50 % opacity); the arched door and the gold pennant stay.
+- Knight: the crest ridges are thinner and slightly fainter.
+- Bishop: unchanged from P2 v2 (lituus curl).
+
+**SVG weight (bytes, uncompressed, white; black within a byte or two):** K 2,488 · Q 2,540 · R 2,267 · B 1,876 · N 2,002 · P 2,267 · 12 files 26,880 (about 26.9 KB). Exact figures: `sizes_v2.json`.
+
+**Limits**
+- At 40 px the pawn's shield reads as a ring with a gold dot, the rook's pennant as a gold fleck, and the knight's crest ridges as tone. None is needed to identify the piece.
+- The knight would still benefit from a hand pass in a vector tool before shipping.
+
+---
+
+# Final set v2 — `P2_final2/` (replaces `P2_final/` as the pick)
+
+Exactly the "K3 in P2 style" king from `kings_sheet.png`: separate gold laurel leaves around the crown (six in the band, four rising at the sides), with the gold ball 1.6× larger in diameter. The queen keeps her separate gold leaves. Everything else is `P2_v2/` unchanged: the pawn's shield with cross lines, the rook's stone courses, the knight's crest ridges. The `P2_final/` simplifications were not needed for readability, so none were kept.
+
+Sheet: `final2_sheet.png`; strip: `P2_final2/strip_40px.png`; previews: `P2_final2/preview_dark.png`, `preview_light.png`, `preview_steel.png`.
+
+**SVG weight (bytes, white; black within a byte or two):** K 3,669 · Q 3,138 · R 2,300 · B 1,876 · N 2,012 · P 2,272 · 12 files 30,534 (about 30.5 KB).
+
+At 40 px the king's leaves read as a gold cluster on the crown rather than as separate leaves; the orb is what identifies him.

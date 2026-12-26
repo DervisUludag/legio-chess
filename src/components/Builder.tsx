@@ -1,8 +1,10 @@
 import { useMemo, useState } from "react";
 import { Board } from "./Board";
-import { Flag, GLYPH, Legend, Logo, Seg, budgetOf, pointsOf } from "./Ui";
+import { EngineInfo } from "./EngineInfo";
+import { Flag, GLYPH, Legend, Logo, PointsToggle, Seg, ShortChip, budgetOf, fmtPts, pointsOf } from "./Ui";
+import { stripeValue, usePointsSystem } from "../lib/values";
 import { PRESETS } from "../lib/battles";
-import { counts, fromFen, kingsOnly, mirror, POINTS, STANDARD_FEN, validate, KIND_NAME, type Board as BoardMap, type Color, type Kind, type Piece } from "../lib/position";
+import { counts, fromFen, kingsOnly, mirror, STANDARD_FEN, validate, KIND_NAME, type Board as BoardMap, type Color, type Kind, type Piece } from "../lib/position";
 import { battleFromPreset, customBattle, type Battle } from "../state";
 
 const TRAY: Kind[] = ["Q", "R", "B", "N", "P"];
@@ -16,6 +18,7 @@ type Props = {
   /** Opens the simulation settings (more games, deeper search). */
   onSimulate: () => void;
   onShare: () => void;
+  onLearnValues?: () => void;
 };
 
 const pawnRankOk = (sq: string) => sq[1] !== "1" && sq[1] !== "8";
@@ -24,7 +27,7 @@ const pawnRankOk = (sq: string) => sq[1] !== "1" && sq[1] !== "8";
  * Army editor. Tap a piece on the board to select it, then Remove, Swap (pick the new piece
  * in the tray) or tap an empty square to move it. Tap a tray piece to place new ones.
  */
-export function Builder({ battle, setBattle, onPlay, onRun, onSimulate, onShare }: Props) {
+export function Builder({ battle, setBattle, onPlay, onRun, onSimulate, onShare, onLearnValues }: Props) {
   const [side, setSide] = useState<Color>("w");
   const [selected, setSelected] = useState<string | null>(null);
   const [tool, setTool] = useState<Kind | null>(null);
@@ -32,6 +35,7 @@ export function Builder({ battle, setBattle, onPlay, onRun, onSimulate, onShare 
   const [history, setHistory] = useState<Battle[]>([]);
   const [note, setNote] = useState("");
 
+  usePointsSystem();
   const board = battle.board;
   const errors = useMemo(() => validate(board), [board]);
   const budget = budgetOf(board);
@@ -112,7 +116,7 @@ export function Builder({ battle, setBattle, onPlay, onRun, onSimulate, onShare 
     if (!selected || !selPiece || selPiece[1] === "K") return;
     const next = { ...board };
     delete next[selected];
-    commit(next, `${KIND_NAME[selPiece[1] as Kind]} removed (${POINTS[selPiece[1] as Kind]} pts).`);
+    commit(next, `${KIND_NAME[selPiece[1] as Kind]} removed (${fmtPts(stripeValue(selPiece[1] as Kind, 1))} pts).`);
     setSelected(null);
     setSwapping(false);
   };
@@ -135,7 +139,7 @@ export function Builder({ battle, setBattle, onPlay, onRun, onSimulate, onShare 
     : [];
 
   const diff = pw - pb;
-  const compare = diff === 0 ? "Equal points" : `${diff > 0 ? "White" : "Black"} has ${Math.abs(diff)} more`;
+  const compare = Math.abs(diff) < 1e-9 ? "Equal points" : `${diff > 0 ? "White" : "Black"} has ${fmtPts(Math.abs(diff))} more`;
   const hint = tool
     ? `Tap empty squares to place ${KIND_NAME[tool].toLowerCase()}s. Tap the tray piece again to stop.`
     : swapping
@@ -156,7 +160,7 @@ export function Builder({ battle, setBattle, onPlay, onRun, onSimulate, onShare 
             <b>{s === "w" ? "White" : "Black"}</b> · {name}
           </span>
           <span>
-            <b>{p}</b> pts{p < budget ? ` · ${budget - p} behind` : ""}
+            <b>{fmtPts(p)}</b> pts{p < budget ? ` · ${fmtPts(budget - p)} behind` : ""}
           </span>
         </div>
         <div className="army-row__flag">
@@ -176,7 +180,7 @@ export function Builder({ battle, setBattle, onPlay, onRun, onSimulate, onShare 
           <span>Run 2 games →</span>
         </button>
       </header>
-      <p className="dim">{battle.preset ? `${battle.title} · from our video ${battle.preset.episode}` : battle.title}</p>
+      <p className="dim">{battle.preset ? battle.preset.about : battle.title}</p>
 
       <Seg
         label="Army being edited"
@@ -202,7 +206,7 @@ export function Builder({ battle, setBattle, onPlay, onRun, onSimulate, onShare 
         <button type="button" className="btn" onClick={remove} disabled={!selPiece || selPiece[1] === "K"}>
           {selPiece && selPiece[1] !== "K" ? (
             <>
-              <span className="pc">{GLYPH[selPiece[1] as Kind]}</span> Remove (+{POINTS[selPiece[1] as Kind]} pts)
+              <span className="pc">{GLYPH[selPiece[1] as Kind]}</span> Remove (+{fmtPts(stripeValue(selPiece[1] as Kind, 1))} pts)
             </>
           ) : (
             "Remove"
@@ -218,10 +222,10 @@ export function Builder({ battle, setBattle, onPlay, onRun, onSimulate, onShare 
 
       <div className={`tray tray--${side}${swapping ? " tray--swap" : ""}`} role="toolbar" aria-label={`Add ${side === "w" ? "White" : "Black"} pieces`}>
         {TRAY.map((k) => (
-          <button key={k} type="button" className={`chip-piece${tool === k ? " chip-piece--on" : ""}`} onClick={() => pickTray(k)} aria-pressed={tool === k} aria-label={`${KIND_NAME[k]}, ${POINTS[k]} points, ${c[k]} on the board`}>
+          <button key={k} type="button" className={`chip-piece${tool === k ? " chip-piece--on" : ""}`} onClick={() => pickTray(k)} aria-pressed={tool === k} aria-label={`${KIND_NAME[k]}, ${fmtPts(stripeValue(k, 1))} points, ${c[k]} on the board`}>
             <img src={`/pieces/${side}${k}.svg`} alt="" />
             <b>
-              {POINTS[k]} pt{POINTS[k] > 1 ? "s" : ""}
+              {fmtPts(stripeValue(k, 1))} pt{stripeValue(k, 1) > 1 ? "s" : ""}
             </b>
             <em>×{c[k]}</em>
           </button>
@@ -251,6 +255,12 @@ export function Builder({ battle, setBattle, onPlay, onRun, onSimulate, onShare 
         <button type="button" className="btn" disabled={errors.length > 0} onClick={onShare}>
           Share
         </button>
+      </div>
+
+      <PointsToggle onLearn={onLearnValues} />
+      <div className="row-wrap">
+        <EngineInfo />
+        {battle.preset ? <ShortChip code={battle.preset.episode} /> : null}
       </div>
 
       <div className="hair" />
@@ -306,7 +316,7 @@ function Ruler({ budget }: { budget: number }) {
           {v}
         </span>
       ))}
-      <span className="ruler__end">{budget}</span>
+      <span className="ruler__end">{fmtPts(budget)}</span>
       <em>Points used</em>
     </div>
   );

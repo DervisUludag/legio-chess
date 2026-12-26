@@ -46,6 +46,7 @@ for (const theme of THEMES) {
   await page.waitForSelector(".status", { timeout: 20000 });
   await page.waitForTimeout(2500);
   await shot("03a-simulation-live");
+  await page.getByRole("button", { name: "Show the result" }).click();
   await page.waitForSelector(".big-score", { timeout: 300000 });
   await page.evaluate(() => window.scrollTo(0, 0));
   await shot("03-result");
@@ -70,6 +71,26 @@ for (const theme of THEMES) {
   await page.waitForSelector("text=Above 0 = White side better", { timeout: 10000 });
   await page.evaluate(() => window.scrollTo(0, 0));
   await shot("05-play-vs-engine");
+
+  // 5b. Play a friend on the same device (pass & play)
+  await page.goto(`${BASE}/?view=play`);
+  await page.getByRole("radio", { name: /A friend/ }).click();
+  await page.getByRole("button", { name: /Start the game/ }).click();
+  await sq("e2").click();
+  await sq("e4").click();
+  await page.waitForTimeout(300);
+  await shot("05b-play-friend");
+  await page.getByRole("radio", { name: "Stockfish" }).click().catch(() => undefined);
+
+  // 5c. Battle setup (board first, engine strength vs watch speed) and the engine info panel
+  await page.goto(`${BASE}/?battle=queen-vs-3-minors`);
+  await page.waitForSelector(".tray");
+  await page.getByRole("button", { name: "More games…" }).click();
+  await page.waitForSelector(".sim-settings");
+  await shot("03c-battle-setup");
+  await page.getByRole("button", { name: /How Stockfish thinks/ }).first().click();
+  await page.waitForSelector(".info");
+  await shot("08-engine-info");
 
   // 6. Learn: tactics puzzle
   await page.goto(`${BASE}/`);

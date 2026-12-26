@@ -1,0 +1,133 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=390,initial-scale=1"><title>Legio Chess — Result</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Cormorant+Garamond:ital,wght@1,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>*{box-sizing:border-box;margin:0;padding:0}html,body{width:390px;height:844px;overflow:hidden}body{position:relative;-webkit-font-smoothing:antialiased}
+.pc{font-family:"Apple Symbols","Arial Unicode MS","Noto Sans Symbols 2","Segoe UI Symbol",sans-serif;line-height:1;font-style:normal;display:inline-block}
+.bd{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr)}
+.sq{display:flex;align-items:center;justify-content:center;font-style:normal;position:relative}
+
+:root{--bg:#110A2E;--acc:#22D3EE;--at:#67E8F9;--text:#F1EEFF;--dim:#B3ABDD;--ink:#0B0620;--prim:#A21CAF}
+body{background:linear-gradient(#150B3A,#0B0620);color:var(--text);font-family:Inter,sans-serif;font-size:14px;font-weight:500;line-height:18px}
+.C{font-family:Cinzel,serif;font-weight:900}.S{font-family:"Cormorant Garamond",serif;font-style:italic;font-weight:600}
+.lab{font-weight:600;color:var(--at)}.dim{color:var(--dim)}
+.hair{height:1px;background:var(--acc);opacity:.6}
+.flag{display:flex;width:100%;height:100%;background:repeating-linear-gradient(135deg,#3A2E86 0 1.5px,transparent 1.5px 7px);box-shadow:0 0 0 1px var(--acc)}
+.flag i{font-style:normal;display:flex;align-items:center;justify-content:center;gap:2px;min-width:0;position:relative}
+.flag i+i{box-shadow:inset 1px 0 0 var(--acc)}
+.flag .pc{color:inherit}.flag b{font-weight:700;font-size:14px}
+.flag.ban{clip-path:polygon(0 0,100% 0,100% 100%,50% calc(100% - 14px),0 100%);box-shadow:none}
+.flag.ban i{align-items:flex-start;padding-top:10px}
+.rod{height:5px;background:var(--acc);box-shadow:inset 0 1px 0 #E6FBFF}
+.logo{position:absolute;right:20px;top:0;width:70px;height:128px;background:#8F1C2E;color:#FFE9A6;clip-path:polygon(0 0,100% 0,100% 100%,50% calc(100% - 18px),0 100%);display:flex;flex-direction:column;align-items:center;padding-top:18px}
+.logo:before{content:"";position:absolute;inset:0 5px 0 5px;border-left:1px solid #FFE9A6;border-right:1px solid #FFE9A6;opacity:.5}
+.logo .pc{font-size:40px}.logo b{font-family:Cinzel;font-weight:900;font-size:30px;line-height:30px;margin-top:6px}
+.logo.sm{width:34px;height:58px;clip-path:polygon(0 0,100% 0,100% 100%,50% calc(100% - 8px),0 100%);padding-top:6px}
+.logo.sm:before{inset:0 3px}.logo.sm .pc{font-size:19px}.logo.sm b{font-size:16px;line-height:18px;margin-top:1px}
+.lg{list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.lg li{display:flex;align-items:center;gap:7px;white-space:nowrap}.lg s{width:15px;height:15px;flex:none;display:flex;align-items:center;justify-content:center;text-decoration:none;box-shadow:0 0 0 1px var(--acc)}
+.lg s .pc{font-size:12px}
+.tabs{position:absolute;left:0;right:0;bottom:0;height:62px;display:grid;grid-template-columns:repeat(4,1fr);background:#0A0520;border-top:1px solid var(--acc)}
+.tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;color:var(--dim);font-weight:400}
+.tabs a b{font-weight:700;color:var(--text)}
+.tabs a.on b{color:var(--at)}.tabs a.on:before{content:"";position:absolute;top:-5px;left:50%;width:9px;height:9px;margin-left:-4.5px;background:var(--at);transform:rotate(45deg)}
+.pw{color:#FCF6E8;text-shadow:0 1px 0 #2a1208,0 -1px 0 #2a1208,1px 0 0 #2a1208,-1px 0 0 #2a1208}
+.pb{color:#170A0A;text-shadow:0 1px 0 rgba(244,235,216,.75),0 -1px 0 rgba(244,235,216,.5),1px 0 0 rgba(244,235,216,.5),-1px 0 0 rgba(244,235,216,.5)}
+.sq.l{background:#D9D4F5}.sq.d{background:#5A4BB5}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 14px;font-weight:700;font-size:15px;color:var(--at);box-shadow:inset 0 0 0 1px var(--acc);white-space:nowrap}
+.btn.p{height:52px;justify-content:space-between;padding:0 18px;font-size:16px;color:#FFFFFF;background:var(--prim);box-shadow:inset 0 0 0 1px #E7C24E,inset 0 0 0 4px var(--prim),inset 0 0 0 5px #E7C24E80}
+.btn.p.s{height:44px;font-size:15px;padding:0 14px;justify-content:center}
+.btn .pc{font-size:17px}
+.seg{display:grid;grid-template-columns:1fr 1fr;height:44px;box-shadow:inset 0 0 0 1px var(--acc)}
+.seg a{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:600;font-size:15px;color:var(--dim)}
+.seg a.on{background:#22D3EE;color:#0B0620;font-weight:700}
+
+.hd{position:absolute;left:20px;top:16px;color:var(--dim)}
+.who{position:absolute;left:20px;top:42px;font-family:Cinzel;font-weight:900;font-size:21px;line-height:22px;letter-spacing:.04em;color:var(--at)}
+.score{position:absolute;left:18px;top:72px;font-family:Cinzel;font-weight:900;font-size:70px;line-height:58px;white-space:nowrap}
+.score i{font-style:normal;font-weight:700;color:var(--acc);margin:0 10px}
+.sl{position:absolute;left:20px;top:138px;font-size:16px;line-height:20px;font-weight:700}
+.names{position:absolute;left:20px;right:20px;top:172px;display:grid;grid-template-columns:1fr 1fr;gap:10px;font-weight:600}
+.names span{display:flex;justify-content:space-between}.names b{font-weight:700}.names .w,.names .w b{color:var(--at)}
+.rod{position:absolute;left:14px;right:14px;top:194px}
+.pod{position:absolute;left:20px;right:20px;top:199px;display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
+.pod .fw{height:86px}.pod .s .fw{height:46px}
+.verd{position:absolute;left:20px;top:278px;width:240px;font-size:25px;line-height:27px;white-space:nowrap}
+.pod+.verd{top:253px;width:170px;white-space:normal}
+.gr{position:absolute;left:20px;right:20px;top:326px;height:270px}
+.gr .t{display:flex;justify-content:space-between;padding:9px 0 7px}.gr .t b{font-weight:700}
+.gr svg{position:absolute;left:32px;top:92px;overflow:visible}
+.gr .cap{position:absolute;left:0;right:0;top:232px;color:var(--dim)}
+.acts{position:absolute;left:20px;right:20px;top:614px;display:grid;grid-template-columns:1fr 1fr;gap:8px}.acts .p{grid-column:1/3}
+
+body{background:radial-gradient(85% 42% at 50% 46%,#2A1B66 0%,rgba(42,27,102,0) 72%),linear-gradient(#150B3A,#0B0620)}
+.hair{height:2px;opacity:1;background:linear-gradient(90deg,#0E7490 0%,#E6FBFF 20%,#22D3EE 42%,#C026D3 72%,#701A75 100%)}
+.rod{height:6px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.10) 0 1px,rgba(0,0,0,.05) 1px 2px,rgba(255,255,255,0) 2px 4px),linear-gradient(180deg,#E6FBFF 0%,#67E8F9 25%,#0891B2 55%,#155E75 75%,#22D3EE 100%);box-shadow:0 2px 3px rgba(0,0,0,.5)}
+.flag{box-shadow:0 0 0 1px #22D3EE,0 2px 4px rgba(0,0,0,.4)}
+.flag.ban{box-shadow:none}
+.flag.fw i{background-image:linear-gradient(180deg,rgba(255,255,255,.5) 0%,rgba(255,255,255,0) 40%,rgba(0,0,0,.18) 100%)}.flag.fb i{background-image:linear-gradient(180deg,rgba(255,255,255,.08) 0%,rgba(255,255,255,0) 45%,rgba(0,0,0,.28) 100%)}
+.flag i+i{box-shadow:inset 1px 0 0 #E6FBFF,inset 2px 0 0 rgba(0,0,0,0.4)}
+.flag{position:relative}.flag i>*{position:relative;z-index:2}.flag.fw:after,.flag.fb:after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(115deg,rgba(255,255,255,0) 22%,rgba(255,255,255,.5) 38%,rgba(255,255,255,0) 54%)}.flag.fb:after{background:linear-gradient(115deg,rgba(255,255,255,0) 22%,rgba(255,255,255,.07) 38%,rgba(255,255,255,0) 54%)}
+.logo{background:linear-gradient(180deg,#E6FBFF 0%,#67E8F9 25%,#0891B2 55%,#155E75 75%,#22D3EE 100%) top/100% 7px no-repeat,linear-gradient(90deg,rgba(0,0,0,.28),rgba(0,0,0,0) 28%,rgba(255,255,255,.12) 50%,rgba(0,0,0,0) 72%,rgba(0,0,0,.28)),#8F1C2E}
+.tabs{background:linear-gradient(180deg,#1E1552 0%,#0F0930 55%,#0A0520 100%);border-top:0}
+.tabs:after{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.10) 0 1px,rgba(0,0,0,.05) 1px 2px,rgba(255,255,255,0) 2px 4px),linear-gradient(90deg,#0E7490 0%,#E6FBFF 20%,#22D3EE 42%,#C026D3 72%,#701A75 100%)}
+.tabs a.on:before{top:-3px;background:linear-gradient(180deg,#FFFFFF 0%,#CFFAFE 38%,#67E8F9 52%,#A5F3FC 78%,#22D3EE 100%);box-shadow:0 0 0 1px #155E75}
+.btn{border:1.5px solid transparent;background:linear-gradient(180deg,#2C2070 0%,#22185A 48%,#150E3C 52%,#1B1348 100%) padding-box,linear-gradient(180deg,#E6FBFF 0%,#67E8F9 30%,#0E7490 55%,#22D3EE 80%,#CFFAFE 100%) border-box;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 -1px 0 rgba(0,0,0,.55),0 2px 5px rgba(0,0,0,.45),0 0 12px rgba(34,211,238,.22)}
+.btn.p{border-width:2px;color:#FFFFFF;background:linear-gradient(105deg,rgba(255,255,255,0) 60%,rgba(255,255,255,.12) 69%,rgba(255,255,255,0) 78%) padding-box,linear-gradient(180deg,#C93BD6 0%,#A21CAF 46%,#7A1385 50%,#86198F 78%,#9D1FAA 100%) padding-box,linear-gradient(180deg,#E6FBFF 0%,#67E8F9 30%,#0E7490 55%,#22D3EE 80%,#CFFAFE 100%) border-box;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 2px rgba(0,0,0,.35),0 3px 7px rgba(0,0,0,.5),0 0 20px rgba(192,38,211,.6)}
+.seg{border:1.5px solid transparent;background:linear-gradient(180deg,#2C2070 0%,#22185A 48%,#150E3C 52%,#1B1348 100%) padding-box,linear-gradient(180deg,#E6FBFF 0%,#67E8F9 30%,#0E7490 55%,#22D3EE 80%,#CFFAFE 100%) border-box;box-shadow:.22)}
+.seg a.on{background:linear-gradient(180deg,#FFFFFF 0%,#CFFAFE 38%,#67E8F9 52%,#A5F3FC 78%,#22D3EE 100%);box-shadow:inset 0 1px 0 #FFFFFF,inset 0 -1px 0 rgba(8,60,80,.5)}
+.stds i{background:linear-gradient(rgba(255,255,255,.22),rgba(255,255,255,.22)) top/100% 1px no-repeat,linear-gradient(180deg,#2A1F63 0%,#231A52 48%,#18113D 52%,#1D1548 100%)}
+.stds i.f{background:linear-gradient(rgba(255,255,255,.5),rgba(255,255,255,.5)) top/100% 1px no-repeat,linear-gradient(180deg,#6D5BEA 0%,#5546D0 46%,#3B2FA6 50%,#4638B8 100%)}
+.stds i.c{background:linear-gradient(#fff,#fff) top/100% 1px no-repeat,linear-gradient(180deg,#FFFFFF 0%,#CFFAFE 38%,#67E8F9 52%,#A5F3FC 78%,#22D3EE 100%)}
+.less i.f{background:linear-gradient(180deg,#6D5BEA 0%,#5546D0 46%,#3B2FA6 50%,#4638B8 100%)}.less i.c{background:linear-gradient(180deg,#FFFFFF 0%,#CFFAFE 38%,#67E8F9 52%,#A5F3FC 78%,#22D3EE 100%)}
+.bw{background:repeating-linear-gradient(90deg,rgba(255,255,255,.10) 0 1px,rgba(0,0,0,.05) 1px 2px,rgba(255,255,255,0) 2px 4px),linear-gradient(135deg,#FFFFFF 0%,#BFE9F5 14%,#6FA8C8 32%,#E6F8FF 48%,#FFFFFF 52%,#9FD3EA 66%,#6FA8C8 82%,#C9EEF9 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 -1px 0 #155E75,0 0 0 1px #155E75,0 8px 22px rgba(0,0,0,.5)}
+.bw .bd{box-shadow:0 0 0 1px #155E75}
+.ch{background-image:linear-gradient(180deg,rgba(255,255,255,.5) 0%,rgba(255,255,255,0) 40%,rgba(0,0,0,.18) 100%);box-shadow:0 0 0 1px #22D3EE,inset 0 1px 0 rgba(255,255,255,.8)}
+.duel .vs{border:1.5px solid transparent;background:linear-gradient(180deg,#2C2070 0%,#22185A 48%,#150E3C 52%,#1B1348 100%) padding-box,linear-gradient(180deg,#E6FBFF 0%,#67E8F9 30%,#0E7490 55%,#22D3EE 80%,#CFFAFE 100%) border-box;box-shadow:0 2px 4px rgba(0,0,0,.4)}
+.rod{height:7px}.tabs:after{height:4px}.ch{box-shadow:0 0 0 1px #22D3EE,inset 0 1px 0 #fff,inset 0 -1px 0 rgba(0,0,0,.25),0 2px 4px rgba(0,0,0,.3)}
+
+h1 .g{background:linear-gradient(180deg,#FFF6C9 0%,#F4D15E 38%,#C8981C 52%,#E9C24A 70%,#B8860F 100%);-webkit-background-clip:text;background-clip:text;color:transparent;}
+h1 .c{color:#F1EEFF}
+.logo{background:linear-gradient(180deg,#FFFBE6 0%,#F2CE5A 25%,#B08A18 55%,#7A5A08 75%,#D4A82A 100%) top/100% 7px no-repeat,#E7C24E}
+.logo:before{inset:7px 2px 3px 2px;border:0;opacity:1;clip-path:polygon(0 0,100% 0,100% 100%,50% calc(100% - 17px),0 100%);background:linear-gradient(90deg,rgba(0,0,0,.28),rgba(0,0,0,0) 28%,rgba(255,255,255,.12) 50%,rgba(0,0,0,0) 72%,rgba(0,0,0,.28)),#8F1C2E}
+.logo>*{position:relative;z-index:1}
+.logo.sm:before{inset:5px 1.5px 2px 1.5px;clip-path:polygon(0 0,100% 0,100% 100%,50% calc(100% - 7.5px),0 100%)}
+.logo.sm{background:linear-gradient(180deg,#FFFBE6 0%,#F2CE5A 25%,#B08A18 55%,#7A5A08 75%,#D4A82A 100%) top/100% 5px no-repeat,#E7C24E}
+.btn.p{background:linear-gradient(105deg,rgba(255,255,255,0) 60%,rgba(255,255,255,.12) 69%,rgba(255,255,255,0) 78%) padding-box,linear-gradient(180deg,#C93BD6 0%,#A21CAF 46%,#7A1385 50%,#86198F 78%,#9D1FAA 100%) padding-box,linear-gradient(180deg,#FFF8D6 0%,#F2CE5A 30%,#8A6608 55%,#D4A82A 80%,#FBE89A 100%) border-box}
+.bw .bd{box-shadow:0 0 0 1px #E7C24E,0 0 0 2px #6E5208}
+.stds i.c{color:#1A0A0B;background:linear-gradient(#fff,#fff) top/100% 1px no-repeat,linear-gradient(180deg,#FFF9DC 0%,#F6DC7E 38%,#D8AE34 52%,#EBC95A 78%,#C99A1E 100%)}
+.less i.c{background:linear-gradient(180deg,#FFF9DC 0%,#F6DC7E 38%,#D8AE34 52%,#EBC95A 78%,#C99A1E 100%)}
+.tabs a.on:before{background:linear-gradient(180deg,#FFF9DC 0%,#F6DC7E 38%,#D8AE34 52%,#EBC95A 78%,#C99A1E 100%);box-shadow:0 0 0 1px #6E5208}
+.seg a.on{color:#1A0A0B;box-shadow:inset 0 0 0 1.5px #E7C24E,inset 0 1px 0 #FFFFFF,inset 0 -1px 0 rgba(8,60,80,.5)}
+</style></head><body>
+<div class="logo sm" style=""><span class="pc">♞</span><b>L</b></div>
+<div class="hd">Queen vs Three Minors · 2 games</div>
+<div class="who">Three Minors win</div>
+<div class="score">1<i>–</i>0</div>
+<p class="sl">Three Minors 1 – 0 · 1 draw</p>
+<div class="names"><span>The Queen<b>0 wins</b></span><span class="w">Three Minors<b>1 win</b></span></div>
+<div class="rod"></div>
+<section class="pod">
+ <div class="s"><div class="fw"><div class="flag fw ban"><i style="width:30.000%;background-color:#FFFFFF;color:#0B0620"><b>1</b><span class="pc" style="font-size:16px">♛</span></i><i style="width:33.333%;background-color:#E9E5FF;color:#0B0620"><b>2</b><span class="pc" style="font-size:16px">♜</span></i><i style="width:10.000%;background-color:#B9B0EE;color:#0B0620"><span class="pc" style="font-size:13px">♞</span></i><i style="width:26.667%;background-color:#9D93DD;color:#0B0620"><b>8</b><span class="pc" style="font-size:16px">♟︎</span></i></div></div></div>
+ <div><div class="fw"><div class="flag fb ban"><i style="width:33.333%;background-color:#4B33B4;color:#FFFFFF"><b>2</b><span class="pc" style="font-size:16px">♜</span></i><i style="width:20.000%;background-color:#3D2996;color:#FFFFFF"><b>2</b><span class="pc" style="font-size:16px">♝</span></i><i style="width:20.000%;background-color:#2F2078;color:#FFFFFF"><b>2</b><span class="pc" style="font-size:16px">♞</span></i><i style="width:26.667%;background-color:#22175C;color:#FFFFFF"><b>8</b><span class="pc" style="font-size:16px">♟︎</span></i></div></div></div>
+</section>
+<p class="verd S">The Minors<br>hold the field.</p>
+<section class="gr"><div class="hair"></div><div class="t"><b>Who was ahead</b><span class="dim">Engine evaluation</span></div>
+ <div class="seg"><a>Game 1 · draw</a><a class="on">Game 2 · Minors won</a></div>
+ <svg width="318" height="132" viewBox="0 0 318 132">
+  <defs><clipPath id="up"><rect width="318" height="54"/></clipPath><clipPath id="dn"><rect y="54" width="318" height="54"/></clipPath>
+   <pattern id="hx" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="#4B33B4"/><rect width="2" height="7" fill="#67E8F9" opacity=".7"/></pattern></defs>
+  <path d="M0 50.8L13.3 48.6L26.5 46.4L39.8 44.3L53 41L66.3 42.1L79.5 45.4L92.8 44.3L106 48.6L119.3 51.8L132.5 56.2L145.8 55.1L159 60.5L172.3 63.7L185.5 62.6L198.8 69.1L212 74.5L225.3 72.4L238.5 79.9L251.8 87.5L265 86.4L278.3 95L291.5 103.7L304.8 108L318 108L318 54L0 54Z" fill="#E9E5FF" clip-path="url(#up)"/><path d="M0 50.8L13.3 48.6L26.5 46.4L39.8 44.3L53 41L66.3 42.1L79.5 45.4L92.8 44.3L106 48.6L119.3 51.8L132.5 56.2L145.8 55.1L159 60.5L172.3 63.7L185.5 62.6L198.8 69.1L212 74.5L225.3 72.4L238.5 79.9L251.8 87.5L265 86.4L278.3 95L291.5 103.7L304.8 108L318 108L318 54L0 54Z" fill="url(#hx)" clip-path="url(#dn)"/>
+  <path d="M0 50.8L13.3 48.6L26.5 46.4L39.8 44.3L53 41L66.3 42.1L79.5 45.4L92.8 44.3L106 48.6L119.3 51.8L132.5 56.2L145.8 55.1L159 60.5L172.3 63.7L185.5 62.6L198.8 69.1L212 74.5L225.3 72.4L238.5 79.9L251.8 87.5L265 86.4L278.3 95L291.5 103.7L304.8 108L318 108" fill="none" stroke="#67E8F9" stroke-width="2" stroke-linejoin="round"/>
+  <line x1="-6" x2="318" y1="54" y2="54" stroke="#B3ABDD" stroke-width="1"/>
+  <text x="-12" y="59" fill="#B3ABDD" font-size="14" font-weight="600" font-family="Inter" text-anchor="end">0</text>
+  <line x1="0.0" x2="0.0" y1="108" y2="115" stroke="#22D3EE" stroke-width="1"/><line x1="33.8" x2="33.8" y1="108" y2="112" stroke="#22D3EE" stroke-width="1"/><line x1="67.7" x2="67.7" y1="108" y2="115" stroke="#22D3EE" stroke-width="1"/><line x1="101.5" x2="101.5" y1="108" y2="112" stroke="#22D3EE" stroke-width="1"/><line x1="135.3" x2="135.3" y1="108" y2="115" stroke="#22D3EE" stroke-width="1"/><line x1="169.1" x2="169.1" y1="108" y2="112" stroke="#22D3EE" stroke-width="1"/><line x1="203.0" x2="203.0" y1="108" y2="115" stroke="#22D3EE" stroke-width="1"/><line x1="236.8" x2="236.8" y1="108" y2="112" stroke="#22D3EE" stroke-width="1"/><line x1="270.6" x2="270.6" y1="108" y2="115" stroke="#22D3EE" stroke-width="1"/><line x1="304.5" x2="304.5" y1="108" y2="112" stroke="#22D3EE" stroke-width="1"/>
+  <line x1="0" x2="318" y1="108" y2="108" stroke="#22D3EE"/>
+  <text x="67.7" y="130" fill="#B3ABDD" font-size="14" font-weight="500" font-family="Inter" text-anchor="middle">10</text><text x="135.3" y="130" fill="#B3ABDD" font-size="14" font-weight="500" font-family="Inter" text-anchor="middle">20</text><text x="203.0" y="130" fill="#B3ABDD" font-size="14" font-weight="500" font-family="Inter" text-anchor="middle">30</text><text x="270.6" y="130" fill="#B3ABDD" font-size="14" font-weight="500" font-family="Inter" text-anchor="middle">40</text>
+  <text x="0" y="130" fill="#B3ABDD" font-size="14" font-weight="500" font-family="Inter">Move</text>
+  <text x="60" y="14" fill="#F1EEFF" font-size="14" font-weight="600" font-family="Inter">Queen better</text>
+  <text x="2" y="100" fill="#F1EEFF" font-size="14" font-weight="600" font-family="Inter">Minors better</text>
+  <text x="318" y="14" fill="#67E8F9" font-size="14" font-weight="700" font-family="Inter" text-anchor="end">Mate on move 47</text>
+ </svg>
+ <p class="cap">Above 0 = Queen side better, below 0 = Minors better</p></section>
+<div class="acts"><a class="btn p">Share card <span>→</span></a><a class="btn">Rematch</a><a class="btn">Edit armies</a></div>
+<nav class="tabs"><a class=""><b>Home</b>Start</a><a class="on"><b>Battle</b>Watch</a><a class=""><b>Play</b>Challenge</a><a class=""><b>Learn</b>Lessons</a></nav></body></html>
