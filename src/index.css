@@ -67,7 +67,8 @@ main { padding: 0 20px 24px; }
 /* Screen headers */
 .screen-head { display: flex; align-items: center; gap: 12px; min-height: 52px; }
 .screen-head .logo--sm { align-self: flex-start; }
-.result-head { display: flex; justify-content: space-between; align-items: flex-start; min-height: 52px; padding-top: 16px; }
+.result-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; min-height: 52px; padding-top: 16px; }
+.result-head > p { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .result-head .logo { margin-top: -16px; }
 
 /* Home masthead */

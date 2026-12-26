@@ -136,7 +136,11 @@ export function Settings({ onBack, section = null }: { onBack: () => void; secti
       </ul>
 
       <p className="dim small-print">
-        Source code: GPL-3.0, available on request at legiochess.com. Stockfish is GPL-3.0; its complete source:{" "}
+        Source code (GPL-3.0):{" "}
+        <a href="https://github.com/DervisUludag/legio-chess" target="_blank" rel="noreferrer">
+          github.com/DervisUludag/legio-chess
+        </a>
+        . Stockfish is GPL-3.0; its complete source:{" "}
         <a href="/engine/source/">legiochess.com/engine/source</a> (upstream:{" "}
         <a href="https://github.com/official-stockfish/Stockfish/tree/sf_19" target="_blank" rel="noreferrer">
           Stockfish 19

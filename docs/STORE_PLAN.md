@@ -30,7 +30,7 @@ The app ships Stockfish (GPL-3), so the app as a whole is GPL-3 and its source m
 
 - **Google Play:** no conflict. Many GPL chess apps are on Play.
 - **Apple App Store:** the FSF's view is that Apple's usage terms add restrictions the GPL does not allow (the 2011 VLC case). In practice GPL chess apps with Stockfish are on the App Store today, for example the Lichess app (AGPL, uses Stockfish), and the Stockfish authors have not objected to apps that comply with the GPL.
-- **Route A, keep Stockfish (recommended):** make the GitHub repo public before the store launch, link the source in the app (Settings → About already says GPL-3) and in the store description, and keep the attribution page. We keep full freedom to sell "remove ads"; the GPL allows selling.
+- **Route A, keep Stockfish (recommended):** the GitHub repo is public since 26 Dec 2026 (github.com/DervisUludag/legio-chess); link the source in the app (Settings → About already says GPL-3) and in the store description, and keep the attribution page. We keep full freedom to sell "remove ads"; the GPL allows selling.
 - **Route B, closed source:** replace Stockfish with an engine under a permissive licence. Caissa (MIT, by Michał Witanowski) is a strong engine with an MIT licence, but it has no ready-made browser/WASM build, so we would compile it ourselves (Emscripten) and re-check its strength on phones. Expect 2–4 days plus testing. The cburnett pieces (CC BY-SA) would also need replacing in a closed app. Fable's own piece sets solve that.
 - Our own code can stay ours either way. Under Route A it is published under GPL-3 as part of the app.
 

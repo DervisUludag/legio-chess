@@ -1,6 +1,6 @@
 # Trademarks and brand assets
 
-The **source code** of Legio Chess is licensed under the GNU General Public License v3.0 or later (see `LICENSE`).
+The **source code** of Legio Chess is licensed under the GNU General Public License v3.0 or later (see `LICENSE`). It is public at https://github.com/DervisUludag/legio-chess.
 
 The following **brand assets are not licensed under the GPL**. They remain the property of their owner (Decide in 3 / Dervis B. Uludag), all rights reserved:
 
