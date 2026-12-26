@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Stockfish source · Legio Chess</title>
+<style>
+  body { font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; max-width: 720px; margin: 32px auto; padding: 0 18px; color: #1a0a0b; background: #f6efe1; }
+  h1 { font-size: 22px; } h2 { font-size: 17px; margin-top: 28px; }
+  code { font-size: 13px; word-break: break-all; } td, th { text-align: left; padding: 4px 8px 4px 0; vertical-align: top; }
+  a { color: #7a1524; }
+</style>
+</head>
+<body>
+<h1>Stockfish source code</h1>
+<p>Legio Chess runs the <strong>Stockfish 19</strong> chess engine in your browser. Stockfish is free software under the
+<a href="Copying.txt">GNU General Public License v3</a>. This page gives you its complete corresponding source code.</p>
+<p>The app and the engine are separate programs. Stockfish runs in its own Web Worker, and the app talks to it only by exchanging UCI text commands.</p>
+
+<h2>What the app ships</h2>
+<table>
+  <tr><th>File</th><th>SHA-256</th></tr>
+  <tr><td><code>/engine/stockfish-19-lite-single.wasm</code></td><td><code>ee4f115bdb2d32cadf96cada104a05b5ec257d7ad6f57582190b49bc71f096de</code></td></tr>
+  <tr><td><code>/engine/stockfish-19-lite-single.js</code></td><td><code>2ecba87750dc4dbd47085c1975610980f0cedba87ebab2e47a91f43ba5c3404c</code></td></tr>
+</table>
+<p>These are the unmodified files from the npm package <a href="https://www.npmjs.com/package/stockfish/v/19.0.2">stockfish 19.0.2</a>
+(<a href="https://registry.npmjs.org/stockfish/-/stockfish-19.0.2.tgz">package tarball</a>), the WebAssembly build of Stockfish by Nathan Rugg and contributors.</p>
+
+<h2>Source</h2>
+<ul>
+  <li><a href="stockfish.js-19.0.2-6ab3d63.tar.gz"><strong>stockfish.js-19.0.2-6ab3d63.tar.gz</strong></a> (585 KB).
+    This is the complete source of the stockfish.js repository at commit
+    <a href="https://github.com/nmrugg/stockfish.js/commit/6ab3d63f7f">6ab3d63f7f</a> ("Publish 19.0.2", 10 Dec 2026). It contains the
+    Stockfish C++ engine source (<code>src/</code>), the build script (<code>build.js</code>, the lite single-threaded build uses
+    <code>--lite --single-threaded</code> with Emscripten), the JavaScript wrapper and the licence.<br />
+    SHA-256 <code>7ad0ae98f3d2c696b0308be79dd01656c37dc9d1a706f2331aecdcc245a7349c</code></li>
+  <li>The neural network embedded in the lite build: <code>nn-61e7af4bb97d.nnue</code> (named in <code>src/evaluate.h</code>), available from the
+    official Stockfish network archive: <a href="https://tests.stockfishchess.org/api/nn/nn-61e7af4bb97d.nnue">tests.stockfishchess.org/api/nn/nn-61e7af4bb97d.nnue</a>.</li>
+  <li>Licence text: <a href="Copying.txt">Copying.txt</a> (GPL-3.0).</li>
+</ul>
+
+<h2>Upstream</h2>
+<ul>
+  <li>Official Stockfish: <a href="https://github.com/official-stockfish/Stockfish">github.com/official-stockfish/Stockfish</a>
+    (release <a href="https://github.com/official-stockfish/Stockfish/tree/sf_19">sf_19</a>), <a href="https://stockfishchess.org">stockfishchess.org</a></li>
+  <li>stockfish.js: <a href="https://github.com/nmrugg/stockfish.js">github.com/nmrugg/stockfish.js</a></li>
+</ul>
+<p><a href="/">← Back to Legio Chess</a></p>
+</body>
+</html>

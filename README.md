@@ -93,4 +93,4 @@ All colours are CSS variables in `src/styles/theme.css`, one block per `html[dat
 
 ## Licence
 
-GPL-3.0-or-later (see `LICENSE`), because the app ships Stockfish. The name, logo, Legion pieces and theme artwork are brand assets outside the GPL: see `TRADEMARKS.md`. Third-party credits are in `ATTRIBUTIONS.md` and on the in-app Settings page.
+GPL-3.0-or-later (see `LICENSE`), because the app ships Stockfish. The name, logo, Legion pieces and theme artwork are brand assets outside the GPL: see `TRADEMARKS.md`. Stockfish's complete source (the stockfish.js 19.0.2 publish commit, from `vendor/stockfish-source/`) is served at `/engine/source/`, next to the engine, as GPL-3 §6 asks. Third-party credits are in `ATTRIBUTIONS.md` and on the in-app Settings page.

@@ -130,15 +130,12 @@ export function Settings({ onBack }: { onBack: () => void }) {
       </ul>
 
       <p className="dim small-print">
-        Source code: GPL-3.0, available on request at legiochess.com. Stockfish is GPL-3.0; its source:{" "}
+        Source code: GPL-3.0, available on request at legiochess.com. Stockfish is GPL-3.0; its complete source:{" "}
+        <a href="/engine/source/">legiochess.com/engine/source</a> (upstream:{" "}
         <a href="https://github.com/official-stockfish/Stockfish/tree/sf_19" target="_blank" rel="noreferrer">
-          official Stockfish 19
-        </a>{" "}
-        and the WebAssembly build{" "}
-        <a href="https://github.com/nmrugg/stockfish.js" target="_blank" rel="noreferrer">
-          stockfish.js
-        </a>{" "}
-        (npm stockfish 19.0.2). "Legio Chess", the logo, the Legion pieces and the theme artwork are brand assets, not covered by the GPL.
+          Stockfish 19
+        </a>
+        ). The app talks to the engine as a separate program (a Web Worker) over UCI. "Legio Chess", the logo, the Legion pieces and the theme artwork are brand assets, not covered by the GPL.
       </p>
 
       <h2 className="display-h">Sources for the lessons</h2>
