@@ -1,6 +1,6 @@
 // Offline cache for the PWA: the app shell is fetched network-first, everything else
 // (hashed assets, the engine, pieces) cache-first.
-const CACHE = "legio-v3";
+const CACHE = "legio-v4";
 const SHELL = ["/", "/manifest.webmanifest", "/engine/stockfish-19-lite-single.js", "/engine/stockfish-19-lite-single.wasm"];
 
 self.addEventListener("install", (e) => {

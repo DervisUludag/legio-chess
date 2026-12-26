@@ -1,14 +1,17 @@
 import { useEffect, useRef } from "react";
 import { Logo } from "./Ui";
 import { CHANNEL } from "../lib/links";
+import { RANKS, rankImg, rankProgress, useXp } from "../lib/xp";
 
-type Props = { open: boolean; onClose: () => void; onSettings: (section: string | null) => void };
+type Props = { open: boolean; onClose: () => void; onSettings: (section: string | null) => void; onPuzzles: () => void };
 
 /**
  * Side drawer (menu button, top left): settings, themes, pieces, credits and source, the channel,
- * and the place where future add-ons live (Puzzles, Watch), so the tab bar stays at four tabs.
+ * Puzzles (Seven Lamps), and the place where future add-ons live (Watch), so the tab bar stays at four tabs.
  */
-export function Drawer({ open, onClose, onSettings }: Props) {
+export function Drawer({ open, onClose, onSettings, onPuzzles }: Props) {
+  const { xp } = useXp();
+  const { i } = rankProgress(xp);
   const panel = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -31,7 +34,17 @@ export function Drawer({ open, onClose, onSettings }: Props) {
             ×
           </button>
         </div>
+        <div className="drawer__rank">
+          <img src={rankImg(i)} alt="" />
+          <span>
+            <b>{RANKS[i].name}</b>
+            <span className="dim">{xp.toLocaleString("en-US")} XP</span>
+          </span>
+        </div>
         <nav className="drawer__list" aria-label="More">
+          <button type="button" onClick={onPuzzles} tabIndex={open ? 0 : -1}>
+            Puzzles <em>Seven Lamps</em>
+          </button>
           <button type="button" onClick={() => onSettings("themes")} tabIndex={open ? 0 : -1}>
             Themes
           </button>
@@ -54,9 +67,6 @@ export function Drawer({ open, onClose, onSettings }: Props) {
             </span>
           )}
           <span className="drawer__sep">Coming soon</span>
-          <span className="drawer__soon">
-            Puzzles <em>Coming soon</em>
-          </span>
           <span className="drawer__soon">
             Watch <em>Coming soon</em>
           </span>

@@ -115,19 +115,61 @@ for (const theme of THEMES) {
   await page.waitForSelector(".info");
   await shot("08-engine-info");
 
-  // 6. Learn: tactics puzzle
+  // 6. Learn: Signifer's March (fresh), stop I with the knight solved, then a map with progress
   await page.goto(`${BASE}/`);
-  await page.getByRole("button", { name: /Learn/ }).first().click();
-  await page.getByRole("button", { name: /Tactics/ }).click();
-  await sq("b5").click();
-  await sq("c7").click();
-  await page.waitForSelector(".verdict--ok", { timeout: 5000 });
-  await shot("06-learn-tactics");
+  await page.evaluate(() => ["legio.stitches", "legio.puzzles", "legio.xp", "legio.xpLog", "legio.lamps"].forEach((k) => localStorage.removeItem(k)));
+  await page.getByRole("button", { name: "Learn", exact: true }).click();
+  await page.waitForSelector(".march__art");
+  await page.waitForFunction(() => [...document.querySelectorAll(".march img")].every((i) => i.complete));
+  await page.waitForTimeout(900);
+  await shot("06-learn-map");
+  await page.getByRole("button", { name: /Start · The March/ }).click();
+  for (const t of ["b3", "b5", "c2", "c6", "e2", "e6", "f3", "f5"]) await sq(t).click();
+  await page.waitForSelector(".verdict");
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await shot("06a-learn-stop-march");
+  await page.evaluate(() => {
+    localStorage.setItem("legio.stitches", JSON.stringify({ moves: ["N", "R", "B", "Q", "K"], castling: ["short", "long", "blocked"], notation: ["squares", "moves"], values: ["q-vs-3"] }));
+  });
+  await page.getByRole("button", { name: "Back to the map" }).click();
+  await page.getByRole("button", { name: "Play", exact: true }).click();
+  await page.getByRole("button", { name: "Learn", exact: true }).click();
+  await page.waitForFunction(() => [...document.querySelectorAll(".march img")].every((i) => i.complete));
+  await page.waitForTimeout(900);
+  await shot("06b-learn-map-progress");
+  await page.getByRole("button", { name: /Continue · The Pay/ }).click();
+  await page.getByRole("button", { name: "White", exact: true }).nth(1).click();
+  await page.waitForTimeout(200);
+  await shot("06c-learn-stop-pay");
 
-  // 6b. Learn list with the lesson badges (one puzzle solved above → tactics in progress)
-  await page.getByRole("button", { name: "← All lessons" }).click();
-  await page.waitForSelector(".badge-list");
-  await shot("06b-learn-badges");
+  // 6e. Seven Lamps: three days lit, then today's puzzle solved with no hint (XP 95 → 115: rank up)
+  const WEEK = { 1: "b5c7", 2: "e3e4", 3: "c1b2", 4: "h1e1", 5: "e4d5", 6: "d1d8", 0: "a1a8" };
+  await page.evaluate(() => {
+    const d = (n) => { const t = new Date(); t.setDate(t.getDate() - n); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`; };
+    localStorage.setItem("legio.lamps", JSON.stringify({ days: { [d(3)]: "gold", [d(2)]: "bronze", [d(1)]: "gold" }, best: 0, extras: [] }));
+    localStorage.setItem("legio.xp", "95");
+  });
+  await page.goto(`${BASE}/`);
+  await shot("01d-home-lamp-card");
+  await page.locator(".lamp-card").click();
+  await page.waitForSelector(".lamps__shelf");
+  await page.waitForTimeout(300);
+  await shot("11-seven-lamps");
+  const sol = WEEK[new Date().getDay()];
+  await page.locator(".daily").scrollIntoViewIfNeeded();
+  await page.locator(`.daily button.sq[aria-label^="${sol.slice(0, 2)}"]`).click();
+  await page.locator(`.daily button.sq[aria-label^="${sol.slice(2, 4)}"]`).click();
+  await page.waitForSelector("dialog.rankup[open]", { timeout: 5000 });
+  await page.waitForTimeout(800);
+  await shot("12-rank-up");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForTimeout(300);
+  await shot("11b-seven-lamps-lit");
+  await page.locator(".rank-btn").click();
+  await page.waitForSelector(".rank-sheet");
+  await shot("13-rank-sheet");
+  await page.getByRole("button", { name: "Close" }).click();
 
   // 6c. One tap from a short's link: the fight starts by itself
   await page.goto(`${BASE}/?battle=queen-vs-2-rooks&watch=1`);
@@ -145,6 +187,11 @@ for (const theme of THEMES) {
   await page.goto(`${BASE}/?view=about`);
   await page.waitForSelector(".themes");
   await shot("07-settings");
+  await page.locator("#settings-backup").scrollIntoViewIfNeeded();
+  await page.getByRole("button", { name: "Make a backup code" }).click();
+  await page.waitForSelector("textarea.code[readonly]");
+  await page.evaluate(() => window.scrollBy(0, -60));
+  await shot("07b-settings-backup");
   await ctx.close();
 }
 

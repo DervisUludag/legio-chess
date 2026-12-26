@@ -1,0 +1,123 @@
+import { useEffect, useRef, useState } from "react";
+import { clearPromotion, RANKS, rankImg, rankProgress, useXp, xpLog } from "../lib/xp";
+import { ROMAN } from "./Ui";
+
+const fmt = (n: number) => n.toLocaleString("en-US");
+
+/** The XP bar from the current rank's floor to the next one. */
+export function XpBar({ xp }: { xp: number }) {
+  const { p, left, next } = rankProgress(xp);
+  return (
+    <div className="xpbar">
+      <div className="xpbar__nums">
+        <b>{fmt(xp)} XP</b>
+        <span className="dim">{next ? `${fmt(left!)} XP to ${next}` : "Highest rank"}</span>
+      </div>
+      <div
+        className="xpbar__track"
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(p * 100)}
+        aria-label="Progress to the next rank"
+      >
+        <i style={{ width: `${Math.max(2, p * 100)}%` }} />
+      </div>
+    </div>
+  );
+}
+
+/** Small insignia, top right on every screen; opens the rank sheet. */
+export function RankBadge() {
+  const { xp } = useXp();
+  const [open, setOpen] = useState(false);
+  const { i } = rankProgress(xp);
+  return (
+    <>
+      <button type="button" className="rank-btn" onClick={() => setOpen(true)} aria-label={`Your rank: ${RANKS[i].name}, ${fmt(xp)} XP`}>
+        <img src={rankImg(i)} alt="" />
+      </button>
+      {open ? <RankSheet onClose={() => setOpen(false)} /> : null}
+    </>
+  );
+}
+
+function RankSheet({ onClose }: { onClose: () => void }) {
+  const { xp } = useXp();
+  const { i } = rankProgress(xp);
+  const log = xpLog().slice(0, 5);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+  return (
+    <div className="modal" role="dialog" aria-modal="true" aria-labelledby="rank-title" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="modal__body rank-sheet">
+        <div className="modal__head">
+          <span className="lab">Your rank</span>
+          <button type="button" className="iconbtn" onClick={onClose} aria-label="Close" autoFocus>
+            ×
+          </button>
+        </div>
+        <img className="rank-sheet__img" src={rankImg(i)} alt="" />
+        <span className="lab rank-sheet__num">Rank {ROMAN[i]}</span>
+        <h2 id="rank-title" className="rank-sheet__name">
+          {RANKS[i].name}
+        </h2>
+        <XpBar xp={xp} />
+        <ol className="ladder">
+          {RANKS.map((r, n) => (
+            <li key={r.name} className={n === i ? "on" : n < i ? "past" : ""}>
+              <img src={rankImg(n)} alt="" loading="lazy" />
+              <span>
+                <b>{r.name}</b>
+                <span className="dim">{fmt(r.xp)} XP</span>
+              </span>
+              <em>{ROMAN[n]}</em>
+            </li>
+          ))}
+        </ol>
+        <h3 className="lab">Last XP</h3>
+        {log.length ? (
+          <ul className="xplog">
+            {log.map((e, n) => (
+              <li key={n}>
+                <span>{e.t}</span>
+                <b>+{e.xp}</b>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="dim">Earn XP with the daily puzzle, Learn stitches, battles watched and wins against Stockfish.</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Promotion: a native modal dialog, focus on Continue, Escape closes, focus goes back. */
+export function RankUp() {
+  const { xp, promo } = useXp();
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const d = ref.current;
+    if (promo !== null && d && !d.open) d.showModal();
+  }, [promo]);
+  if (promo === null) return null;
+  return (
+    <dialog ref={ref} className="rankup" aria-labelledby="rankup-title" onClose={clearPromotion} onCancel={clearPromotion}>
+      <div className="rankup__rays" aria-hidden="true" />
+      <span className="lab rankup__kicker">Rank up</span>
+      <img className="rankup__img" src={rankImg(promo)} alt="" />
+      <span className="lab">Rank {ROMAN[promo]}</span>
+      <h2 id="rankup-title" className="rankup__name">
+        {RANKS[promo].name}
+      </h2>
+      <p>{fmt(xp)} XP earned</p>
+      <button type="button" className="btn btn--primary" autoFocus onClick={() => ref.current?.close()}>
+        <span>Continue</span>
+      </button>
+    </dialog>
+  );
+}

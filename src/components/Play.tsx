@@ -6,6 +6,7 @@ import { Logo, Seg, Standards, saveLevel, savedLevel } from "./Ui";
 import { DEPTHS, Engine, LEVELS } from "../lib/engine";
 import { fromFen, STANDARD_FEN, toFen } from "../lib/position";
 import { applyUci, endOf } from "../lib/sim";
+import { award } from "../lib/xp";
 import type { Battle } from "../state";
 
 type Props = { battle: Battle | null; startFrom: "standard" | "battle"; onBack?: () => void; initialLevel?: number };
@@ -39,6 +40,8 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel }: 
   const [note, setNote] = useState("");
   const [drawOffer, setDrawOffer] = useState<"w" | "b" | null>(null);
   const [confirm, setConfirm] = useState<"resign" | "restart" | null>(null);
+  const undos = useRef(0);
+  const paid = useRef(false);
   const engine = useRef<Engine | null>(null);
 
   const setMode = (m: Mode) => {
@@ -90,6 +93,18 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel }: 
     };
   }, [started, friend, over, turn, side, startFen, uci, L.movetime, L.skill, exactDepth]);
 
+  // XP vs Stockfish only: win 10 × level, draw 5 × level (an exact depth counts as level depth/2).
+  // No XP for games against a friend, losses, or games with more than 3 undos.
+  useEffect(() => {
+    if (!started || friend || paid.current || !(end || outcome)) return;
+    paid.current = true;
+    if (undos.current > 3) return;
+    const lv = exactDepth ? Math.min(10, Math.max(1, Math.round(exactDepth / 2))) : level;
+    const winner = end === "checkmate" ? (turn === "w" ? "b" : "w") : null;
+    if (winner === side) award(`Win vs Stockfish · level ${lv}`, 10 * lv);
+    else if ((end && end !== "checkmate") || outcome?.text === "Draw agreed.") award(`Draw vs Stockfish · level ${lv}`, 5 * lv);
+  }, [started, friend, end, outcome, exactDepth, level, turn, side]);
+
   const targets = selected ? game.moves({ square: selected as Square, verbose: true }).map((m) => m.to as string) : [];
 
   const tap = (sq: string) => {
@@ -118,6 +133,8 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel }: 
     setEvalText("");
     setDrawOffer(null);
     setConfirm(null);
+    undos.current = 0;
+    paid.current = false;
   };
 
   const start = () => {
@@ -130,6 +147,7 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel }: 
     if (thinking || !uci.length) return;
     // vs Stockfish: take back your move and the engine's reply. Friend: one move.
     const drop = friend ? 1 : turn === side ? 2 : 1;
+    undos.current += 1;
     setUci((u) => u.slice(0, Math.max(0, u.length - drop)));
     setSelected(null);
     setHint(null);
@@ -361,7 +379,7 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel }: 
               More
             </button>
           </div>
-          <details className="sheet" id="play-more" ref={moreOpen}>
+          <details className="sheet sheet--more" id="play-more" ref={moreOpen}>
             <summary>More: moves, draw, resign ▾</summary>
             <div className="panel">
               {evalText ? (

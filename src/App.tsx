@@ -3,7 +3,8 @@ import { AdSlot } from "./components/AdSlot";
 import { Drawer } from "./components/Drawer";
 import { Builder } from "./components/Builder";
 import { Home } from "./components/Home";
-import { Learn } from "./components/Learn";
+import { Learn, type LearnSection } from "./components/Learn";
+import { RankBadge, RankUp } from "./components/Rank";
 import { Play } from "./components/Play";
 import { Settings } from "./components/Settings";
 import { ShareModal } from "./components/ShareModal";
@@ -31,7 +32,12 @@ export default function App() {
   const [settingsAt, setSettingsAt] = useState<string | null>(null);
   const [playFrom, setPlayFrom] = useState<"standard" | "battle">(initial.battle ? "battle" : "standard");
   const [playKey, setPlayKey] = useState(0);
-  const [learnAt] = useState<{ key: number; lesson: "values" | null }>({ key: 0, lesson: null });
+  const [learnAt, setLearnAt] = useState<{ key: number; section: LearnSection }>({ key: 0, section: "march" });
+  const openLearn = (section: LearnSection) => {
+    setLearnAt((l) => ({ key: l.key + 1, section }));
+    setDrawer(false);
+    go("learn");
+  };
 
   useEffect(() => {
     writeUrl(battle, tab === "learn" ? "home" : tab);
@@ -89,6 +95,7 @@ export default function App() {
               setBattle(battleFromPreset(p));
               go("build");
             }}
+            onPuzzle={() => openLearn("lamps")}
           />
         )}
         {tab === "build" && (
@@ -107,7 +114,7 @@ export default function App() {
             onShare={(g) => setShare(g)}
           />
         )}
-        {tab === "learn" && <Learn key={learnAt.key} initial={learnAt.lesson} />}
+        {tab === "learn" && <Learn key={learnAt.key} section={learnAt.section} />}
         {tab === "about" && <Settings key={settingsAt ?? "top"} section={settingsAt} onBack={() => setTab(prevTab === "about" ? "home" : prevTab)} />}
       </main>
 
@@ -123,6 +130,7 @@ export default function App() {
               aria-current={on ? "page" : undefined}
               onClick={() => {
                 if (n.id === "play") openPlay("standard");
+                else if (n.id === "learn") openLearn("march");
                 else go(n.id);
               }}
             >
@@ -132,7 +140,9 @@ export default function App() {
         })}
       </nav>
 
-      <Drawer open={drawer} onClose={() => setDrawer(false)} onSettings={openSettings} />
+      <RankBadge />
+      <Drawer open={drawer} onClose={() => setDrawer(false)} onSettings={openSettings} onPuzzles={() => openLearn("lamps")} />
+      <RankUp />
       {share !== undefined ? <ShareModal battle={battle} games={share} onClose={() => setShare(undefined)} /> : null}
     </div>
   );

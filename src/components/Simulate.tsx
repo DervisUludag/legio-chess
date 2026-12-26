@@ -7,6 +7,7 @@ import { DEPTHS, Engine, SIM_SPEEDS, WATCH_SPEEDS } from "../lib/engine";
 import { fromFen, mirror, toFen, type Board as BoardMap } from "../lib/position";
 import { applyUci, playGame, score, type GameRecord } from "../lib/sim";
 import { usePointsSystem } from "../lib/values";
+import { awardCapped } from "../lib/xp";
 import type { Battle } from "../state";
 
 export type SpeedId = (typeof SIM_SPEEDS)[number]["id"] | "depth";
@@ -54,6 +55,8 @@ export function Simulate({ battle, onEdit, onShare, guess, autostart, initialCou
   const engine = useRef<Engine | null>(null);
   const frames = useRef<Frame[]>([]);
   const instant = useRef(false);
+  /** Skipped or jumped to the result: no "battle watched" XP. */
+  const skipped = useRef(false);
   const [instantOn, setInstantOn] = useState(false);
 
   const setDepth = (d: number) => {
@@ -90,6 +93,7 @@ export function Simulate({ battle, onEdit, onShare, guess, autostart, initialCou
 
   /** Jumps to the end of the game on screen. */
   const skipGame = () => {
+    skipped.current = true;
     while (frames.current.length) {
       const f = frames.current[0];
       step();
@@ -119,6 +123,7 @@ export function Simulate({ battle, onEdit, onShare, guess, autostart, initialCou
     setShown(null);
     setPaused(false);
     instant.current = false;
+    skipped.current = false;
     setInstantOn(false);
     frames.current = [];
     setQueued(0);
@@ -164,6 +169,8 @@ export function Simulate({ battle, onEdit, onShare, guess, autostart, initialCou
   const watching = started && !finished;
   useEffect(() => {
     if (!finished) return;
+    // Watched to the end (not skipped): 5 XP, at most 5 battles a day.
+    if (!skipped.current && !cancel.current) awardCapped("battle", "Battle watched", 5, 5);
     const firstDecisive = games.findIndex((g) => g.winner !== "draw");
     setGraphGame(firstDecisive >= 0 ? firstDecisive : 0);
     window.scrollTo(0, 0);
@@ -343,6 +350,7 @@ export function Simulate({ battle, onEdit, onShare, guess, autostart, initialCou
                   className="btn"
                   onClick={() => {
                     instant.current = true;
+                    skipped.current = true;
                     setInstantOn(true);
                     setPaused(false);
                   }}

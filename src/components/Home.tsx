@@ -3,15 +3,22 @@ import { Flag, Logo, budgetOf, fmtPts, pointsOf } from "./Ui";
 import { usePointsSystem } from "../lib/values";
 import { dailyPreset, PRESETS, type Preset } from "../lib/battles";
 import { fromFen } from "../lib/position";
+import { lampState } from "../lib/lamps";
+import { dailyPuzzle } from "../lib/puzzles";
+import { LampIcon } from "./Lamps";
 
 type Props = {
   /** Runs the featured battle at once (2 fast games). guess: the viewer's pick, if any. */
   onWatch: (p: Preset, guess: "A" | "B" | null) => void;
   onEdit: (p: Preset) => void;
+  /** Opens Seven Lamps (Learn). */
+  onPuzzle: () => void;
 };
 
 /** Home: today's battle first; the other battles from the shorts below it, one tap each. */
-export function Home({ onWatch, onEdit }: Props) {
+export function Home({ onWatch, onEdit, onPuzzle }: Props) {
+  const lamps = lampState();
+  const pz = dailyPuzzle();
   const { preset: daily, day } = dailyPreset();
   const board = fromFen(daily.fen);
   const budget = budgetOf(board);
@@ -75,6 +82,20 @@ export function Home({ onWatch, onEdit }: Props) {
           Edit armies
         </button>
       </article>
+
+      <button type="button" className="lamp-card" onClick={onPuzzle}>
+        <LampIcon lamp={lamps.today} />
+        <span className="lamp-card__text">
+          <span className="lab">Today's puzzle</span>
+          <b>{lamps.today ? "Lamp lit. Well done." : pz.theme}</b>
+          <span className="dim">
+            {lamps.streak}-day streak · {lamps.inSpan} of 7 lamps
+          </span>
+        </span>
+        <span className="badge-go" aria-hidden="true">
+          ›
+        </span>
+      </button>
 
       <section className="watchlist" aria-labelledby="watchlist-title">
         <h2 id="watchlist-title" className="lab">
