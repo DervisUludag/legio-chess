@@ -36,6 +36,16 @@ Other scripts:
 - `npm run verify-puzzles`: checks every Learn puzzle with Stockfish (multipv 3) and chess.js.
 - `npm run screenshots`: phone-size screenshots of the main screens in every theme into `screenshots/<theme>/` (`THEMES=dark,light` to limit) (needs `npm run preview` running, and Google Chrome installed). It also works as an end-to-end smoke test: simulation, share card, play and puzzle flows.
 
+## Deploy (Cloudflare Pages)
+
+Live at https://legiochess.com (Pages project `legio-chess`). Deploy only after Derviş's OK:
+
+```bash
+npm run deploy       # build → staging copy of dist → wrangler pages deploy --project-name legio-chess --branch main
+```
+
+`scripts/deploy.mjs` reads `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` from `.env.cloudflare` (gitignored, chmod 600, never printed or committed). It refuses to deploy with uncommitted changes in `src/`, `public/` or `index.html`.
+
 ## Deep links
 
 | Link | Opens |

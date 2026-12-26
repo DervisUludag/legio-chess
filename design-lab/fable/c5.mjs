@@ -142,6 +142,24 @@ export const LIGHT_M3={...LIGHT,name:'metal3-light',metal:BRASS_METAL3,
  frameBg:'#C79A4E',frameFg:'#1A0A0B',frameIn:'inset 0 0 0 1px #FFF8E1',rodHi:'#FFF8E1',
  toneB:{Q:'#6E4C22',R:'#5F411D',B:'#503618',N:'#412B15',P:'#2E1E0F',ink:'#FBF3E2'}};
 
+// ---- Metal v4: gold is the constant brand element (wordmark, logo rod/cap/outline, rims, keylines, active states) ----
+export const GOLD={
+  fill:'linear-gradient(180deg,#FFF9DC 0%,#F6DC7E 38%,#D8AE34 52%,#EBC95A 78%,#C99A1E 100%)',
+  rim:'linear-gradient(180deg,#FFF8D6 0%,#F2CE5A 30%,#8A6608 55%,#D4A82A 80%,#FBE89A 100%)',
+  hair:'linear-gradient(90deg,#7A5A08 0%,#FFF8D6 22%,#E0B93A 45%,#9A7410 60%,#FBE89A 80%,#7A5A08 100%)',
+  rod:'linear-gradient(180deg,#FFFBE6 0%,#F2CE5A 25%,#B08A18 55%,#7A5A08 75%,#D4A82A 100%)',
+  text:'linear-gradient(180deg,#FFF6C9 0%,#F4D15E 38%,#C8981C 52%,#E9C24A 70%,#B8860F 100%)',
+  frame:'linear-gradient(135deg,#FFF8D6 0%,#EBCB6E 14%,#B08A24 32%,#F6DE8A 48%,#FFF8D6 52%,#D4AE44 66%,#B08A24 82%,#E9C860 100%)',
+  line:'#E7C24E',hi:'#FFF8D6',lo:'#6E5208',onBanner:'#FFE9A6',ink:'#1A0A0B'};
+const GOLD_METAL={frame:GOLD.frame,rim:GOLD.rim,hair:GOLD.hair,rod:GOLD.rod,active:GOLD.fill,rimHi:GOLD.hi,rimMid:'#C9A23A',rimLo:GOLD.lo};
+export const DARK_M4={...DARK,name:'metal4-dark',gold:GOLD,goldSwitch:true,wordChess:'#EBE0CA',
+ acc:'#C9A24A',accText:'#F0D27A',actBg:'#F0D27A',primIn:'#E7C24E',frameBg:'#C9A24A',frameIn:'inset 0 0 0 1px #FFF8D6',rodHi:'#FFF8D6',logoFg:GOLD.onBanner,dnPat:'#F0D27A',hlFill:'#F8E7A6',focus:'#F0D27A',
+ metal:{...BRONZE_METAL3,...GOLD_METAL,bevelActive:'inset 0 1px 0 #FFFFFF,inset 0 -1px 0 rgba(110,82,8,.6)'}};
+export const LIGHT_M4={...LIGHT_M3,name:'metal4-light',gold:GOLD,goldSwitch:true,goldStroke:'0.7px #7A5A08',wordChess:'#7A1524',
+ actBg:'#E7C24E',primIn:'#E7C24E',frameBg:'#D4A82A',frameIn:'inset 0 0 0 1px #FFF8D6',rodHi:'#FFF8D6',logoFg:GOLD.onBanner,
+ metal:{...BRASS_METAL3,...GOLD_METAL,rimLo:'#7A5A08',bevelActive:'inset 0 1px 0 #FFFFFF,inset 0 -1px 0 rgba(110,82,8,.5)'}};
+export const STEEL_M4={...STEEL_M3,name:'metal4-steel',gold:GOLD,goldSwitch:false,wordChess:'#D5DBE1',logoFg:GOLD.onBanner,metal:{...STEEL_METAL3}};
+
 export function make(T){
 const tone=s=>s==='w'?T.toneW:T.toneB;
 // stripe = points; each stripe carries "count + glyph" so one icon never stands for two pieces
@@ -213,13 +231,29 @@ ${M.v3?`.flag{position:relative}.flag i>*{position:relative;z-index:2}.flag.fw:a
 .duel .vs{${M.v3?`border:1.5px solid transparent;background:${M.plate} padding-box,${M.rim} border-box;box-shadow:0 2px 4px rgba(0,0,0,.4)`:`background:${M.plate};box-shadow:0 0 0 1.5px ${M.rimMid}`}}
 ${M.v3?`.rod{height:7px}.tabs:after{height:4px}.ch{box-shadow:0 0 0 1px ${M.rimMid},inset 0 1px 0 #fff,inset 0 -1px 0 rgba(0,0,0,.25),0 2px 4px rgba(0,0,0,.3)}`:''}
 `;
-const pg=(t,css,body)=>page(t,FONTS,CSS+css+MCSS,body);
+const Gd=T.gold;
+const GCSS=!Gd?'':`
+h1 .g{background:${Gd.text};-webkit-background-clip:text;background-clip:text;color:transparent;${T.goldStroke?`-webkit-text-stroke:${T.goldStroke};`:''}}
+h1 .c{color:${T.wordChess}}
+.logo{background:${Gd.rod} top/100% 7px no-repeat,${Gd.line}}
+.logo:before{inset:7px 2px 3px 2px;border:0;opacity:1;clip-path:polygon(0 0,100% 0,100% 100%,50% calc(100% - 17px),0 100%);background:linear-gradient(90deg,rgba(0,0,0,.28),rgba(0,0,0,0) 28%,rgba(255,255,255,.12) 50%,rgba(0,0,0,0) 72%,rgba(0,0,0,.28)),${T.logoBg}}
+.logo>*{position:relative;z-index:1}
+.logo.sm:before{inset:5px 1.5px 2px 1.5px;clip-path:polygon(0 0,100% 0,100% 100%,50% calc(100% - 7.5px),0 100%)}
+.logo.sm{background:${Gd.rod} top/100% 5px no-repeat,${Gd.line}}
+.btn.p{background:${M.chrome} padding-box,${M.enamel} padding-box,${Gd.rim} border-box}
+.bw .bd{box-shadow:0 0 0 1px ${Gd.line},0 0 0 2px ${Gd.lo}}
+.stds i.c{color:${Gd.ink};background:linear-gradient(#fff,#fff) top/100% 1px no-repeat,${Gd.fill}}
+.less i.c{background:${Gd.fill}}
+.tabs a.on:before{background:${Gd.fill};box-shadow:0 0 0 1px ${Gd.lo}}
+.seg a.on{color:${Gd.ink};${T.goldSwitch?`background:${Gd.fill};`:''}box-shadow:inset 0 0 0 1.5px ${Gd.line},${M.bevelActive}}
+`;
+const pg=(t,css,body)=>page(t,FONTS,CSS+css+MCSS+GCSS,body);
 const TABS=[['Home','Start'],['Battle','Watch'],['Play','Challenge'],['Learn','Lessons']];
 const tabs=on=>`<nav class="tabs">${TABS.map(([t,s])=>`<a class="${t===on?'on':''}"><b>${t}</b>${s}</a>`).join('')}</nav>`;
 
 const home=pg('Legio Chess',`
 .top{position:absolute;left:20px;top:20px;color:var(--dim)}
-h1{position:absolute;left:20px;top:42px;font-family:Cinzel;font-weight:900;font-size:34px;line-height:34px;letter-spacing:.03em}h1 span{color:var(--at)}
+h1{position:absolute;left:20px;top:42px;font-family:Cinzel;font-weight:900;font-size:34px;line-height:34px;letter-spacing:.03em}h1 .c{color:var(--at)}
 .tag{position:absolute;left:20px;right:20px;top:134px;font-size:22px;line-height:26px;color:${T.soft}}
 .h0{position:absolute;left:20px;right:20px;top:170px}
 .ft{position:absolute;left:20px;right:20px;top:182px}
@@ -243,7 +277,7 @@ h1{position:absolute;left:20px;top:42px;font-family:Cinzel;font-weight:900;font-
 `,`
 ${LOGO}
 <span class="top">Decide in 3</span>
-<h1>Legio<br><span>Chess</span></h1>
+<h1><span class="g">Legio</span><br><span class="c">Chess</span></h1>
 <p class="tag S">Raise two armies. Let the engine judge.</p>
 <div class="hair h0"></div>
 <section class="ft"><div class="t"><span class="lab">Who wins? · No. 007</span><span class="dim">30 pts a side</span></div>
