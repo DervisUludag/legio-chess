@@ -303,7 +303,7 @@ export function Simulate({ battle, onEdit, onShare, guess, autostart, initialCou
           </div>
           {battle.preset ? (
             <ShortChip
-              code={battle.preset.episode}
+              slug={battle.preset.slug}
               note={`there, ${battle.preset.video.winner === "A" ? battle.nameA : battle.preset.video.winner === "B" ? battle.nameB : "nobody"} won by ${battle.preset.video.reason}`}
             />
           ) : null}

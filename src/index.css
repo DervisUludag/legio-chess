@@ -639,3 +639,9 @@ html[data-metal] .btn--primary:active::after { animation: legio-sweep-once 0.5s 
 /* Home masthead without the channel kicker: the wordmark starts below the menu button */
 .masthead { padding-top: 58px; }
 .masthead__title { margin-top: 0; }
+/* Drawer: the four tab destinations on top, the current one in gold */
+.drawer__list > .drawer__tab { font-family: var(--display); font-weight: 700; letter-spacing: 0.03em; border-bottom: 0; min-height: 44px; }
+.drawer__list > .drawer__tab--on { color: var(--gold-ink, var(--active-fg)); background: var(--gold-fill, var(--active-bg)); box-shadow: inset 0 0 0 1px var(--accent); }
+.drawer__rule { display: block; height: 1px; margin: 10px 0 4px; background: linear-gradient(90deg, transparent, var(--accent), transparent); }
+.drawer__list > .drawer__item--on { color: var(--accent-text); }
+.watchlist__short { color: var(--accent-text); text-decoration: underline; text-underline-offset: 3px; font-weight: 600; }

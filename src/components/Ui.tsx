@@ -1,6 +1,6 @@
 // Shared C5 pieces: the banner logo, army flags (stripe width = points), level standards I–X.
 import type { ReactNode } from "react";
-import { CHANNEL, SHORTS } from "../lib/links";
+import { BATTLE_SHORTS, SHORTS } from "../lib/links";
 import { counts, type Board, type Color, type Kind } from "../lib/position";
 import { armyValue, fmtPts, stripeValue, usePointsSystem, setPointsSystem, type PointsSystem } from "../lib/values";
 
@@ -159,16 +159,15 @@ export function PointsToggle({ onLearn }: { onLearn?: () => void }) {
 }
 
 /** Small secondary link to the matching short. The app stands on its own; this is a footnote. */
-export function ShortChip({ code, note }: { code: string; note?: string }) {
-  const s = SHORTS[code];
+export function ShortChip({ code, slug, note }: { code?: string; slug?: string; note?: string }) {
+  const url = slug ? BATTLE_SHORTS[slug] : code ? SHORTS[code]?.url : "";
   const label = `▶ Watch the short${note ? ` · ${note}` : ""}`;
-  if (s?.url)
+  if (url)
     return (
-      <a className="short-chip" href={s.url} target="_blank" rel="noreferrer">
+      <a className="short-chip" href={url} target="_blank" rel="noreferrer">
         {label}
       </a>
     );
   // No link yet: show nothing rather than a dead chip (simplicity audit, P0).
-  void CHANNEL;
   return null;
 }

@@ -1,5 +1,6 @@
 import { useReducer, useState } from "react";
 import { PuzzleBoard } from "./PuzzleBoard";
+import { Logo } from "./Ui";
 import { lampState, lightToday, solveExtra, type Lamp } from "../lib/lamps";
 import { dailyPuzzle, PUZZLES } from "../lib/puzzles";
 
@@ -54,7 +55,7 @@ export function SevenLamps() {
 
       <article className="daily" aria-labelledby="daily-title">
         <span className="lab">
-          Daily puzzle · <span aria-label={`${pz.level} of 3 stars`}>{stars(pz.level)}</span>
+          Daily Puzzle · <span aria-label={`${pz.level} of 3 stars`}>{stars(pz.level)}</span>
         </span>
         <h3 id="daily-title" className="display-h">
           {pz.theme}
@@ -102,5 +103,18 @@ export function SevenLamps() {
         ) : null}
       </section>
     </div>
+  );
+}
+
+/** The puzzles screen (drawer "Puzzles", the Home card): Seven Lamps on its own. */
+export function Puzzles() {
+  return (
+    <section className="view puzzles">
+      <header className="screen-head">
+        <Logo />
+        <h1 className="screen-title">Puzzles</h1>
+      </header>
+      <SevenLamps />
+    </section>
   );
 }

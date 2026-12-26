@@ -260,7 +260,7 @@ export function Builder({ battle, setBattle, onPlay, onRun, onSimulate, onShare 
 
       <div className="row-wrap">
         <EngineInfo />
-        {battle.preset ? <ShortChip code={battle.preset.episode} /> : null}
+        {battle.preset ? <ShortChip slug={battle.preset.slug} /> : null}
       </div>
 
       <div className="hair" />

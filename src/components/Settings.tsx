@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Logo, PointsToggle } from "./Ui";
 import { exportCode, importCode } from "../lib/backup";
+import { CHANNEL } from "../lib/links";
 import { PIECE_SETS, setPieceSet, usePieceSet } from "../lib/pieces";
 import { pieceUrl } from "../lib/pieces";
 import { HAS_METAL, savedMetal, setMetal, setTheme, savedTheme, THEMES, type ThemeId } from "../lib/theme";
@@ -106,6 +107,16 @@ export function Settings({ onBack, section = null }: { onBack: () => void; secti
 
       <h2 className="display-h" id="settings-credits">Credits</h2>
       <ul className="credits">
+        <li>
+          <strong>Decide in 3</strong>: the chess shorts this app comes from.{" "}
+          <a href={CHANNEL.url} target="_blank" rel="noreferrer">
+            YouTube
+          </a>{" "}
+          ·{" "}
+          <a href={CHANNEL.tiktok} target="_blank" rel="noreferrer">
+            TikTok
+          </a>
+        </li>
         <li>
           <strong>Stockfish 19</strong>: chess engine, © the Stockfish developers, GPL-3.0. Runs as a separate program (a Web Worker) and talks to the app over UCI.{" "}
           <a href="https://stockfishchess.org" target="_blank" rel="noreferrer">stockfishchess.org</a> · source:{" "}

@@ -3,13 +3,22 @@ import { Logo } from "./Ui";
 import { CHANNEL } from "../lib/links";
 import { RANKS, rankImg, rankProgress, useXp } from "../lib/xp";
 
-type Props = { open: boolean; onClose: () => void; onSettings: (section: string | null) => void; onPuzzles: () => void };
+export type NavTarget = "home" | "build" | "play" | "learn" | "puzzles";
+type Props = { open: boolean; current: string; onClose: () => void; onNav: (t: NavTarget) => void; onSettings: (section: string | null) => void };
+
+const TABS: { id: NavTarget; label: string }[] = [
+  { id: "home", label: "Home" },
+  { id: "build", label: "Battle" },
+  { id: "play", label: "Play" },
+  { id: "learn", label: "Learn" },
+];
 
 /**
- * Side drawer (menu button, top left): settings, themes, pieces, credits and source, the channel,
- * Puzzles (Seven Lamps), and the place where future add-ons live (Watch), so the tab bar stays at four tabs.
+ * Side drawer (menu button, top left): the four tab destinations (current one in gold), then
+ * Signifer's March and Puzzles, settings, themes, pieces, credits and source, the channel, and
+ * the place where future add-ons live (Watch), so the tab bar stays at four tabs.
  */
-export function Drawer({ open, onClose, onSettings, onPuzzles }: Props) {
+export function Drawer({ open, current, onClose, onNav, onSettings }: Props) {
   const { xp } = useXp();
   const { i } = rankProgress(xp);
   const panel = useRef<HTMLDivElement>(null);
@@ -42,8 +51,24 @@ export function Drawer({ open, onClose, onSettings, onPuzzles }: Props) {
           </span>
         </div>
         <nav className="drawer__list" aria-label="More">
-          <button type="button" onClick={onPuzzles} tabIndex={open ? 0 : -1}>
-            Puzzles <em>Seven Lamps</em>
+          {TABS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              className={`drawer__tab${current === t.id ? " drawer__tab--on" : ""}`}
+              aria-current={current === t.id ? "page" : undefined}
+              onClick={() => onNav(t.id)}
+              tabIndex={open ? 0 : -1}
+            >
+              {t.label}
+            </button>
+          ))}
+          <span className="drawer__rule" aria-hidden="true" />
+          <button type="button" className={current === "learn" ? "drawer__item--on" : ""} onClick={() => onNav("learn")} tabIndex={open ? 0 : -1}>
+            Signifer's March <em>6 stops</em>
+          </button>
+          <button type="button" className={current === "puzzles" ? "drawer__item--on" : ""} onClick={() => onNav("puzzles")} tabIndex={open ? 0 : -1}>
+            Puzzles <em>Daily Puzzle</em>
           </button>
           <button type="button" onClick={() => onSettings("themes")} tabIndex={open ? 0 : -1}>
             Themes
@@ -59,13 +84,14 @@ export function Drawer({ open, onClose, onSettings, onPuzzles }: Props) {
           </button>
           {CHANNEL.url ? (
             <a href={CHANNEL.url} target="_blank" rel="noreferrer" tabIndex={open ? 0 : -1}>
-              ▶ Watch the shorts
+              ▶ Watch the shorts <em>YouTube</em>
             </a>
-          ) : (
-            <span className="drawer__soon">
-              ▶ Watch the shorts <em>Link coming soon</em>
-            </span>
-          )}
+          ) : null}
+          {CHANNEL.tiktok ? (
+            <a href={CHANNEL.tiktok} target="_blank" rel="noreferrer" tabIndex={open ? 0 : -1}>
+              ▶ Watch the shorts <em>TikTok</em>
+            </a>
+          ) : null}
           <span className="drawer__sep">Coming soon</span>
           <span className="drawer__soon">
             Watch <em>Coming soon</em>

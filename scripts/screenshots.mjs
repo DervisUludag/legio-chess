@@ -34,6 +34,10 @@ for (const theme of THEMES) {
   await shot("01-home");
   await page.locator(".watchlist").scrollIntoViewIfNeeded();
   await shot("01c-home-watchlist");
+  await page.getByRole("button", { name: "Menu" }).click();
+  await page.waitForTimeout(400);
+  await shot("10c-drawer-home");
+  await page.keyboard.press("Escape");
   // 1b. The same Home with the earlier banner mark (header-mark option B), then back to Scutum
   await page.goto(`${BASE}/?logo=banner`);
   await page.waitForSelector(".masthead");
@@ -170,6 +174,14 @@ for (const theme of THEMES) {
   await page.waitForSelector(".rank-sheet");
   await shot("13-rank-sheet");
   await page.getByRole("button", { name: "Close" }).click();
+  // The drawer from the Puzzles screen: tab destinations on top, then March and Puzzles
+  await page.getByRole("button", { name: "Menu" }).click();
+  await page.waitForTimeout(400);
+  await shot("10b-drawer-from-puzzles");
+  await page.locator(".drawer__tab", { hasText: "Learn" }).click();
+  await page.waitForSelector(".march__art");
+  await page.waitForTimeout(900);
+  await shot("06d-learn-from-drawer");
 
   // 6c. One tap from a short's link: the fight starts by itself
   await page.goto(`${BASE}/?battle=queen-vs-2-rooks&watch=1`);

@@ -3,7 +3,8 @@ import { AdSlot } from "./components/AdSlot";
 import { Drawer } from "./components/Drawer";
 import { Builder } from "./components/Builder";
 import { Home } from "./components/Home";
-import { Learn, type LearnSection } from "./components/Learn";
+import { Learn } from "./components/Learn";
+import { Puzzles } from "./components/Lamps";
 import { RankBadge, RankUp } from "./components/Rank";
 import { Play } from "./components/Play";
 import { Settings } from "./components/Settings";
@@ -14,7 +15,7 @@ import { PRESETS } from "./lib/battles";
 import type { GameRecord } from "./lib/sim";
 import { battleFromPreset, readUrl, writeUrl, type Battle, type View } from "./state";
 
-type Tab = View | "learn";
+type Tab = View | "learn" | "puzzles";
 type SimRun = { key: number; autostart: boolean; count: number; speed: SpeedId; guess: "A" | "B" | null };
 
 export default function App() {
@@ -32,15 +33,16 @@ export default function App() {
   const [settingsAt, setSettingsAt] = useState<string | null>(null);
   const [playFrom, setPlayFrom] = useState<"standard" | "battle">(initial.battle ? "battle" : "standard");
   const [playKey, setPlayKey] = useState(0);
-  const [learnAt, setLearnAt] = useState<{ key: number; section: LearnSection }>({ key: 0, section: "march" });
-  const openLearn = (section: LearnSection) => {
-    setLearnAt((l) => ({ key: l.key + 1, section }));
+  // A fresh key on every open, so Learn starts on the map and Puzzles on today's puzzle.
+  const [viewKey, setViewKey] = useState(0);
+  const openFresh = (t: "learn" | "puzzles") => {
+    setViewKey((k) => k + 1);
     setDrawer(false);
-    go("learn");
+    go(t);
   };
 
   useEffect(() => {
-    writeUrl(battle, tab === "learn" ? "home" : tab);
+    writeUrl(battle, tab === "learn" || tab === "puzzles" ? "home" : tab);
     window.scrollTo(0, 0);
   }, [battle, tab]);
 
@@ -95,13 +97,22 @@ export default function App() {
               setBattle(battleFromPreset(p));
               go("build");
             }}
-            onPuzzle={() => openLearn("lamps")}
+            onPuzzle={() => openFresh("puzzles")}
           />
         )}
         {tab === "build" && (
-          <Builder battle={battle} setBattle={setBattle} onPlay={() => openPlay("battle")} onRun={() => runSim(true)} onSimulate={() => runSim(false)} onShare={() => setShare(null)} />
+          <Builder
+            battle={battle}
+            setBattle={setBattle}
+            onPlay={() => openPlay("battle")}
+            onRun={() => runSim(true)}
+            onSimulate={() => runSim(false)}
+            onShare={() => setShare(null)}
+          />
         )}
-        {tab === "play" && <Play key={`${playFrom}-${playKey}`} battle={battle} startFrom={playFrom} onBack={playFrom === "battle" ? () => go("build") : undefined} />}
+        {tab === "play" && (
+          <Play key={`${playFrom}-${playKey}`} battle={battle} startFrom={playFrom} onBack={playFrom === "battle" ? () => go("build") : undefined} />
+        )}
         {tab === "sim" && (
           <Simulate
             key={sim.key}
@@ -114,7 +125,8 @@ export default function App() {
             onShare={(g) => setShare(g)}
           />
         )}
-        {tab === "learn" && <Learn key={learnAt.key} section={learnAt.section} />}
+        {tab === "learn" && <Learn key={viewKey} />}
+        {tab === "puzzles" && <Puzzles key={viewKey} />}
         {tab === "about" && <Settings key={settingsAt ?? "top"} section={settingsAt} onBack={() => setTab(prevTab === "about" ? "home" : prevTab)} />}
       </main>
 
@@ -130,7 +142,7 @@ export default function App() {
               aria-current={on ? "page" : undefined}
               onClick={() => {
                 if (n.id === "play") openPlay("standard");
-                else if (n.id === "learn") openLearn("march");
+                else if (n.id === "learn") openFresh("learn");
                 else go(n.id);
               }}
             >
@@ -141,7 +153,18 @@ export default function App() {
       </nav>
 
       <RankBadge />
-      <Drawer open={drawer} onClose={() => setDrawer(false)} onSettings={openSettings} onPuzzles={() => openLearn("lamps")} />
+      <Drawer
+        open={drawer}
+        current={tab === "sim" ? "build" : tab}
+        onClose={() => setDrawer(false)}
+        onNav={(t) => {
+          setDrawer(false);
+          if (t === "play") openPlay("standard");
+          else if (t === "learn" || t === "puzzles") openFresh(t);
+          else go(t);
+        }}
+        onSettings={openSettings}
+      />
       <RankUp />
       {share !== undefined ? <ShareModal battle={battle} games={share} onClose={() => setShare(undefined)} /> : null}
     </div>

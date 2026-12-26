@@ -1,15 +1,12 @@
 import { useReducer, useState } from "react";
-import { ROMAN, Seg, ShortChip } from "./Ui";
+import { Logo, ROMAN, ShortChip } from "./Ui";
 import { CastlingLesson, EngineLesson, MovesLesson, NotationLesson, ValuesLesson } from "./LessonNotes";
 import { AugurStop, BattleStop, CampStop, MarchStop, PayStop, SignalStop } from "./Stops";
-import { SevenLamps } from "./Lamps";
 import { LESSONS, marchState, STITCH_TOTAL, stitchesOf, type LessonId } from "../lib/progress";
 
-export type LearnSection = "march" | "lamps";
-
 /**
- * Learn: Signifer's March (six stops on Astra's valley map, stitches = real completion) and
- * Seven Lamps (the daily puzzle). Map coordinates come from the 390 × 702 art band (scripts/game-art.mjs).
+ * Learn: Signifer's March (six stops on Astra's valley map, stitches = real completion).
+ * The daily puzzles (Seven Lamps) have their own screen (Puzzles in Lamps.tsx). Map coordinates come from the 390 × 702 art band (scripts/game-art.mjs).
  */
 const SPOTS = [
   { x: 86, y: 606, k: 1.04, dx: 87 },
@@ -25,8 +22,7 @@ const MAP_H = 702;
 const px = (x: number) => `${(x / MAP_W) * 100}%`;
 const py = (y: number) => `${((y - MAP_TOP) / MAP_H) * 100}%`;
 
-export function Learn({ initial = null, section: initialSection = "march" }: { initial?: LessonId | null; section?: LearnSection }) {
-  const [section, setSection] = useState<LearnSection>(initialSection);
+export function Learn({ initial = null }: { initial?: LessonId | null }) {
   const [open, setOpenState] = useState<LessonId | null>(initial);
   const [, refresh] = useReducer((n: number) => n + 1, 0);
   const [locked, setLocked] = useState("");
@@ -96,94 +92,82 @@ export function Learn({ initial = null, section: initialSection = "march" }: { i
 
   return (
     <section className="view learn">
-      <header className="screen-head screen-head--seg">
-        <h1 className="sr-only">Learn</h1>
-        <Seg
-          label="Learn section"
-          value={section}
-          onChange={setSection}
-          options={[
-            { id: "march", label: "Signifer's March" },
-            { id: "lamps", label: "Seven Lamps" },
-          ]}
-        />
+      <header className="screen-head">
+        <Logo />
+        <h1 className="screen-title">Learn</h1>
       </header>
-      {section === "lamps" ? (
-        <SevenLamps />
-      ) : (
-        <>
-          <div className="march" role="group" aria-label="Signifer's March: six stops">
-            <img className="march__art" src="/game/march.webp" alt="" width={780} height={1404} />
-            <h2 className="march__title">Signifer’s March</h2>
-            {SPOTS.map((p, i) =>
-              states[i].state === "locked" ? <span key={`f${i}`} className="march__fog" style={{ left: px(p.x), top: py(p.y) }} aria-hidden="true" /> : null,
-            )}
-            {SPOTS.map((p, i) => {
-              const st = states[i];
-              const l = LESSONS[i];
-              const on = i === token && st.state !== "locked";
-              const size = (64 / MAP_W) * 100 * p.k * (on ? 1.2 : 1);
-              const art = st.state === "done" && !on ? "done" : st.state === "locked" ? "locked" : "on";
-              return (
-                <button
-                  key={l.id}
-                  type="button"
-                  className={`march__stop march__stop--${st.state}${on ? " march__stop--here" : ""}`}
-                  style={{ left: px(p.x), top: py(p.y), width: `${size}%` }}
-                  onClick={() => (st.state === "locked" ? setLocked(`Finish ${LESSONS[i - 1].stop} first.`) : setOpen(l.id))}
-                  aria-label={`${ROMAN[i]} ${l.stop}: ${st.state === "done" ? "done" : st.state === "current" ? "current stop" : "locked"}, ${st.stitches} of ${l.max} stitches`}
-                >
-                  <img src={`/game/stop-${i + 1}-${art}.webp`} alt="" draggable={false} />
-                </button>
-              );
-            })}
-            {SPOTS.map((p, i) => (
-              <span
-                key={`l${i}`}
-                className={`march__label march__label--${states[i].state}`}
-                style={{ left: px(p.x + p.dx), top: py(p.y + 1) }}
-                aria-hidden="true"
+      <>
+        <div className="march" role="group" aria-label="Signifer's March: six stops">
+          <img className="march__art" src="/game/march.webp" alt="" width={780} height={1404} />
+          <h2 className="march__title">Signifer’s March</h2>
+          {SPOTS.map((p, i) =>
+            states[i].state === "locked" ? <span key={`f${i}`} className="march__fog" style={{ left: px(p.x), top: py(p.y) }} aria-hidden="true" /> : null,
+          )}
+          {SPOTS.map((p, i) => {
+            const st = states[i];
+            const l = LESSONS[i];
+            const on = i === token && st.state !== "locked";
+            const size = (64 / MAP_W) * 100 * p.k * (on ? 1.2 : 1);
+            const art = st.state === "done" && !on ? "done" : st.state === "locked" ? "locked" : "on";
+            return (
+              <button
+                key={l.id}
+                type="button"
+                className={`march__stop march__stop--${st.state}${on ? " march__stop--here" : ""}`}
+                style={{ left: px(p.x), top: py(p.y), width: `${size}%` }}
+                onClick={() => (st.state === "locked" ? setLocked(`Finish ${LESSONS[i - 1].stop} first.`) : setOpen(l.id))}
+                aria-label={`${ROMAN[i]} ${l.stop}: ${st.state === "done" ? "done" : st.state === "current" ? "current stop" : "locked"}, ${st.stitches} of ${l.max} stitches`}
               >
-                {LESSONS[i].stop}
-              </span>
-            ))}
-            <img
-              className="march__knight"
-              src="/game/signifer.webp"
-              alt=""
-              key={token}
-              style={{
-                left: px(SPOTS[token].x - 46),
-                top: py(SPOTS[token].y - 126),
-                width: px(104),
-              }}
-            />
+                <img src={`/game/stop-${i + 1}-${art}.webp`} alt="" draggable={false} />
+              </button>
+            );
+          })}
+          {SPOTS.map((p, i) => (
+            <span
+              key={`l${i}`}
+              className={`march__label march__label--${states[i].state}`}
+              style={{ left: px(p.x + p.dx), top: py(p.y + 1) }}
+              aria-hidden="true"
+            >
+              {LESSONS[i].stop}
+            </span>
+          ))}
+          <img
+            className="march__knight"
+            src="/game/signifer.webp"
+            alt=""
+            key={token}
+            style={{
+              left: px(SPOTS[token].x - 46),
+              top: py(SPOTS[token].y - 116),
+              width: px(104),
+            }}
+          />
+          <div className="march__foot">
             {locked ? (
               <p className="notice notice--inline" role="status">
                 {locked}
               </p>
             ) : null}
-            <div className="march__foot">
-              <div className="banner-bar" aria-label={`${total} of ${STITCH_TOTAL} stitches`}>
-                <span>
-                  {total} / {STITCH_TOTAL} stitches
-                </span>
-                <StitchRow n={total} max={STITCH_TOTAL} />
-              </div>
-              {contIdx >= 0 ? (
-                <button type="button" className="btn btn--primary" onClick={() => setOpen(LESSONS[contIdx].id)}>
-                  <span>
-                    {total === 0 ? "Start" : "Continue"} · {LESSONS[contIdx].stop}
-                  </span>{" "}
-                  <span aria-hidden="true">→</span>
-                </button>
-              ) : (
-                <p className="status">All {STITCH_TOTAL} stitches earned. Tap any stop to replay it.</p>
-              )}
+            <div className="banner-bar" aria-label={`${total} of ${STITCH_TOTAL} stitches`}>
+              <span>
+                {total} / {STITCH_TOTAL} stitches
+              </span>
+              <StitchRow n={total} max={STITCH_TOTAL} />
             </div>
+            {contIdx >= 0 ? (
+              <button type="button" className="btn btn--primary" onClick={() => setOpen(LESSONS[contIdx].id)}>
+                <span>
+                  {total === 0 ? "Start" : "Continue"} · {LESSONS[contIdx].stop}
+                </span>{" "}
+                <span aria-hidden="true">→</span>
+              </button>
+            ) : (
+              <p className="status">All {STITCH_TOTAL} stitches earned. Tap any stop to replay it.</p>
+            )}
           </div>
-        </>
-      )}
+        </div>
+      </>
     </section>
   );
 }

@@ -1,17 +1,18 @@
 import { useState } from "react";
-import { Flag, Logo, budgetOf, fmtPts, pointsOf } from "./Ui";
+import { Flag, Logo, ShortChip, budgetOf, fmtPts, pointsOf } from "./Ui";
 import { usePointsSystem } from "../lib/values";
 import { dailyPreset, PRESETS, type Preset } from "../lib/battles";
 import { fromFen } from "../lib/position";
 import { lampState } from "../lib/lamps";
 import { dailyPuzzle } from "../lib/puzzles";
 import { LampIcon } from "./Lamps";
+import { BATTLE_SHORTS } from "../lib/links";
 
 type Props = {
   /** Runs the featured battle at once (2 fast games). guess: the viewer's pick, if any. */
   onWatch: (p: Preset, guess: "A" | "B" | null) => void;
   onEdit: (p: Preset) => void;
-  /** Opens Seven Lamps (Learn). */
+  /** Opens Puzzles (the Daily Puzzle). */
   onPuzzle: () => void;
 };
 
@@ -80,15 +81,16 @@ export function Home({ onWatch, onEdit, onPuzzle }: Props) {
         <button type="button" className="link link--small" onClick={() => onEdit(daily)}>
           Edit armies
         </button>
+        <ShortChip slug={daily.slug} />
       </article>
 
       <button type="button" className="lamp-card" onClick={onPuzzle}>
         <LampIcon lamp={lamps.today} />
         <span className="lamp-card__text">
-          <span className="lab">Today's puzzle</span>
+          <span className="lab">Daily Puzzle · {lamps.streak}-day streak</span>
           <b>{lamps.today ? "Lamp lit. Well done." : pz.theme}</b>
           <span className="dim">
-            {lamps.streak}-day streak · {lamps.inSpan} of 7 lamps
+            {lamps.inSpan} of 7 lamps lit
           </span>
         </span>
         <span className="badge-go" aria-hidden="true">
@@ -109,6 +111,11 @@ export function Home({ onWatch, onEdit, onPuzzle }: Props) {
                   ▶
                 </span>
               </button>
+              {BATTLE_SHORTS[p.slug] ? (
+                <a className="watchlist__edit watchlist__short" href={BATTLE_SHORTS[p.slug]} target="_blank" rel="noreferrer" aria-label={`Watch the short: ${p.title}`}>
+                  Short
+                </a>
+              ) : null}
               <button type="button" className="link link--inline watchlist__edit" onClick={() => onEdit(p)} aria-label={`Edit ${p.title}`}>
                 Edit
               </button>

@@ -1,6 +1,18 @@
-// Links from the app to our shorts. The Command Center fills in the real URLs before launch;
-// until then the lesson shows the episode code and the channel name without a link.
-export const CHANNEL = { name: "Decide in 3", url: "" };
+// Links from the app to the Decide in 3 shorts (filled by the Command Center, 26 Dec 2026).
+// An empty url hides the chip; links are added as each short goes public.
+export const CHANNEL = { name: "Decide in 3", url: "https://www.youtube.com/@Decidein3sec", tiktok: "https://www.tiktok.com/@decide.in.3.sec" };
+
+/** The short for each battle preset (by slug; YouTube first). Two presets share CHS-002, so not by episode. */
+export const BATTLE_SHORTS: Record<string, string> = {
+  "queen-vs-3-minors": "https://youtube.com/shorts/4-9LfMHVnSY", // CHS-007
+  "queen-vs-2-rooks": "https://youtube.com/shorts/M_SDoJGlEJs", // CHS-008
+  "8-queens": "https://youtube.com/shorts/C8wAMocEvWM", // CHS-002, public 26 Dec 2026 22:00Z
+  "8-pawns-vs-queen": "", // CHS-006, 2 Jan
+  "3-queens-vs-16-pieces": "", // CHS-012, 7 Jan
+  "5-knights-vs-5-bishops": "", // CHS-014, 9 Jan
+  "queen-vs-knight-bishop-3-pawns": "", // CHS-015, 29 Dec
+  "every-pawn-a-queen": "",
+};
 
 export const SHORTS: Record<string, { title: string; url: string }> = {
   "CAR-01": { title: "How our battles work", url: "" },
