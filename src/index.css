@@ -636,3 +636,6 @@ html[data-metal] .btn--primary:active::after { animation: legio-sweep-once 0.5s 
 /* Light themes: the streak number and label in dark ink with a gold outline (like the wordmark), ≥ 4.5:1 */
 :is([data-theme="light"], [data-theme="ice"], [data-theme="blossom"], [data-theme="mint"], [data-theme="lilac"]) .lamps__streak { background: none; color: var(--word-chess); -webkit-text-stroke: 1px #c9a24a; paint-order: stroke fill; text-shadow: 0 1px 0 rgba(255, 248, 214, 0.8); }
 :is([data-theme="light"], [data-theme="ice"], [data-theme="blossom"], [data-theme="mint"], [data-theme="lilac"]) .lamps__head .lab { color: var(--word-chess); font-weight: 700; }
+/* Home masthead without the channel kicker: the wordmark starts below the menu button */
+.masthead { padding-top: 58px; }
+.masthead__title { margin-top: 0; }

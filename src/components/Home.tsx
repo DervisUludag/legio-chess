@@ -37,7 +37,6 @@ export function Home({ onWatch, onEdit, onPuzzle }: Props) {
   return (
     <section className="view home">
       <header className="masthead">
-        <span className="masthead__kicker">Decide in 3</span>
         <h1 className="masthead__title" aria-label="Legio Chess">
           <span className="word-legio">Legio</span>
           <br />

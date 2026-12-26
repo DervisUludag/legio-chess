@@ -21,3 +21,9 @@
 - Optional accounts later: `ACCOUNTS_NOTE.md`.
 - New logo (being designed; the banner stays until then).
 - Puzzle-level progress for lessons I–V (today a lesson counts as done once opened).
+
+## Queued: progress safety (waits for Derviş's OK via the Command Center, 26 Dec 2026)
+
+- (a) One-time "Add to Home Screen to keep your progress safe" prompt after a few solved puzzles (only when not already installed; dismiss is remembered).
+- (b) `navigator.storage.persist()` on the first meaningful progress (first stitch or first lamp).
+- (c) A "Back up your progress" nudge in the rank-up dialog (links to Settings › Back up my progress).
