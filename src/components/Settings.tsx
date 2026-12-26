@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Logo, PointsToggle } from "./Ui";
+import { exportCode, importCode } from "../lib/backup";
 import { PIECE_SETS, setPieceSet, usePieceSet } from "../lib/pieces";
 import { pieceUrl } from "../lib/pieces";
 import { HAS_METAL, savedMetal, setMetal, setTheme, savedTheme, THEMES, type ThemeId } from "../lib/theme";
@@ -93,6 +94,9 @@ export function Settings({ onBack, section = null }: { onBack: () => void; secti
         ))}
       </div>
 
+      <h2 className="display-h" id="settings-backup">Back up my progress</h2>
+      <Backup />
+
       <h2 className="display-h">About</h2>
       <p>
         <strong>Legio Chess</strong> is a free companion app to the Decide in 3 chess shorts. Build armies, let Stockfish play both sides, and try the
@@ -156,5 +160,44 @@ export function Settings({ onBack, section = null }: { onBack: () => void; secti
       </ul>
       <p className="dim">Engine games here are fast and run on your device. They are a fun test, not a proof.</p>
     </section>
+  );
+}
+
+/** Progress lives only on this device; the code carries it to another browser or phone. */
+function Backup() {
+  const [code, setCode] = useState("");
+  const [paste, setPaste] = useState("");
+  const [msg, setMsg] = useState("");
+  const make = async () => {
+    const c = await exportCode();
+    setCode(c);
+    navigator.clipboard?.writeText(c).then(() => setMsg("Code copied. Keep it somewhere safe."), () => setMsg("Copy the code below and keep it somewhere safe."));
+  };
+  const restore = async () => {
+    const err = await importCode(paste);
+    if (err) return setMsg(err);
+    setMsg("Progress restored.");
+    setPaste("");
+  };
+  return (
+    <div className="panel backup">
+      <p className="dim">Your rank, XP, lamps and stitches are stored only in this browser. Clearing its data resets them. A backup code carries them to another device.</p>
+      <button type="button" className="btn" onClick={make}>
+        Make a backup code
+      </button>
+      {code ? <textarea className="code" readOnly value={code} rows={3} aria-label="Your backup code" onFocus={(e) => e.currentTarget.select()} /> : null}
+      <label className="field-label" htmlFor="backup-in">
+        Restore from a code
+      </label>
+      <textarea id="backup-in" className="code" rows={3} value={paste} onChange={(e) => setPaste(e.target.value)} placeholder="LC1.…" />
+      <button type="button" className="btn" onClick={restore} disabled={!paste.trim()}>
+        Restore
+      </button>
+      {msg ? (
+        <p className="note-line" role="status">
+          {msg}
+        </p>
+      ) : null}
+    </div>
   );
 }
