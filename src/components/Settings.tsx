@@ -93,11 +93,6 @@ export function Settings({ onBack }: { onBack: () => void }) {
         battles yourself. Everything runs in your browser: no account, no tracking, no ads.
       </p>
 
-      <h2 className="display-h">Open source</h2>
-      <p>
-        This app is free software under the <strong>GNU General Public License v3</strong>. The full source code is published with the app (see LICENSE and the
-        README in the repository).
-      </p>
 
       <h2 className="display-h">Credits</h2>
       <ul className="credits">
@@ -133,6 +128,18 @@ export function Settings({ onBack }: { onBack: () => void }) {
           <strong>React</strong> (MIT) and <strong>Vite</strong> (MIT).
         </li>
       </ul>
+
+      <p className="dim small-print">
+        Source code: GPL-3.0, available on request at legiochess.com. Stockfish is GPL-3.0; its source:{" "}
+        <a href="https://github.com/official-stockfish/Stockfish/tree/sf_19" target="_blank" rel="noreferrer">
+          official Stockfish 19
+        </a>{" "}
+        and the WebAssembly build{" "}
+        <a href="https://github.com/nmrugg/stockfish.js" target="_blank" rel="noreferrer">
+          stockfish.js
+        </a>{" "}
+        (npm stockfish 19.0.2). "Legio Chess", the logo, the Legion pieces and the theme artwork are brand assets, not covered by the GPL.
+      </p>
 
       <h2 className="display-h">Sources for the lessons</h2>
       <ul className="credits">
