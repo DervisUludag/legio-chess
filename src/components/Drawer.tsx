@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { Logo } from "./Ui";
 import { CHANNEL } from "../lib/links";
-import { CLOUD_ON } from "../lib/cloud";
+import { useCloud } from "../lib/cloud";
 import { RANKS, rankImg, rankProgress, useXp } from "../lib/xp";
 
 export type NavTarget = "home" | "build" | "play" | "learn" | "puzzles";
@@ -21,6 +21,7 @@ const TABS: { id: NavTarget; label: string }[] = [
  */
 export function Drawer({ open, current, onClose, onNav, onSettings }: Props) {
   const { xp } = useXp();
+  const cloud = useCloud();
   const { i } = rankProgress(xp);
   const panel = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -80,7 +81,7 @@ export function Drawer({ open, current, onClose, onNav, onSettings }: Props) {
           <button type="button" onClick={() => onSettings(null)} tabIndex={open ? 0 : -1}>
             Settings
           </button>
-          {CLOUD_ON ? (
+          {cloud.status !== "off" ? (
             <button type="button" onClick={() => onSettings("account")} tabIndex={open ? 0 : -1}>
               Save my progress <em>Email</em>
             </button>

@@ -13,6 +13,7 @@ const CONFIG = {
   appId: import.meta.env.VITE_FIREBASE_APP_ID as string | undefined,
 };
 const EMULATOR = import.meta.env.VITE_AUTH_EMULATOR as string | undefined;
+/** The config is in this build; the feature shows once the save server answers too (useCloud().status). */
 export const CLOUD_ON = Boolean(CONFIG.apiKey && CONFIG.projectId);
 
 const EMAIL_KEY = "legio.signinEmail";
@@ -69,6 +70,11 @@ export function initCloud() {
   if (!CLOUD_ON) return;
   const href = window.location.href;
   void (async () => {
+    // The save server must be live (it answers 401 without a token). Until the D1-backed Worker is
+    // deployed, the feature stays hidden even though the Firebase config is in the build.
+    const probe = await fetch("/api/me/progress", { cache: "no-store" }).catch(() => null);
+    const body = probe?.status === 401 ? await probe.json().catch(() => null) : null;
+    if (!body || typeof body.error !== "string") return set({ status: "off" });
     const a = await load();
     if (fb!.isSignInWithEmailLink(a, href)) {
       const email = localStorage.getItem(EMAIL_KEY);

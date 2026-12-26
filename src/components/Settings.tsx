@@ -2,12 +2,13 @@ import { useEffect, useState } from "react";
 import { Logo, PointsToggle } from "./Ui";
 import { exportCode, importCode } from "../lib/backup";
 import { CHANNEL } from "../lib/links";
-import { CLOUD_ON, completeSignIn, deleteAccount, sendLink, signOutCloud, useCloud } from "../lib/cloud";
+import { completeSignIn, deleteAccount, sendLink, signOutCloud, useCloud } from "../lib/cloud";
 import { PIECE_SETS, setPieceSet, usePieceSet } from "../lib/pieces";
 import { pieceUrl } from "../lib/pieces";
 import { HAS_METAL, savedMetal, setMetal, setTheme, savedTheme, THEMES, type ThemeId } from "../lib/theme";
 
 export function Settings({ onBack, section = null }: { onBack: () => void; section?: string | null }) {
+  const cloudOn = useCloud().status !== "off";
   useEffect(() => {
     if (section) document.getElementById(`settings-${section}`)?.scrollIntoView({ block: "start" });
   }, [section]);
@@ -33,7 +34,7 @@ export function Settings({ onBack, section = null }: { onBack: () => void; secti
         </button>
       </header>
 
-      {CLOUD_ON ? (
+      {cloudOn ? (
         <>
           <h2 className="display-h" id="settings-account">
             Save my progress

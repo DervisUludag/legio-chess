@@ -35,7 +35,7 @@ The sign-in email comes from `noreply@<project-id>.firebaseapp.com`. Sending fro
 3. Paste its **database_id** and the Firebase **projectId** into `worker/wrangler.jsonc`. Both are placeholders now (`PASTE-…`), so a deploy before this step fails safely: the Worker answers 401 to every /api/me call while the project id is a placeholder.
 4. **Tables:** `cd worker && npx wrangler d1 migrations apply legio --remote`.
 5. **Worker:** `cd worker && npx wrangler deploy`. The rooms keep working: same Worker, same Durable Object, one more route branch.
-6. **App config:** create `.env.production` in the repo root with the four public values below, then run `npm run deploy` (Pages). The file can be committed; none of these is a secret.
+6. **App config:** `.env.production` is committed with the four public values (26 Dec 2026). The app shows "Save my progress" only once `/api/me/progress` answers 401 (the D1-backed Worker is live), so a Pages deploy before step 5 changes nothing.
    ```
    VITE_FIREBASE_API_KEY=…
    VITE_FIREBASE_AUTH_DOMAIN=…
