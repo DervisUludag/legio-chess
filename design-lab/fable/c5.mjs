@@ -228,6 +228,62 @@ export const ICE_M4={name:'new-ice',gold:GOLD,goldSwitch:true,goldStroke:'0.7px 
   bevelActive:'inset 0 1px 0 #FFFFFF,inset 0 -1px 0 rgba(110,82,8,.5)',
   rimHi:'#FFFFFF',rimMid:'#7FA3C8',rimLo:'#3F5F85'}};
 
+// ---- Light modern themes (Metal v4 system; brand constants unchanged) ----
+const LIGHT_COMMON={gold:GOLD,goldSwitch:true,goldStroke:'0.7px #7A5A08',actBg:'#E7C24E',primFg:'#FFFFFF',primIn:'#E7C24E',passFg:'#FFFFFF',hlFill:'#FFE9A6',upFill:'#FFFFFF',logoBg:'#8F1C2E',logoFg:GOLD.onBanner,rodHi:'#FFFFFF'};
+const SILVER_LIGHT={...STEEL_METAL3,active:GOLD.fill,rimHi:'#FFFFFF',rimMid:'#9AA4AE',rimLo:'#5C6670',bevelActive:'inset 0 1px 0 #FFFFFF,inset 0 -1px 0 rgba(110,82,8,.5)',
+  diagB:'linear-gradient(115deg,rgba(255,255,255,0) 22%,rgba(255,255,255,.1) 38%,rgba(255,255,255,0) 54%)'};
+export const BLOSSOM_M4={...LIGHT_COMMON,name:'new2-blossom',wordChess:'#7A1F52',
+ bodyBg:'linear-gradient(#FDF1F4,#F8E1E8)',bg:'#FBE9EE',tabBg:'#F3D5DE',
+ text:'#2A1020',soft:'#4A2138',dim:'#6B4458',ink:'#2A1020',actFg:'#2A1020',
+ acc:'#8E2A62',accText:'#7A1F52',prim:'#8E2A62',passBg:'#8E2A62',lockBg:'#EBC9D4',lockFg:'#5A3248',
+ toneW:{Q:'#FFFFFF',R:'#FDF1F5',B:'#F8E2EA',N:'#F0CFDB',P:'#E3B6C7',ink:'#2A1020'},
+ toneB:{Q:'#7A2456',R:'#6A1E4B',B:'#5A1940',N:'#4A1435',P:'#3A0F2A',ink:'#FFFFFF'},
+ hatch:'#E0B3C4',sqL:'#FBEFF3',sqD:'#CF8FA8',frameBg:'#D4A82A',frameFg:'#1A0A0B',frameIn:'inset 0 0 0 1px #FFF8D6',dnFill:'#5A1940',dnPat:'#F0CFDB',focus:'#7A1F52',
+ metal:{...BRASS_METAL3,...GOLD_METAL,rimLo:'#7A5A08',
+  ground:'radial-gradient(85% 42% at 50% 46%,#FFFFFF 0%,rgba(255,255,255,0) 72%),linear-gradient(#FDF1F4,#F8E1E8)',
+  passed:'linear-gradient(180deg,#A63C74 0%,#8E2A62 46%,#641A44 50%,#72204E 100%)',
+  locked:'linear-gradient(180deg,#F3D9E1 0%,#EBC9D4 48%,#DDB5C3 52%,#E5C0CC 100%)',
+  plate:'linear-gradient(180deg,#FFFFFF 0%,#FDF3F6 48%,#F5DFE7 52%,#F9E8EE 100%)',
+  enamel:'linear-gradient(180deg,#B8457F 0%,#8E2A62 46%,#641A44 50%,#72204E 78%,#84275B 100%)',enamelFg:'#FFFFFF',
+  tabBg:'linear-gradient(180deg,#FDF1F4 0%,#F8E1E8 60%,#F1D2DC 100%)',
+  bevelPlate:'inset 0 1px 0 #FFFFFF,inset 0 -1px 0 rgba(90,25,64,.25),0 2px 5px rgba(90,25,64,.2)',
+  bevelEnamel:'inset 0 1px 0 rgba(255,255,255,.6),inset 0 -2px 2px rgba(0,0,0,.3),0 3px 7px rgba(90,25,64,.35)',
+  bevelActive:'inset 0 1px 0 #FFFFFF,inset 0 -1px 0 rgba(110,82,8,.5)'}};
+export const MINT_M4={...LIGHT_COMMON,name:'new2-mint',wordChess:'#09625C',
+ bodyBg:'linear-gradient(#F1FAF6,#DDF0E8)',bg:'#E8F5EF',tabBg:'#D2E9DF',
+ text:'#12201C',soft:'#243832',dim:'#42584F',ink:'#12201C',actFg:'#12201C',
+ acc:'#0F8F85',accText:'#09625C',prim:'#0B7A72',passBg:'#38463F',lockBg:'#CBE2D8',lockFg:'#2F463D',
+ toneW:{Q:'#FFFFFF',R:'#F2FAF6',B:'#E2F2EA',N:'#CFE6DB',P:'#B6D6C8',ink:'#12201C'},
+ toneB:{Q:'#23544F',R:'#1E4844',B:'#193C39',N:'#14302E',P:'#0F2523',ink:'#FFFFFF'},
+ hatch:'#A9CFC2',sqL:'#F3FAF6',sqD:'#7FB8A8',frameBg:'#AEB8C2',frameFg:'#12201C',frameIn:'inset 0 0 0 1px #FFFFFF',dnFill:'#193C39',dnPat:'#CFE6DB',focus:'#09625C',
+ metal:{...SILVER_LIGHT,
+  ground:'radial-gradient(85% 42% at 50% 46%,#FFFFFF 0%,rgba(255,255,255,0) 72%),linear-gradient(#F1FAF6,#DDF0E8)',
+  hair:'linear-gradient(90deg,#6FA79C 0%,#FFFFFF 22%,#9CCBC1 45%,#5E988D 60%,#E6F5F0 80%,#6FA79C 100%)',
+  passed:'linear-gradient(180deg,#4A5A55 0%,#38463F 46%,#222D29 50%,#2C3833 100%)',
+  locked:'linear-gradient(180deg,#D9ECE4 0%,#CBE2D8 48%,#B9D4C8 52%,#C3DBD0 100%)',
+  plate:'linear-gradient(180deg,#FFFFFF 0%,#F4FBF8 48%,#E0F1EA 52%,#EAF6F1 100%)',
+  enamel:'linear-gradient(180deg,#149E93 0%,#0B7A72 46%,#054E49 50%,#075C56 78%,#0A6C65 100%)',enamelFg:'#FFFFFF',
+  tabBg:'linear-gradient(180deg,#F1FAF6 0%,#DDF0E8 60%,#CFE6DC 100%)',
+  bevelPlate:'inset 0 1px 0 #FFFFFF,inset 0 -1px 0 rgba(20,60,55,.28),0 2px 5px rgba(20,60,55,.22)',
+  bevelEnamel:'inset 0 1px 0 rgba(255,255,255,.6),inset 0 -2px 2px rgba(0,0,0,.3),0 3px 7px rgba(20,60,55,.38)'}};
+export const LILAC_M4={...LIGHT_COMMON,name:'new2-lilac',wordChess:'#5B2FC0',
+ bodyBg:'linear-gradient(#F7F3FE,#E9E1FA)',bg:'#F0EAFC',tabBg:'#DFD4F6',
+ text:'#1C1433',soft:'#30264F',dim:'#51467A',ink:'#1C1433',actFg:'#1C1433',
+ acc:'#7C4DDB',accText:'#5B2FC0',prim:'#6D3FDB',passBg:'#5F35C4',lockBg:'#DACEF2',lockFg:'#40356A',
+ toneW:{Q:'#FFFFFF',R:'#F6F2FE',B:'#E8DFFA',N:'#D6C9F3',P:'#BEADE8',ink:'#1C1433'},
+ toneB:{Q:'#4A2A9E',R:'#40248A',B:'#361E76',N:'#2C1862',P:'#22124E',ink:'#FFFFFF'},
+ hatch:'#C4B5EA',sqL:'#F5F1FD',sqD:'#A590DC',frameBg:'#AEB8C2',frameFg:'#1C1433',frameIn:'inset 0 0 0 1px #FFFFFF',dnFill:'#361E76',dnPat:'#D6C9F3',focus:'#5B2FC0',
+ metal:{...SILVER_LIGHT,
+  ground:'radial-gradient(85% 42% at 50% 46%,#FFFFFF 0%,rgba(255,255,255,0) 72%),linear-gradient(#F7F3FE,#E9E1FA)',
+  hair:'linear-gradient(90deg,#8A76C8 0%,#FFFFFF 22%,#B6A6E6 45%,#7A64BE 60%,#EEE8FC 80%,#8A76C8 100%)',
+  passed:'linear-gradient(180deg,#7446DC 0%,#5F35C4 46%,#40208F 50%,#4B28A4 100%)',
+  locked:'linear-gradient(180deg,#E6DCF8 0%,#DACEF2 48%,#C9BAE8 52%,#D2C4EE 100%)',
+  plate:'linear-gradient(180deg,#FFFFFF 0%,#F8F5FE 48%,#E9E1FA 52%,#F0EAFC 100%)',
+  enamel:'linear-gradient(180deg,#8B5CF0 0%,#6D3FDB 46%,#4A22A8 50%,#552AB8 78%,#6234CC 100%)',enamelFg:'#FFFFFF',
+  tabBg:'linear-gradient(180deg,#F7F3FE 0%,#E9E1FA 60%,#DCD0F5 100%)',
+  bevelPlate:'inset 0 1px 0 #FFFFFF,inset 0 -1px 0 rgba(50,30,110,.28),0 2px 5px rgba(50,30,110,.22)',
+  bevelEnamel:'inset 0 1px 0 rgba(255,255,255,.6),inset 0 -2px 2px rgba(0,0,0,.3),0 3px 7px rgba(50,30,110,.4)'}};
+
 export function make(T){
 const tone=s=>s==='w'?T.toneW:T.toneB;
 // stripe = points; each stripe carries "count + glyph" so one icon never stands for two pieces

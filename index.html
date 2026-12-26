@@ -12,7 +12,7 @@
     <script>
       // Set the saved theme before the first paint (no flash of the wrong colours).
       try {
-        var t = localStorage.getItem("legio.theme"); if (t !== "light" && t !== "steel") t = "dark";
+        var t = localStorage.getItem("legio.theme"); if (["light", "steel", "neon", "emerald", "ice"].indexOf(t) < 0) t = "dark";
         document.documentElement.dataset.theme = t;
         var m = localStorage.getItem("legio.metal." + t); var on = m === null ? true : m === "1";
         if (on) document.documentElement.dataset.metal = "";

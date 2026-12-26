@@ -39,10 +39,10 @@ export function Home({ onOpen, onWatch, onEdit, onPlay, onLearn, onSettings }: P
     <section className="view home">
       <header className="masthead">
         <span className="masthead__kicker">Decide in 3</span>
-        <h1 className="masthead__title">
-          Legio
+        <h1 className="masthead__title" aria-label="Legio Chess">
+          <span className="word-legio">Legio</span>
           <br />
-          <span>Chess</span>
+          <span className="word-chess">Chess</span>
         </h1>
         <Logo size="lg" />
         <button type="button" className="iconbtn masthead__settings" onClick={onSettings} aria-label="Settings and theme">

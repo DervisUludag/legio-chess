@@ -32,3 +32,30 @@ export function nextLesson(): string | null {
   const l = LESSONS.find((x) => !done.includes(x.id));
   return l ? l.title : null;
 }
+
+const PKEY = "legio.puzzles";
+export function puzzlesSolved(): string[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(PKEY) ?? "[]");
+    return Array.isArray(v) ? v.filter((x) => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+export function markPuzzle(id: string) {
+  const s = puzzlesSolved();
+  if (!s.includes(id)) localStorage.setItem(PKEY, JSON.stringify([...s, id]));
+}
+
+export type LessonState = "done" | "progress" | "new";
+/**
+ * Badge state per lesson, from what is stored on the device: a lesson counts as done once opened
+ * (tactics: once all puzzles are solved); tactics with some puzzles solved is in progress.
+ */
+export function lessonState(id: LessonId, puzzleTotal: number): { state: LessonState; solved: number } {
+  const opened = lessonsDone().includes(id);
+  if (id !== "tactics") return { state: opened ? "done" : "new", solved: 0 };
+  const solved = puzzlesSolved().length;
+  if (solved >= puzzleTotal) return { state: "done", solved };
+  return { state: opened || solved > 0 ? "progress" : "new", solved };
+}

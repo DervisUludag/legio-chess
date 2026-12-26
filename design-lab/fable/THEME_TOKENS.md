@@ -656,6 +656,300 @@ Same system and the same brand constants (gold wordmark, oxblood banner logo, go
 }
 ```
 
+## Light modern themes: Blossom, Mint, Lilac
+
+Light grounds in fresh tones, same system and brand constants (gold wordmark with the 0.7 px dark-gold outline, oxblood banner logo, gold keylines from `--gold-*`). Mockups: `C5_new2/blossom`, `C5_new2/mint`, `C5_new2/lilac`; objects `BLOSSOM_M4`, `MINT_M4`, `LILAC_M4` in `c5.mjs`. The primary button enamel takes the theme accent (plum, teal, violet). Blossom uses polished gold for its metal; Mint and Lilac use polished silver with gold keylines. The selected switch side and the current level are gold in all three.
+
+| Token | Blossom | Mint | Lilac |
+|---|---|---|---|
+| `--bg` | `#FBE9EE` | `#E8F5EF` | `#F0EAFC` |
+| `--bg-gradient` | `linear-gradient(#FDF1F4,#F8E1E8)` | `linear-gradient(#F1FAF6,#DDF0E8)` | `linear-gradient(#F7F3FE,#E9E1FA)` |
+| `--surface` | `#F3D5DE` | `#D2E9DF` | `#DFD4F6` |
+| `--surface-muted` | `#EBC9D4` | `#CBE2D8` | `#DACEF2` |
+| `--text` | `#2A1020` | `#12201C` | `#1C1433` |
+| `--text-soft` | `#4A2138` | `#243832` | `#30264F` |
+| `--muted` | `#6B4458` | `#42584F` | `#51467A` |
+| `--muted-on-surface` | `#5A3248` | `#2F463D` | `#40356A` |
+| `--ink` | `#2A1020` | `#12201C` | `#1C1433` |
+| `--accent` | `#8E2A62` | `#0F8F85` | `#7C4DDB` |
+| `--accent-text` | `#7A1F52` | `#09625C` | `#5B2FC0` |
+| `--active-bg` | `#E7C24E` | `#E7C24E` | `#E7C24E` |
+| `--active-fg` | `#2A1020` | `#12201C` | `#1C1433` |
+| `--primary` | `#8E2A62` | `#0B7A72` | `#6D3FDB` |
+| `--primary-fg` | `#FFFFFF` | `#FFFFFF` | `#FFFFFF` |
+| `--primary-inline` | `#E7C24E` | `#E7C24E` | `#E7C24E` |
+| `--level-passed-bg` | `#8E2A62` | `#38463F` | `#5F35C4` |
+| `--level-passed-fg` | `#FFFFFF` | `#FFFFFF` | `#FFFFFF` |
+| `--frame` | `#D4A82A` | `#AEB8C2` | `#AEB8C2` |
+| `--frame-fg` | `#1A0A0B` | `#12201C` | `#1C1433` |
+| `--frame-inline` | `#FFF8D6` | `#FFFFFF` | `#FFFFFF` |
+| `--board-light` | `#FBEFF3` | `#F3FAF6` | `#F5F1FD` |
+| `--board-dark` | `#CF8FA8` | `#7FB8A8` | `#A590DC` |
+| `--board-selected` | `#FFE9A6` | `#FFE9A6` | `#FFE9A6` |
+| `--army-white-queen` | `#FFFFFF` | `#FFFFFF` | `#FFFFFF` |
+| `--army-white-rook` | `#FDF1F5` | `#F2FAF6` | `#F6F2FE` |
+| `--army-white-bishop` | `#F8E2EA` | `#E2F2EA` | `#E8DFFA` |
+| `--army-white-knight` | `#F0CFDB` | `#CFE6DB` | `#D6C9F3` |
+| `--army-white-pawn` | `#E3B6C7` | `#B6D6C8` | `#BEADE8` |
+| `--army-white-fg` | `#2A1020` | `#12201C` | `#1C1433` |
+| `--army-black-queen` | `#7A2456` | `#23544F` | `#4A2A9E` |
+| `--army-black-rook` | `#6A1E4B` | `#1E4844` | `#40248A` |
+| `--army-black-bishop` | `#5A1940` | `#193C39` | `#361E76` |
+| `--army-black-knight` | `#4A1435` | `#14302E` | `#2C1862` |
+| `--army-black-pawn` | `#3A0F2A` | `#0F2523` | `#22124E` |
+| `--army-black-fg` | `#FFFFFF` | `#FFFFFF` | `#FFFFFF` |
+| `--flag-unspent` | `#E0B3C4` | `#A9CFC2` | `#C4B5EA` |
+| `--chart-up` | `#FFFFFF` | `#FFFFFF` | `#FFFFFF` |
+| `--chart-down` | `#5A1940` | `#193C39` | `#361E76` |
+| `--chart-down-pattern` | `#F0CFDB` | `#CFE6DB` | `#D6C9F3` |
+| `--chart-line` | `#7A1F52` | `#09625C` | `#5B2FC0` |
+| `--chart-axis` | `#6B4458` | `#42584F` | `#51467A` |
+| `--logo-bg` | `#8F1C2E` | `#8F1C2E` | `#8F1C2E` |
+| `--logo-fg` | `#FFE9A6` | `#FFE9A6` | `#FFE9A6` |
+| `--focus` | `#7A1F52` | `#09625C` | `#5B2FC0` |
+| `--metal-ground` | `radial-gradient(85% 42% at 50% 46%,#FFFFFF 0%,rgba(255,255,255,0) 72%),linear-gradient(#FDF1F4,#F8E1E8)` | `radial-gradient(85% 42% at 50% 46%,#FFFFFF 0%,rgba(255,255,255,0) 72%),linear-gradient(#F1FAF6,#DDF0E8)` | `radial-gradient(85% 42% at 50% 46%,#FFFFFF 0%,rgba(255,255,255,0) 72%),linear-gradient(#F7F3FE,#E9E1FA)` |
+| `--metal-frame` | `linear-gradient(135deg,#FFF8D6 0%,#EBCB6E 14%,#B08A24 32%,#F6DE8A 48%,#FFF8D6 52%,#D4AE44 66%,#B08A24 82%,#E9C860 100%)` | `linear-gradient(135deg,#FFFFFF 0%,#C9D1D9 14%,#8C97A3 32%,#E9EEF2 48%,#FFFFFF 52%,#AEB8C2 66%,#8C97A3 82%,#D5DBE1 100%)` | `linear-gradient(135deg,#FFFFFF 0%,#C9D1D9 14%,#8C97A3 32%,#E9EEF2 48%,#FFFFFF 52%,#AEB8C2 66%,#8C97A3 82%,#D5DBE1 100%)` |
+| `--metal-brushed` | `repeating-linear-gradient(90deg,rgba(255,255,255,.10) 0 1px,rgba(0,0,0,.05) 1px 2px,rgba(255,255,255,0) 2px 4px)` | `repeating-linear-gradient(90deg,rgba(255,255,255,.10) 0 1px,rgba(0,0,0,.05) 1px 2px,rgba(255,255,255,0) 2px 4px)` | `repeating-linear-gradient(90deg,rgba(255,255,255,.10) 0 1px,rgba(0,0,0,.05) 1px 2px,rgba(255,255,255,0) 2px 4px)` |
+| `--metal-hairline` | `linear-gradient(90deg,#7A5A08 0%,#FFF8D6 22%,#E0B93A 45%,#9A7410 60%,#FBE89A 80%,#7A5A08 100%)` | `linear-gradient(90deg,#6FA79C 0%,#FFFFFF 22%,#9CCBC1 45%,#5E988D 60%,#E6F5F0 80%,#6FA79C 100%)` | `linear-gradient(90deg,#8A76C8 0%,#FFFFFF 22%,#B6A6E6 45%,#7A64BE 60%,#EEE8FC 80%,#8A76C8 100%)` |
+| `--metal-rod` | `linear-gradient(180deg,#FFFBE6 0%,#F2CE5A 25%,#B08A18 55%,#7A5A08 75%,#D4A82A 100%)` | `linear-gradient(180deg,#FFFFFF 0%,#C9D1D9 25%,#6A7480 55%,#3F4750 75%,#8C97A3 100%)` | `linear-gradient(180deg,#FFFFFF 0%,#C9D1D9 25%,#6A7480 55%,#3F4750 75%,#8C97A3 100%)` |
+| `--metal-rim` | `linear-gradient(180deg,#FFF8D6 0%,#F2CE5A 30%,#8A6608 55%,#D4A82A 80%,#FBE89A 100%)` | `linear-gradient(180deg,#FFFFFF 0%,#B9C2CB 30%,#4A525B 55%,#9AA4AE 80%,#E8ECF0 100%)` | `linear-gradient(180deg,#FFFFFF 0%,#B9C2CB 30%,#4A525B 55%,#9AA4AE 80%,#E8ECF0 100%)` |
+| `--metal-plate` | `linear-gradient(180deg,#FFFFFF 0%,#FDF3F6 48%,#F5DFE7 52%,#F9E8EE 100%)` | `linear-gradient(180deg,#FFFFFF 0%,#F4FBF8 48%,#E0F1EA 52%,#EAF6F1 100%)` | `linear-gradient(180deg,#FFFFFF 0%,#F8F5FE 48%,#E9E1FA 52%,#F0EAFC 100%)` |
+| `--metal-active` | `linear-gradient(180deg,#FFF9DC 0%,#F6DC7E 38%,#D8AE34 52%,#EBC95A 78%,#C99A1E 100%)` | `linear-gradient(180deg,#FFF9DC 0%,#F6DC7E 38%,#D8AE34 52%,#EBC95A 78%,#C99A1E 100%)` | `linear-gradient(180deg,#FFF9DC 0%,#F6DC7E 38%,#D8AE34 52%,#EBC95A 78%,#C99A1E 100%)` |
+| `--metal-passed` | `linear-gradient(180deg,#A63C74 0%,#8E2A62 46%,#641A44 50%,#72204E 100%)` | `linear-gradient(180deg,#4A5A55 0%,#38463F 46%,#222D29 50%,#2C3833 100%)` | `linear-gradient(180deg,#7446DC 0%,#5F35C4 46%,#40208F 50%,#4B28A4 100%)` |
+| `--metal-locked` | `linear-gradient(180deg,#F3D9E1 0%,#EBC9D4 48%,#DDB5C3 52%,#E5C0CC 100%)` | `linear-gradient(180deg,#D9ECE4 0%,#CBE2D8 48%,#B9D4C8 52%,#C3DBD0 100%)` | `linear-gradient(180deg,#E6DCF8 0%,#DACEF2 48%,#C9BAE8 52%,#D2C4EE 100%)` |
+| `--metal-enamel` | `linear-gradient(180deg,#B8457F 0%,#8E2A62 46%,#641A44 50%,#72204E 78%,#84275B 100%)` | `linear-gradient(180deg,#149E93 0%,#0B7A72 46%,#054E49 50%,#075C56 78%,#0A6C65 100%)` | `linear-gradient(180deg,#8B5CF0 0%,#6D3FDB 46%,#4A22A8 50%,#552AB8 78%,#6234CC 100%)` |
+| `--metal-enamel-fg` | `#FFFFFF` | `#FFFFFF` | `#FFFFFF` |
+| `--metal-tabbar` | `linear-gradient(180deg,#FDF1F4 0%,#F8E1E8 60%,#F1D2DC 100%)` | `linear-gradient(180deg,#F1FAF6 0%,#DDF0E8 60%,#CFE6DC 100%)` | `linear-gradient(180deg,#F7F3FE 0%,#E9E1FA 60%,#DCD0F5 100%)` |
+| `--metal-sheen-light` | `linear-gradient(180deg,rgba(255,255,255,.5) 0%,rgba(255,255,255,0) 40%,rgba(0,0,0,.18) 100%)` | `linear-gradient(180deg,rgba(255,255,255,.5) 0%,rgba(255,255,255,0) 40%,rgba(0,0,0,.18) 100%)` | `linear-gradient(180deg,rgba(255,255,255,.5) 0%,rgba(255,255,255,0) 40%,rgba(0,0,0,.18) 100%)` |
+| `--metal-sheen-dark` | `linear-gradient(180deg,rgba(255,255,255,.08) 0%,rgba(255,255,255,0) 45%,rgba(0,0,0,.28) 100%)` | `linear-gradient(180deg,rgba(255,255,255,.08) 0%,rgba(255,255,255,0) 45%,rgba(0,0,0,.28) 100%)` | `linear-gradient(180deg,rgba(255,255,255,.08) 0%,rgba(255,255,255,0) 45%,rgba(0,0,0,.28) 100%)` |
+| `--metal-rim-hi` | `#FFF8D6` | `#FFFFFF` | `#FFFFFF` |
+| `--metal-rim-mid` | `#C9A23A` | `#9AA4AE` | `#9AA4AE` |
+| `--metal-rim-lo` | `#7A5A08` | `#5C6670` | `#5C6670` |
+| `--metal-chrome` | `linear-gradient(105deg,rgba(255,255,255,0) 60%,rgba(255,255,255,.12) 69%,rgba(255,255,255,0) 78%)` | `linear-gradient(105deg,rgba(255,255,255,0) 60%,rgba(255,255,255,.12) 69%,rgba(255,255,255,0) 78%)` | `linear-gradient(105deg,rgba(255,255,255,0) 60%,rgba(255,255,255,.12) 69%,rgba(255,255,255,0) 78%)` |
+| `--metal-flag-sheen-light` | `linear-gradient(115deg,rgba(255,255,255,0) 22%,rgba(255,255,255,.5) 38%,rgba(255,255,255,0) 54%)` | `linear-gradient(115deg,rgba(255,255,255,0) 22%,rgba(255,255,255,.5) 38%,rgba(255,255,255,0) 54%)` | `linear-gradient(115deg,rgba(255,255,255,0) 22%,rgba(255,255,255,.5) 38%,rgba(255,255,255,0) 54%)` |
+| `--metal-flag-sheen-dark` | `linear-gradient(115deg,rgba(255,255,255,0) 22%,rgba(255,255,255,.1) 38%,rgba(255,255,255,0) 54%)` | `linear-gradient(115deg,rgba(255,255,255,0) 22%,rgba(255,255,255,.1) 38%,rgba(255,255,255,0) 54%)` | `linear-gradient(115deg,rgba(255,255,255,0) 22%,rgba(255,255,255,.1) 38%,rgba(255,255,255,0) 54%)` |
+| `--metal-bevel-plate` | `inset 0 1px 0 #FFFFFF,inset 0 -1px 0 rgba(90,25,64,.25),0 2px 5px rgba(90,25,64,.2)` | `inset 0 1px 0 #FFFFFF,inset 0 -1px 0 rgba(20,60,55,.28),0 2px 5px rgba(20,60,55,.22)` | `inset 0 1px 0 #FFFFFF,inset 0 -1px 0 rgba(50,30,110,.28),0 2px 5px rgba(50,30,110,.22)` |
+| `--metal-bevel-enamel` | `inset 0 1px 0 rgba(255,255,255,.6),inset 0 -2px 2px rgba(0,0,0,.3),0 3px 7px rgba(90,25,64,.35)` | `inset 0 1px 0 rgba(255,255,255,.6),inset 0 -2px 2px rgba(0,0,0,.3),0 3px 7px rgba(20,60,55,.38)` | `inset 0 1px 0 rgba(255,255,255,.6),inset 0 -2px 2px rgba(0,0,0,.3),0 3px 7px rgba(50,30,110,.4)` |
+| `--metal-bevel-active` | `inset 0 1px 0 #FFFFFF,inset 0 -1px 0 rgba(110,82,8,.5)` | `inset 0 1px 0 #FFFFFF,inset 0 -1px 0 rgba(110,82,8,.5)` | `inset 0 1px 0 #FFFFFF,inset 0 -1px 0 rgba(110,82,8,.5)` |
+
+"CHESS" in the wordmark: `#7A1F52` (Blossom), `#09625C` (Mint), `#5B2FC0` (Lilac).
+
+```css
+[data-theme="blossom"] {
+  --bg: #FBE9EE;
+  --bg-gradient: linear-gradient(#FDF1F4,#F8E1E8);
+  --surface: #F3D5DE;
+  --surface-muted: #EBC9D4;
+  --text: #2A1020;
+  --text-soft: #4A2138;
+  --muted: #6B4458;
+  --muted-on-surface: #5A3248;
+  --ink: #2A1020;
+  --accent: #8E2A62;
+  --accent-text: #7A1F52;
+  --active-bg: #E7C24E;
+  --active-fg: #2A1020;
+  --primary: #8E2A62;
+  --primary-fg: #FFFFFF;
+  --primary-inline: #E7C24E;
+  --level-passed-bg: #8E2A62;
+  --level-passed-fg: #FFFFFF;
+  --frame: #D4A82A;
+  --frame-fg: #1A0A0B;
+  --frame-inline: #FFF8D6;
+  --board-light: #FBEFF3;
+  --board-dark: #CF8FA8;
+  --board-selected: #FFE9A6;
+  --army-white-queen: #FFFFFF;
+  --army-white-rook: #FDF1F5;
+  --army-white-bishop: #F8E2EA;
+  --army-white-knight: #F0CFDB;
+  --army-white-pawn: #E3B6C7;
+  --army-white-fg: #2A1020;
+  --army-black-queen: #7A2456;
+  --army-black-rook: #6A1E4B;
+  --army-black-bishop: #5A1940;
+  --army-black-knight: #4A1435;
+  --army-black-pawn: #3A0F2A;
+  --army-black-fg: #FFFFFF;
+  --flag-unspent: #E0B3C4;
+  --chart-up: #FFFFFF;
+  --chart-down: #5A1940;
+  --chart-down-pattern: #F0CFDB;
+  --chart-line: #7A1F52;
+  --chart-axis: #6B4458;
+  --logo-bg: #8F1C2E;
+  --logo-fg: #FFE9A6;
+  --focus: #7A1F52;
+  --metal-ground: radial-gradient(85% 42% at 50% 46%,#FFFFFF 0%,rgba(255,255,255,0) 72%),linear-gradient(#FDF1F4,#F8E1E8);
+  --metal-frame: linear-gradient(135deg,#FFF8D6 0%,#EBCB6E 14%,#B08A24 32%,#F6DE8A 48%,#FFF8D6 52%,#D4AE44 66%,#B08A24 82%,#E9C860 100%);
+  --metal-brushed: repeating-linear-gradient(90deg,rgba(255,255,255,.10) 0 1px,rgba(0,0,0,.05) 1px 2px,rgba(255,255,255,0) 2px 4px);
+  --metal-hairline: linear-gradient(90deg,#7A5A08 0%,#FFF8D6 22%,#E0B93A 45%,#9A7410 60%,#FBE89A 80%,#7A5A08 100%);
+  --metal-rod: linear-gradient(180deg,#FFFBE6 0%,#F2CE5A 25%,#B08A18 55%,#7A5A08 75%,#D4A82A 100%);
+  --metal-rim: linear-gradient(180deg,#FFF8D6 0%,#F2CE5A 30%,#8A6608 55%,#D4A82A 80%,#FBE89A 100%);
+  --metal-plate: linear-gradient(180deg,#FFFFFF 0%,#FDF3F6 48%,#F5DFE7 52%,#F9E8EE 100%);
+  --metal-active: linear-gradient(180deg,#FFF9DC 0%,#F6DC7E 38%,#D8AE34 52%,#EBC95A 78%,#C99A1E 100%);
+  --metal-passed: linear-gradient(180deg,#A63C74 0%,#8E2A62 46%,#641A44 50%,#72204E 100%);
+  --metal-locked: linear-gradient(180deg,#F3D9E1 0%,#EBC9D4 48%,#DDB5C3 52%,#E5C0CC 100%);
+  --metal-enamel: linear-gradient(180deg,#B8457F 0%,#8E2A62 46%,#641A44 50%,#72204E 78%,#84275B 100%);
+  --metal-enamel-fg: #FFFFFF;
+  --metal-tabbar: linear-gradient(180deg,#FDF1F4 0%,#F8E1E8 60%,#F1D2DC 100%);
+  --metal-sheen-light: linear-gradient(180deg,rgba(255,255,255,.5) 0%,rgba(255,255,255,0) 40%,rgba(0,0,0,.18) 100%);
+  --metal-sheen-dark: linear-gradient(180deg,rgba(255,255,255,.08) 0%,rgba(255,255,255,0) 45%,rgba(0,0,0,.28) 100%);
+  --metal-rim-hi: #FFF8D6;
+  --metal-rim-mid: #C9A23A;
+  --metal-rim-lo: #7A5A08;
+  --metal-chrome: linear-gradient(105deg,rgba(255,255,255,0) 60%,rgba(255,255,255,.12) 69%,rgba(255,255,255,0) 78%);
+  --metal-flag-sheen-light: linear-gradient(115deg,rgba(255,255,255,0) 22%,rgba(255,255,255,.5) 38%,rgba(255,255,255,0) 54%);
+  --metal-flag-sheen-dark: linear-gradient(115deg,rgba(255,255,255,0) 22%,rgba(255,255,255,.1) 38%,rgba(255,255,255,0) 54%);
+  --metal-bevel-plate: inset 0 1px 0 #FFFFFF,inset 0 -1px 0 rgba(90,25,64,.25),0 2px 5px rgba(90,25,64,.2);
+  --metal-bevel-enamel: inset 0 1px 0 rgba(255,255,255,.6),inset 0 -2px 2px rgba(0,0,0,.3),0 3px 7px rgba(90,25,64,.35);
+  --metal-bevel-active: inset 0 1px 0 #FFFFFF,inset 0 -1px 0 rgba(110,82,8,.5);
+}
+[data-theme="mint"] {
+  --bg: #E8F5EF;
+  --bg-gradient: linear-gradient(#F1FAF6,#DDF0E8);
+  --surface: #D2E9DF;
+  --surface-muted: #CBE2D8;
+  --text: #12201C;
+  --text-soft: #243832;
+  --muted: #42584F;
+  --muted-on-surface: #2F463D;
+  --ink: #12201C;
+  --accent: #0F8F85;
+  --accent-text: #09625C;
+  --active-bg: #E7C24E;
+  --active-fg: #12201C;
+  --primary: #0B7A72;
+  --primary-fg: #FFFFFF;
+  --primary-inline: #E7C24E;
+  --level-passed-bg: #38463F;
+  --level-passed-fg: #FFFFFF;
+  --frame: #AEB8C2;
+  --frame-fg: #12201C;
+  --frame-inline: #FFFFFF;
+  --board-light: #F3FAF6;
+  --board-dark: #7FB8A8;
+  --board-selected: #FFE9A6;
+  --army-white-queen: #FFFFFF;
+  --army-white-rook: #F2FAF6;
+  --army-white-bishop: #E2F2EA;
+  --army-white-knight: #CFE6DB;
+  --army-white-pawn: #B6D6C8;
+  --army-white-fg: #12201C;
+  --army-black-queen: #23544F;
+  --army-black-rook: #1E4844;
+  --army-black-bishop: #193C39;
+  --army-black-knight: #14302E;
+  --army-black-pawn: #0F2523;
+  --army-black-fg: #FFFFFF;
+  --flag-unspent: #A9CFC2;
+  --chart-up: #FFFFFF;
+  --chart-down: #193C39;
+  --chart-down-pattern: #CFE6DB;
+  --chart-line: #09625C;
+  --chart-axis: #42584F;
+  --logo-bg: #8F1C2E;
+  --logo-fg: #FFE9A6;
+  --focus: #09625C;
+  --metal-ground: radial-gradient(85% 42% at 50% 46%,#FFFFFF 0%,rgba(255,255,255,0) 72%),linear-gradient(#F1FAF6,#DDF0E8);
+  --metal-frame: linear-gradient(135deg,#FFFFFF 0%,#C9D1D9 14%,#8C97A3 32%,#E9EEF2 48%,#FFFFFF 52%,#AEB8C2 66%,#8C97A3 82%,#D5DBE1 100%);
+  --metal-brushed: repeating-linear-gradient(90deg,rgba(255,255,255,.10) 0 1px,rgba(0,0,0,.05) 1px 2px,rgba(255,255,255,0) 2px 4px);
+  --metal-hairline: linear-gradient(90deg,#6FA79C 0%,#FFFFFF 22%,#9CCBC1 45%,#5E988D 60%,#E6F5F0 80%,#6FA79C 100%);
+  --metal-rod: linear-gradient(180deg,#FFFFFF 0%,#C9D1D9 25%,#6A7480 55%,#3F4750 75%,#8C97A3 100%);
+  --metal-rim: linear-gradient(180deg,#FFFFFF 0%,#B9C2CB 30%,#4A525B 55%,#9AA4AE 80%,#E8ECF0 100%);
+  --metal-plate: linear-gradient(180deg,#FFFFFF 0%,#F4FBF8 48%,#E0F1EA 52%,#EAF6F1 100%);
+  --metal-active: linear-gradient(180deg,#FFF9DC 0%,#F6DC7E 38%,#D8AE34 52%,#EBC95A 78%,#C99A1E 100%);
+  --metal-passed: linear-gradient(180deg,#4A5A55 0%,#38463F 46%,#222D29 50%,#2C3833 100%);
+  --metal-locked: linear-gradient(180deg,#D9ECE4 0%,#CBE2D8 48%,#B9D4C8 52%,#C3DBD0 100%);
+  --metal-enamel: linear-gradient(180deg,#149E93 0%,#0B7A72 46%,#054E49 50%,#075C56 78%,#0A6C65 100%);
+  --metal-enamel-fg: #FFFFFF;
+  --metal-tabbar: linear-gradient(180deg,#F1FAF6 0%,#DDF0E8 60%,#CFE6DC 100%);
+  --metal-sheen-light: linear-gradient(180deg,rgba(255,255,255,.5) 0%,rgba(255,255,255,0) 40%,rgba(0,0,0,.18) 100%);
+  --metal-sheen-dark: linear-gradient(180deg,rgba(255,255,255,.08) 0%,rgba(255,255,255,0) 45%,rgba(0,0,0,.28) 100%);
+  --metal-rim-hi: #FFFFFF;
+  --metal-rim-mid: #9AA4AE;
+  --metal-rim-lo: #5C6670;
+  --metal-chrome: linear-gradient(105deg,rgba(255,255,255,0) 60%,rgba(255,255,255,.12) 69%,rgba(255,255,255,0) 78%);
+  --metal-flag-sheen-light: linear-gradient(115deg,rgba(255,255,255,0) 22%,rgba(255,255,255,.5) 38%,rgba(255,255,255,0) 54%);
+  --metal-flag-sheen-dark: linear-gradient(115deg,rgba(255,255,255,0) 22%,rgba(255,255,255,.1) 38%,rgba(255,255,255,0) 54%);
+  --metal-bevel-plate: inset 0 1px 0 #FFFFFF,inset 0 -1px 0 rgba(20,60,55,.28),0 2px 5px rgba(20,60,55,.22);
+  --metal-bevel-enamel: inset 0 1px 0 rgba(255,255,255,.6),inset 0 -2px 2px rgba(0,0,0,.3),0 3px 7px rgba(20,60,55,.38);
+  --metal-bevel-active: inset 0 1px 0 #FFFFFF,inset 0 -1px 0 rgba(110,82,8,.5);
+}
+[data-theme="lilac"] {
+  --bg: #F0EAFC;
+  --bg-gradient: linear-gradient(#F7F3FE,#E9E1FA);
+  --surface: #DFD4F6;
+  --surface-muted: #DACEF2;
+  --text: #1C1433;
+  --text-soft: #30264F;
+  --muted: #51467A;
+  --muted-on-surface: #40356A;
+  --ink: #1C1433;
+  --accent: #7C4DDB;
+  --accent-text: #5B2FC0;
+  --active-bg: #E7C24E;
+  --active-fg: #1C1433;
+  --primary: #6D3FDB;
+  --primary-fg: #FFFFFF;
+  --primary-inline: #E7C24E;
+  --level-passed-bg: #5F35C4;
+  --level-passed-fg: #FFFFFF;
+  --frame: #AEB8C2;
+  --frame-fg: #1C1433;
+  --frame-inline: #FFFFFF;
+  --board-light: #F5F1FD;
+  --board-dark: #A590DC;
+  --board-selected: #FFE9A6;
+  --army-white-queen: #FFFFFF;
+  --army-white-rook: #F6F2FE;
+  --army-white-bishop: #E8DFFA;
+  --army-white-knight: #D6C9F3;
+  --army-white-pawn: #BEADE8;
+  --army-white-fg: #1C1433;
+  --army-black-queen: #4A2A9E;
+  --army-black-rook: #40248A;
+  --army-black-bishop: #361E76;
+  --army-black-knight: #2C1862;
+  --army-black-pawn: #22124E;
+  --army-black-fg: #FFFFFF;
+  --flag-unspent: #C4B5EA;
+  --chart-up: #FFFFFF;
+  --chart-down: #361E76;
+  --chart-down-pattern: #D6C9F3;
+  --chart-line: #5B2FC0;
+  --chart-axis: #51467A;
+  --logo-bg: #8F1C2E;
+  --logo-fg: #FFE9A6;
+  --focus: #5B2FC0;
+  --metal-ground: radial-gradient(85% 42% at 50% 46%,#FFFFFF 0%,rgba(255,255,255,0) 72%),linear-gradient(#F7F3FE,#E9E1FA);
+  --metal-frame: linear-gradient(135deg,#FFFFFF 0%,#C9D1D9 14%,#8C97A3 32%,#E9EEF2 48%,#FFFFFF 52%,#AEB8C2 66%,#8C97A3 82%,#D5DBE1 100%);
+  --metal-brushed: repeating-linear-gradient(90deg,rgba(255,255,255,.10) 0 1px,rgba(0,0,0,.05) 1px 2px,rgba(255,255,255,0) 2px 4px);
+  --metal-hairline: linear-gradient(90deg,#8A76C8 0%,#FFFFFF 22%,#B6A6E6 45%,#7A64BE 60%,#EEE8FC 80%,#8A76C8 100%);
+  --metal-rod: linear-gradient(180deg,#FFFFFF 0%,#C9D1D9 25%,#6A7480 55%,#3F4750 75%,#8C97A3 100%);
+  --metal-rim: linear-gradient(180deg,#FFFFFF 0%,#B9C2CB 30%,#4A525B 55%,#9AA4AE 80%,#E8ECF0 100%);
+  --metal-plate: linear-gradient(180deg,#FFFFFF 0%,#F8F5FE 48%,#E9E1FA 52%,#F0EAFC 100%);
+  --metal-active: linear-gradient(180deg,#FFF9DC 0%,#F6DC7E 38%,#D8AE34 52%,#EBC95A 78%,#C99A1E 100%);
+  --metal-passed: linear-gradient(180deg,#7446DC 0%,#5F35C4 46%,#40208F 50%,#4B28A4 100%);
+  --metal-locked: linear-gradient(180deg,#E6DCF8 0%,#DACEF2 48%,#C9BAE8 52%,#D2C4EE 100%);
+  --metal-enamel: linear-gradient(180deg,#8B5CF0 0%,#6D3FDB 46%,#4A22A8 50%,#552AB8 78%,#6234CC 100%);
+  --metal-enamel-fg: #FFFFFF;
+  --metal-tabbar: linear-gradient(180deg,#F7F3FE 0%,#E9E1FA 60%,#DCD0F5 100%);
+  --metal-sheen-light: linear-gradient(180deg,rgba(255,255,255,.5) 0%,rgba(255,255,255,0) 40%,rgba(0,0,0,.18) 100%);
+  --metal-sheen-dark: linear-gradient(180deg,rgba(255,255,255,.08) 0%,rgba(255,255,255,0) 45%,rgba(0,0,0,.28) 100%);
+  --metal-rim-hi: #FFFFFF;
+  --metal-rim-mid: #9AA4AE;
+  --metal-rim-lo: #5C6670;
+  --metal-chrome: linear-gradient(105deg,rgba(255,255,255,0) 60%,rgba(255,255,255,.12) 69%,rgba(255,255,255,0) 78%);
+  --metal-flag-sheen-light: linear-gradient(115deg,rgba(255,255,255,0) 22%,rgba(255,255,255,.5) 38%,rgba(255,255,255,0) 54%);
+  --metal-flag-sheen-dark: linear-gradient(115deg,rgba(255,255,255,0) 22%,rgba(255,255,255,.1) 38%,rgba(255,255,255,0) 54%);
+  --metal-bevel-plate: inset 0 1px 0 #FFFFFF,inset 0 -1px 0 rgba(50,30,110,.28),0 2px 5px rgba(50,30,110,.22);
+  --metal-bevel-enamel: inset 0 1px 0 rgba(255,255,255,.6),inset 0 -2px 2px rgba(0,0,0,.3),0 3px 7px rgba(50,30,110,.4);
+  --metal-bevel-active: inset 0 1px 0 #FFFFFF,inset 0 -1px 0 rgba(110,82,8,.5);
+}
+```
+
 ## Motion: light sweep (spec, not in the static mockups)
 
 A narrow highlight slides once across primary buttons and the logo banner about every 6 s, and once on press. It is an overlay above the fill and below the label, so the text never changes contrast for more than a moment; it is off for users who ask for reduced motion.

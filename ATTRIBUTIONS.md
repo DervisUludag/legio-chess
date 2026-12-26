@@ -22,6 +22,11 @@ Lesson sources: FIDE Laws of Chess (2023), art. 3.8.2; L. Kaufman, "The Evaluati
 
 Bundled through Fontsource (`@fontsource/cinzel`, `@fontsource/cormorant-garamond`, `@fontsource-variable/inter`).
 
+## Pieces
+
+- Default "Legion" set (K3 laurel king): made for this app by the design team (`design-lab/fable/pieces/P2_final2`).
+- Optional "Classic" set: cburnett by Colin M.L. Burnett, CC BY-SA 3.0.
+
 ## Design
 
 - C5 "Aquila Colours" themes (Dark, Light, Steel) and logo, made for this app (`design-lab/`).

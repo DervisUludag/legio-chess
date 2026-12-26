@@ -3,6 +3,7 @@
 import { counts, POINTS, square, type Board, type Color, type Kind } from "./position";
 import type { Score } from "./sim";
 import { themeColor } from "./theme";
+import { pieceUrl } from "./pieces";
 
 const W = 1080;
 const H = 1350;
@@ -87,7 +88,7 @@ async function flag(ctx: CanvasRenderingContext2D, b: Board, side: Color, budget
     ctx.fillStyle = themeColor("--accent");
     ctx.fillRect(cx, y, 2, h);
     if (sw > 60) {
-      const img = await loadImage(`/pieces/${side}${k}.svg`);
+      const img = await loadImage(pieceUrl(`${side}${k}`));
       ctx.drawImage(img, cx + sw / 2 - 26, y + 22, 52, 52);
       ctx.fillStyle = themeColor(side === "w" ? "--army-white-fg" : "--army-black-fg");
       ctx.font = `700 30px ${UI}`;
@@ -120,7 +121,7 @@ export async function renderCard(input: CardInput): Promise<HTMLCanvasElement> {
   ctx.fillStyle = themeColor("--logo-bg");
   banner(ctx, W - 190, 24, 120, 210, 30);
   ctx.fill();
-  const knight = await loadImage("/pieces/wN.svg");
+  const knight = await loadImage("/pieces/classic/wN.svg");
   ctx.drawImage(knight, W - 168, 46, 76, 76);
   ctx.fillStyle = themeColor("--logo-fg");
   ctx.font = `900 52px ${DISPLAY}`;
@@ -154,7 +155,7 @@ export async function renderCard(input: CardInput): Promise<HTMLCanvasElement> {
       ctx.fillStyle = (file + rank) % 2 === 0 ? themeColor("--board-dark") : themeColor("--board-light");
       ctx.fillRect(x, y, cell, cell);
       const p = input.board[square(file, rank)];
-      if (p) ctx.drawImage(await loadImage(`/pieces/${p}.svg`), x + 3, y + 3, cell - 6, cell - 6);
+      if (p) ctx.drawImage(await loadImage(pieceUrl(p)), x + 3, y + 3, cell - 6, cell - 6);
     }
   }
 

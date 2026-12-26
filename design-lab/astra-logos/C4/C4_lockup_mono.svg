@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="480" viewBox="0 0 1600 480" role="img">
+<title>Legio Chess — Denarius horizontal • one colour</title>
+<g transform="translate(0 0) rotate(0) scale(0.46875)" >
+<circle cx="512" cy="512" r="413" fill="none" stroke="#8F1C2E" stroke-width="39" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<circle cx="512" cy="512" r="352" fill="none" stroke="#8F1C2E" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M281 287H326V329H356V287H399V329H429V287H474V363L418 393V684H595Q693 684 720 647H736L704 747H283V731Q328 729 328 686V393L281 363ZM742 418H724C703 351 665 331 620 331C504 331 507 596 627 596Q700 596 733 504H751L739 598Q683 636 611 636C515 636 462 560 462 469C462 351 548 289 628 289Q685 289 718 308L730 288H742Z" fill="#8F1C2E" />
+<g transform="rotate(0 512 512)" >
+<path d="M512 123l15 15 -15 15 -15 -15Z" fill="#8F1C2E" />
+</g>
+<g transform="rotate(90 512 512)" >
+<path d="M512 123l15 15 -15 15 -15 -15Z" fill="#8F1C2E" />
+</g>
+<g transform="rotate(180 512 512)" >
+<path d="M512 123l15 15 -15 15 -15 -15Z" fill="#8F1C2E" />
+</g>
+<g transform="rotate(270 512 512)" >
+<path d="M512 123l15 15 -15 15 -15 -15Z" fill="#8F1C2E" />
+</g>
+</g>
+<g transform="translate(517 73) rotate(0) scale(1)" >
+<g transform="translate(0 0) rotate(0) scale(1)" >
+<path d="M1 0H100V6Q70 8 70 27V174Q70 186 88 186H109Q155 186 171 141H178L163 200H1V194Q26 192 26 174V26Q26 8 1 6Z" fill="#8F1C2E" fill-rule="evenodd"/>
+</g>
+<g transform="translate(204 0) rotate(0) scale(1)" >
+<path d="M0 0H164L168 48H161Q151 14 119 14H69V90H104Q127 90 130 64H136V131H130Q127 104 104 104H69V174Q69 186 87 186H118Q158 186 172 148H179L167 200H0V194Q25 192 25 174V26Q25 8 0 6Z" fill="#8F1C2E" fill-rule="evenodd"/>
+</g>
+<g transform="translate(414 0) rotate(0) scale(1)" >
+<path d="M201 63H194Q175 10 119 10C75 10 53 50 53 98C53 153 81 190 123 190Q147 190 159 178V134Q159 115 130 113V107H226V113Q202 115 202 134V183Q164 204 116 204C48 204 4 164 4 102C4 43 49 -4 118 -4Q156 -4 183 7L194 -3H199Z" fill="#8F1C2E" fill-rule="evenodd"/>
+</g>
+<g transform="translate(667 0) rotate(0) scale(1)" >
+<path d="M0 0H95V6Q69 8 69 26V174Q69 192 95 194V200H0V194Q26 192 26 174V26Q26 8 0 6Z" fill="#8F1C2E" fill-rule="evenodd"/>
+</g>
+<g transform="translate(795 0) rotate(0) scale(1)" >
+<path d="M115 -4C185 -4 228 38 228 98C228 160 180 204 115 204C46 204 2 163 2 102C2 40 51 -4 115 -4ZM111 10C69 10 51 50 51 95C51 147 74 190 120 190C160 190 179 151 179 105C179 55 156 10 111 10Z" fill="#8F1C2E" fill-rule="evenodd"/>
+</g>
+<g transform="translate(275 266) rotate(0) scale(1)" >
+<g transform="translate(0 0) rotate(0) scale(1)" >
+<path d="M58 10L50 19C35 5 12 16 12 34C12 54 35 64 51 48L59 56C37 80 0 66 0 34C0 4 35 -12 58 10Z" fill="#8F1C2E" />
+</g>
+<g transform="translate(110 0) rotate(0) scale(1)" >
+<path d="M0 1H12V28H44V1H56V67H44V39H12V67H0Z" fill="#8F1C2E" />
+</g>
+<g transform="translate(223 0) rotate(0) scale(1)" >
+<path d="M0 1H48V12H12V28H44V39H12V56H49V67H0Z" fill="#8F1C2E" />
+</g>
+<g transform="translate(320 0) rotate(0) scale(1)" >
+<path d="M51 9L44 18C34 10 15 7 15 18C15 31 52 23 52 48C52 70 22 76 0 58L7 49C19 59 39 61 39 50C39 36 2 44 2 19C2 0 30 -8 51 9Z" fill="#8F1C2E" />
+</g>
+<g transform="translate(421 0) rotate(0) scale(1)" >
+<path d="M51 9L44 18C34 10 15 7 15 18C15 31 52 23 52 48C52 70 22 76 0 58L7 49C19 59 39 61 39 50C39 36 2 44 2 19C2 0 30 -8 51 9Z" fill="#8F1C2E" />
+</g>
+</g>
+<g >
+<path d="M0 300L186 297V303Z" fill="#8F1C2E" />
+<path d="M211 289l11 11 -11 11 -11 -11Z" fill="#8F1C2E" />
+<path d="M1023 300L837 297V303Z" fill="#8F1C2E" />
+<path d="M812 289l11 11 -11 11 -11 -11Z" fill="#8F1C2E" />
+</g>
+</g>
+</svg>

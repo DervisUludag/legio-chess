@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="480" viewBox="0 0 1600 480" role="img">
+<title>Legio Chess — Vexillum horizontal • one colour</title>
+<g transform="translate(0 0) rotate(0) scale(0.46875)" >
+<path d="M189 160H835V769L512 940L189 769ZM224 202H800V748L512 899L224 748Z" fill="#8F1C2E" fill-rule="evenodd"/>
+<path d="M64 148L143 103V129H881V103L960 148L881 193V167H143V193Z" fill="#8F1C2E" />
+<g transform="translate(519 455) rotate(0) scale(0.726) scale(-1 1) translate(-305 -288)" >
+<path d="M144 571C148 487 276 437 270 344Q243 349 216 369L144 415Q132 441 104 436L64 418Q48 413 44 392L35 354Q32 341 45 325L152 183Q157 140 203 106Q185 70 202 12Q248 36 265 85C406 64 536 172 557 367C566 449 534 513 560 571ZM153 230Q168 184 224 191Q199 231 153 230ZM61 370Q54 335 91 327Q93 354 61 370ZM272 90C428 133 525 345 464 569L427 569C515 373 422 155 272 90ZM169 369Q235 314 272 307Q344 295 329 219C378 329 280 316 233 344ZM46 389Q70 389 113 371Q86 397 52 402Z" fill="#8F1C2E" fill-rule="evenodd"/>
+</g>
+<rect x="287" y="696" width="50" height="50" rx="0" fill="#8F1C2E" />
+<rect x="337" y="746" width="50" height="50" rx="0" fill="#8F1C2E" />
+<rect x="387" y="696" width="50" height="50" rx="0" fill="#8F1C2E" />
+<rect x="437" y="746" width="50" height="50" rx="0" fill="#8F1C2E" />
+<rect x="487" y="696" width="50" height="50" rx="0" fill="#8F1C2E" />
+<rect x="537" y="746" width="50" height="50" rx="0" fill="#8F1C2E" />
+<rect x="587" y="696" width="50" height="50" rx="0" fill="#8F1C2E" />
+<rect x="637" y="746" width="50" height="50" rx="0" fill="#8F1C2E" />
+<rect x="687" y="696" width="50" height="50" rx="0" fill="#8F1C2E" />
+<rect x="204" y="88" width="62" height="113" rx="5" fill="#8F1C2E" />
+<rect x="319" y="88" width="62" height="113" rx="5" fill="#8F1C2E" />
+<g transform="translate(1024 0) scale(-1 1)" >
+<rect x="204" y="88" width="62" height="113" rx="5" fill="#8F1C2E" />
+<rect x="319" y="88" width="62" height="113" rx="5" fill="#8F1C2E" />
+</g>
+<path d="M512 819l23 23 -23 23 -23 -23Z" fill="#8F1C2E" />
+</g>
+<g transform="translate(517 73) rotate(0) scale(1)" >
+<g transform="translate(0 0) rotate(0) scale(1)" >
+<path d="M1 0H100V6Q70 8 70 27V174Q70 186 88 186H109Q155 186 171 141H178L163 200H1V194Q26 192 26 174V26Q26 8 1 6Z" fill="#8F1C2E" fill-rule="evenodd"/>
+</g>
+<g transform="translate(204 0) rotate(0) scale(1)" >
+<path d="M0 0H164L168 48H161Q151 14 119 14H69V90H104Q127 90 130 64H136V131H130Q127 104 104 104H69V174Q69 186 87 186H118Q158 186 172 148H179L167 200H0V194Q25 192 25 174V26Q25 8 0 6Z" fill="#8F1C2E" fill-rule="evenodd"/>
+</g>
+<g transform="translate(414 0) rotate(0) scale(1)" >
+<path d="M201 63H194Q175 10 119 10C75 10 53 50 53 98C53 153 81 190 123 190Q147 190 159 178V134Q159 115 130 113V107H226V113Q202 115 202 134V183Q164 204 116 204C48 204 4 164 4 102C4 43 49 -4 118 -4Q156 -4 183 7L194 -3H199Z" fill="#8F1C2E" fill-rule="evenodd"/>
+</g>
+<g transform="translate(667 0) rotate(0) scale(1)" >
+<path d="M0 0H95V6Q69 8 69 26V174Q69 192 95 194V200H0V194Q26 192 26 174V26Q26 8 0 6Z" fill="#8F1C2E" fill-rule="evenodd"/>
+</g>
+<g transform="translate(795 0) rotate(0) scale(1)" >
+<path d="M115 -4C185 -4 228 38 228 98C228 160 180 204 115 204C46 204 2 163 2 102C2 40 51 -4 115 -4ZM111 10C69 10 51 50 51 95C51 147 74 190 120 190C160 190 179 151 179 105C179 55 156 10 111 10Z" fill="#8F1C2E" fill-rule="evenodd"/>
+</g>
+<g transform="translate(275 266) rotate(0) scale(1)" >
+<g transform="translate(0 0) rotate(0) scale(1)" >
+<path d="M58 10L50 19C35 5 12 16 12 34C12 54 35 64 51 48L59 56C37 80 0 66 0 34C0 4 35 -12 58 10Z" fill="#8F1C2E" />
+</g>
+<g transform="translate(110 0) rotate(0) scale(1)" >
+<path d="M0 1H12V28H44V1H56V67H44V39H12V67H0Z" fill="#8F1C2E" />
+</g>
+<g transform="translate(223 0) rotate(0) scale(1)" >
+<path d="M0 1H48V12H12V28H44V39H12V56H49V67H0Z" fill="#8F1C2E" />
+</g>
+<g transform="translate(320 0) rotate(0) scale(1)" >
+<path d="M51 9L44 18C34 10 15 7 15 18C15 31 52 23 52 48C52 70 22 76 0 58L7 49C19 59 39 61 39 50C39 36 2 44 2 19C2 0 30 -8 51 9Z" fill="#8F1C2E" />
+</g>
+<g transform="translate(421 0) rotate(0) scale(1)" >
+<path d="M51 9L44 18C34 10 15 7 15 18C15 31 52 23 52 48C52 70 22 76 0 58L7 49C19 59 39 61 39 50C39 36 2 44 2 19C2 0 30 -8 51 9Z" fill="#8F1C2E" />
+</g>
+</g>
+<g >
+<path d="M0 300L186 297V303Z" fill="#8F1C2E" />
+<path d="M211 289l11 11 -11 11 -11 -11Z" fill="#8F1C2E" />
+<path d="M1023 300L837 297V303Z" fill="#8F1C2E" />
+<path d="M812 289l11 11 -11 11 -11 -11Z" fill="#8F1C2E" />
+</g>
+</g>
+</svg>

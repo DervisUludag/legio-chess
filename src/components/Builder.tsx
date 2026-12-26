@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Board } from "./Board";
 import { EngineInfo } from "./EngineInfo";
+import { pieceUrl, usePieceSet } from "../lib/pieces";
 import { Flag, GLYPH, Legend, Logo, PointsToggle, Seg, ShortChip, budgetOf, fmtPts, pointsOf } from "./Ui";
 import { stripeValue, usePointsSystem } from "../lib/values";
 import { PRESETS } from "../lib/battles";
@@ -36,6 +37,7 @@ export function Builder({ battle, setBattle, onPlay, onRun, onSimulate, onShare,
   const [note, setNote] = useState("");
 
   usePointsSystem();
+  usePieceSet();
   const board = battle.board;
   const errors = useMemo(() => validate(board), [board]);
   const budget = budgetOf(board);
@@ -223,7 +225,7 @@ export function Builder({ battle, setBattle, onPlay, onRun, onSimulate, onShare,
       <div className={`tray tray--${side}${swapping ? " tray--swap" : ""}`} role="toolbar" aria-label={`Add ${side === "w" ? "White" : "Black"} pieces`}>
         {TRAY.map((k) => (
           <button key={k} type="button" className={`chip-piece${tool === k ? " chip-piece--on" : ""}`} onClick={() => pickTray(k)} aria-pressed={tool === k} aria-label={`${KIND_NAME[k]}, ${fmtPts(stripeValue(k, 1))} points, ${c[k]} on the board`}>
-            <img src={`/pieces/${side}${k}.svg`} alt="" />
+            <img src={pieceUrl(`${side}${k}`)} alt="" />
             <b>
               {fmtPts(stripeValue(k, 1))} pt{stripeValue(k, 1) > 1 ? "s" : ""}
             </b>

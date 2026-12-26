@@ -1,9 +1,12 @@
 import { useState } from "react";
 import { Logo } from "./Ui";
+import { PIECE_SETS, setPieceSet, usePieceSet } from "../lib/pieces";
+import { pieceUrl } from "../lib/pieces";
 import { HAS_METAL, savedMetal, setMetal, setTheme, savedTheme, THEMES, type ThemeId } from "../lib/theme";
 
 export function Settings({ onBack }: { onBack: () => void }) {
   const [theme, setThemeState] = useState<ThemeId>(savedTheme);
+  const pieces = usePieceSet();
   const [metal, setMetalState] = useState(() => savedMetal(savedTheme()));
   const pick = (id: ThemeId) => {
     setTheme(id);
@@ -42,12 +45,27 @@ export function Settings({ onBack }: { onBack: () => void }) {
         <button type="button" role="switch" aria-checked={metal} className={`toggle${metal ? " toggle--on" : ""}`} onClick={toggleMetal}>
           <span className="toggle__text">
             <b>Metallic finish</b>
-            <span className="dim">{theme === "steel" ? "Polished steel" : theme === "light" ? "Polished brass" : "Polished bronze"}: frame, rims, enamel buttons. Off = flat colours.</span>
+            <span className="dim">{theme === "steel" || theme === "ice" ? "Polished steel" : theme === "neon" ? "Chrome and glow" : "Polished gold"}: frame, rims, enamel buttons. Off = flat colours.</span>
           </span>
           <span className="toggle__knob" aria-hidden="true" />
         </button>
       ) : null}
       <p className="dim">Saved on this device. Dark is the default.</p>
+
+      <h2 className="display-h">Pieces</h2>
+      <div className="themes themes--2" role="radiogroup" aria-label="Piece set">
+        {PIECE_SETS.map((p) => (
+          <button key={p.id} type="button" role="radio" aria-checked={pieces === p.id} className={`theme-card${pieces === p.id ? " theme-card--on" : ""}`} onClick={() => setPieceSet(p.id)}>
+            <span className="piece-sample" aria-hidden="true">
+              {["wK", "wQ", "bN", "bP"].map((c) => (
+                <img key={c} src={pieceUrl(c, p.id)} alt="" />
+              ))}
+            </span>
+            <b>{p.label}</b>
+            <span>{p.note}</span>
+          </button>
+        ))}
+      </div>
 
       <h2 className="display-h">About</h2>
       <p>
@@ -81,7 +99,7 @@ export function Settings({ onBack }: { onBack: () => void }) {
           <strong>Board</strong>: our own component (no third-party board library).
         </li>
         <li>
-          <strong>Chess pieces</strong>: "cburnett" set by Colin M.L. Burnett, CC BY-SA 3.0, as distributed by Lichess.{" "}
+          <strong>Chess pieces</strong>: the default "Legion" set was made for this app (design-lab/fable/pieces). The optional "Classic" set is "cburnett" by Colin M.L. Burnett, CC BY-SA 3.0, as distributed by Lichess.{" "}
           <a href="https://commons.wikimedia.org/wiki/Category:SVG_chess_pieces" target="_blank" rel="noreferrer">Wikimedia Commons</a> ·{" "}
           <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noreferrer">licence</a>
         </li>

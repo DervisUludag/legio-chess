@@ -7,7 +7,7 @@ import { chromium } from "playwright-core";
 
 const BASE = process.env.BASE ?? "http://localhost:4173";
 // Metallic is on by default; "<theme>-flat" turns it off (e.g. "dark-flat").
-const THEMES = (process.env.THEMES ?? "dark,light,steel,dark-flat").split(",");
+const THEMES = (process.env.THEMES ?? "dark,light,steel,neon,emerald,ice").split(",");
 const browser = await chromium.launch({ executablePath: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", headless: true });
 const errors = [];
 
@@ -100,6 +100,11 @@ for (const theme of THEMES) {
   await sq("c7").click();
   await page.waitForSelector(".verdict--ok", { timeout: 5000 });
   await shot("06-learn-tactics");
+
+  // 6b. Learn list with the lesson badges (one puzzle solved above → tactics in progress)
+  await page.getByRole("button", { name: "← All lessons" }).click();
+  await page.waitForSelector(".badge-list");
+  await shot("06b-learn-badges");
 
   // 7. Settings with the theme picker
   await page.goto(`${BASE}/?view=about`);

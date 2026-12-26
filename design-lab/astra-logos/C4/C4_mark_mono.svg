@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img">
+<title>Legio Chess — Denarius • one colour</title>
+<circle cx="512" cy="512" r="413" fill="none" stroke="#8F1C2E" stroke-width="39" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<circle cx="512" cy="512" r="352" fill="none" stroke="#8F1C2E" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M281 287H326V329H356V287H399V329H429V287H474V363L418 393V684H595Q693 684 720 647H736L704 747H283V731Q328 729 328 686V393L281 363ZM742 418H724C703 351 665 331 620 331C504 331 507 596 627 596Q700 596 733 504H751L739 598Q683 636 611 636C515 636 462 560 462 469C462 351 548 289 628 289Q685 289 718 308L730 288H742Z" fill="#8F1C2E" />
+<g transform="rotate(0 512 512)" >
+<path d="M512 123l15 15 -15 15 -15 -15Z" fill="#8F1C2E" />
+</g>
+<g transform="rotate(90 512 512)" >
+<path d="M512 123l15 15 -15 15 -15 -15Z" fill="#8F1C2E" />
+</g>
+<g transform="rotate(180 512 512)" >
+<path d="M512 123l15 15 -15 15 -15 -15Z" fill="#8F1C2E" />
+</g>
+<g transform="rotate(270 512 512)" >
+<path d="M512 123l15 15 -15 15 -15 -15Z" fill="#8F1C2E" />
+</g>
+</svg>

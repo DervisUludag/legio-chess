@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
 import { Chess, type Square } from "chess.js";
 import { Board } from "./Board";
-import { Logo, ShortChip } from "./Ui";
-import { LESSONS, lessonsDone, markLesson, type LessonId } from "../lib/progress";
+import { Logo, ROMAN, ShortChip } from "./Ui";
+import { LESSONS, lessonState, markLesson, markPuzzle, type LessonId } from "../lib/progress";
 import { PUZZLES } from "../lib/puzzles";
 import { FILES, fromFen, KIND_NAME, square, type Kind } from "../lib/position";
 
@@ -16,26 +16,71 @@ export function Learn({ onSettings, initial = null }: { onSettings?: () => void;
     setOpenState(id);
     window.scrollTo(0, 0);
   };
-  const done = lessonsDone();
   const lesson = LESSONS.find((l) => l.id === open);
   if (!lesson) {
+    const states = LESSONS.map((l) => lessonState(l.id, PUZZLES.length));
+    const doneCount = states.filter((x) => x.state === "done").length;
+    const current = states.findIndex((x) => x.state !== "done");
     return (
       <section className="view learn">
         <header className="screen-head">
           <Logo />
           <h1 className="screen-title">Learn</h1>
-          <span className="dim">
-            {done.length} of {LESSONS.length} opened
-          </span>
         </header>
-        <div className="lessons">
-          {LESSONS.map((l, i) => (
-            <button key={l.id} type="button" className="lesson-card" onClick={() => setOpen(l.id)}>
-              <span className={`lesson-card__n${done.includes(l.id) ? " lesson-card__n--done" : ""}`}>{["I", "II", "III", "IV", "V", "VI"][i]}</span>
-              <strong>{l.title}</strong>
-              <span>{l.blurb}</span>
-            </button>
+        <p className="learn-sub">
+          <b>
+            {doneCount} of {LESSONS.length} done
+          </b>
+          {current >= 0 ? ` · lesson ${ROMAN[current]} ${states[current].state === "progress" ? "in progress" : "up next"}` : " · all lessons done"}
+        </p>
+        <div className="progress" aria-hidden="true">
+          {states.map((x, i) => (
+            <i key={i} className={x.state === "done" ? "done" : i === current ? "on" : ""} />
           ))}
+        </div>
+        <div className="badge-list">
+          {LESSONS.map((l, i) => {
+            const st = states[i];
+            const acc = ACCENTS[i % ACCENTS.length];
+            const status =
+              st.state === "done"
+                ? l.id === "tactics"
+                  ? `Done · ${PUZZLES.length} of ${PUZZLES.length} puzzles`
+                  : "Done"
+                : st.state === "progress"
+                  ? `Continue · puzzle ${Math.min(PUZZLES.length, st.solved + 1)} of ${PUZZLES.length}`
+                  : l.id === "tactics"
+                    ? `Start · ${PUZZLES.length} puzzles`
+                    : "Start";
+            return (
+              <button
+                key={l.id}
+                type="button"
+                className={`badge-row badge-row--${st.state}`}
+                style={{ ["--en" as string]: acc.en, ["--dot" as string]: acc.dot }}
+                onClick={() => setOpen(l.id)}
+              >
+                <span className="badge-wrap">
+                  <span className="badge">
+                    <span>{ROMAN[i]}</span>
+                  </span>
+                  {st.state === "done" ? <Seal /> : null}
+                  {st.state === "progress" ? <span className="badge-progress" style={{ ["--p" as string]: `${(st.solved / PUZZLES.length) * 100}%` }} /> : null}
+                </span>
+                <span className="badge-text">
+                  <strong>{l.title}</strong>
+                  <span className="dim">{l.blurb}</span>
+                  <span className="badge-status">
+                    <i />
+                    {status}
+                  </span>
+                </span>
+                <span className="badge-go" aria-hidden="true">
+                  ›
+                </span>
+              </button>
+            );
+          })}
         </div>
         {onSettings ? (
           <button type="button" className="btn" onClick={onSettings}>
@@ -280,6 +325,7 @@ function TacticsLesson() {
       const right = pz.solution.includes(`${sel}${sq}`);
       setResult(right ? "right" : "wrong");
       if (right) {
+        markPuzzle(pz.id);
         const after = new Chess(pz.fen);
         after.move({ from: sel, to: sq, promotion: "q" });
         setSolvedFen(after.fen());
@@ -325,5 +371,33 @@ function TacticsLesson() {
         </button>
       </div>
     </div>
+  );
+}
+
+/** One enamel accent per lesson (Fable, learn/NOTES.md): bronze, oxblood, steel, gold, wine, ink. */
+const ACCENTS = [
+  { en: "linear-gradient(180deg,#8A6231 0%,#6E4B22 46%,#4A3014 50%,#5F411D 100%)", dot: "#6E4B22" },
+  { en: "linear-gradient(180deg,#B02A40 0%,#8F1C2E 46%,#6E1322 50%,#7A1727 100%)", dot: "#8F1C2E" },
+  { en: "linear-gradient(180deg,#6B7683 0%,#56606B 46%,#3E464F 50%,#4C555F 100%)", dot: "#56606B" },
+  { en: "linear-gradient(180deg,#9A7410 0%,#7A5A08 46%,#553E04 50%,#6A4E06 100%)", dot: "#7A5A08" },
+  { en: "linear-gradient(180deg,#6A1B45 0%,#4A0F2A 46%,#33091C 50%,#3E0C23 100%)", dot: "#4A0F2A" },
+  { en: "linear-gradient(180deg,#343C4C 0%,#1F2430 46%,#12151D 50%,#191D27 100%)", dot: "#1F2430" },
+];
+
+function Seal() {
+  return (
+    <span className="seal" aria-label="Done">
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+        <defs>
+          <linearGradient id="sealg" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#FFF9DC" />
+            <stop offset=".5" stopColor="#EBC95A" />
+            <stop offset="1" stopColor="#C99A1E" />
+          </linearGradient>
+        </defs>
+        <circle cx="12" cy="12" r="11" fill="url(#sealg)" stroke="#6E5208" strokeWidth="1" />
+        <path d="M6.8 12.4l3.4 3.4 7-7.4" fill="none" stroke="#1A0A0B" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </span>
   );
 }

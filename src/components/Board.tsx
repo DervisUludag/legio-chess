@@ -1,4 +1,5 @@
 import { FILES, square, type Board as BoardMap } from "../lib/position";
+import { pieceSet, pieceUrl, usePieceSet } from "../lib/pieces";
 
 type Props = {
   board: BoardMap;
@@ -16,6 +17,7 @@ type Props = {
 
 /** Board in the C5 style: flat frame with the coordinates on it (1–8, a–h), named squares. */
 export function Board({ board, orientation = "w", onSquare, selected, targets = [], lastMove, check, small, marks = [] }: Props) {
+  usePieceSet();
   const ranks = orientation === "w" ? [7, 6, 5, 4, 3, 2, 1, 0] : [0, 1, 2, 3, 4, 5, 6, 7];
   const files = orientation === "w" ? [0, 1, 2, 3, 4, 5, 6, 7] : [7, 6, 5, 4, 3, 2, 1, 0];
   const grid = (
@@ -42,7 +44,7 @@ export function Board({ board, orientation = "w", onSquare, selected, targets = 
               aria-pressed={onSquare ? selected === sq : undefined}
               tabIndex={onSquare ? 0 : -1}
             >
-              {piece ? <img className={`piece piece--${piece[0]}`} src={`/pieces/${piece}.svg`} alt={piece} draggable={false} /> : null}
+              {piece ? <img className={`piece piece--${piece[0]} piece--${pieceSet()}`} src={pieceUrl(piece)} alt={piece} draggable={false} /> : null}
               {targets.includes(sq) ? <span className={piece ? "target target--capture" : "target"} /> : null}
               {!targets.includes(sq) && marks.includes(sq) ? <span className="target target--mark" /> : null}
             </button>
