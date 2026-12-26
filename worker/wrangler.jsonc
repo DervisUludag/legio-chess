@@ -7,7 +7,7 @@
   "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
   // Cloud save (optional sign-in). Create with: npx wrangler d1 create legio, then paste the id here.
-  "d1_databases": [{ "binding": "DB", "database_name": "legio", "database_id": "PASTE-D1-DATABASE-ID", "migrations_dir": "migrations" }],
+  "d1_databases": [{ "binding": "DB", "database_name": "legio", "database_id": "540b5054-31b9-4adc-8bfe-c6b4381a111f", "migrations_dir": "migrations" }],
   // The Firebase project whose ID tokens we accept (public, not a secret).
   "vars": { "FIREBASE_PROJECT_ID": "legio-chess" },
   // Production: served at legiochess.com/api/* (needs Zone › Workers Routes › Edit on the token).
