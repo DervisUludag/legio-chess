@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { AdSlot } from "./components/AdSlot";
+import { Drawer } from "./components/Drawer";
 import { Builder } from "./components/Builder";
 import { Home } from "./components/Home";
 import { Learn } from "./components/Learn";
@@ -8,7 +9,7 @@ import { Settings } from "./components/Settings";
 import { ShareModal } from "./components/ShareModal";
 import { Simulate, type SpeedId } from "./components/Simulate";
 import { saveLevel } from "./components/Ui";
-import { PRESETS, type Preset } from "./lib/battles";
+import { PRESETS } from "./lib/battles";
 import type { GameRecord } from "./lib/sim";
 import { battleFromPreset, readUrl, writeUrl, type Battle, type View } from "./state";
 
@@ -21,14 +22,16 @@ export default function App() {
   const [tab, setTab] = useState<Tab>(initial.view);
   const [prevTab, setPrevTab] = useState<Tab>("home");
   const [share, setShare] = useState<GameRecord[] | null | undefined>(undefined);
-  const [sim, setSim] = useState<SimRun>({ key: 0, autostart: false, count: 6, speed: "normal", guess: null });
+  // A short's link (?battle=<slug>&watch=1) starts 2 fast games at once, with no pick and no setup.
+  const [sim, setSim] = useState<SimRun>(
+    initial.watch ? { key: 1, autostart: true, count: 2, speed: "fast", guess: null } : { key: 0, autostart: false, count: 2, speed: "normal", guess: null },
+  );
+  const [notice, setNotice] = useState(initial.notFound ? "That battle link is not known. Here is today's battle." : "");
+  const [drawer, setDrawer] = useState(false);
+  const [settingsAt, setSettingsAt] = useState<string | null>(null);
   const [playFrom, setPlayFrom] = useState<"standard" | "battle">(initial.battle ? "battle" : "standard");
   const [playKey, setPlayKey] = useState(0);
-  const [learnAt, setLearnAt] = useState<{ key: number; lesson: "values" | null }>({ key: 0, lesson: null });
-  const learnValues = () => {
-    setLearnAt((l) => ({ key: l.key + 1, lesson: "values" }));
-    go("learn");
-  };
+  const [learnAt] = useState<{ key: number; lesson: "values" | null }>({ key: 0, lesson: null });
 
   useEffect(() => {
     writeUrl(battle, tab === "learn" ? "home" : tab);
@@ -40,7 +43,7 @@ export default function App() {
     setTab(t);
   };
   const runSim = (autostart: boolean, guess: "A" | "B" | null = null) => {
-    setSim((s) => ({ key: s.key + 1, autostart, count: autostart ? 2 : 6, speed: autostart ? "fast" : "normal", guess }));
+    setSim((s) => ({ key: s.key + 1, autostart, count: 2, speed: autostart ? "fast" : "normal", guess }));
     go("sim");
   };
   const openPlay = (from: "standard" | "battle", level?: number) => {
@@ -50,22 +53,34 @@ export default function App() {
     go("play");
   };
 
-  const nav: { id: Tab; label: string; sub: string }[] = [
-    { id: "home", label: "Home", sub: "Start" },
-    { id: "build", label: "Battle", sub: "Watch" },
-    { id: "play", label: "Play", sub: "Challenge" },
-    { id: "learn", label: "Learn", sub: "Lessons" },
+  const nav: { id: Tab; label: string }[] = [
+    { id: "home", label: "Home" },
+    { id: "build", label: "Battle" },
+    { id: "play", label: "Play" },
+    { id: "learn", label: "Learn" },
   ];
+  const openSettings = (section: string | null = null) => {
+    setSettingsAt(section);
+    setDrawer(false);
+    go("about");
+  };
 
   return (
     <div className="app">
+      <button type="button" className="menu-btn" onClick={() => setDrawer(true)} aria-label="Menu" aria-expanded={drawer} aria-controls="drawer">
+        <span aria-hidden="true" />
+      </button>
+      {notice ? (
+        <p className="notice" role="status">
+          {notice}{" "}
+          <button type="button" className="link link--inline" onClick={() => setNotice("")}>
+            OK
+          </button>
+        </p>
+      ) : null}
       <main>
         {tab === "home" && (
           <Home
-            onOpen={(p: Preset) => {
-              setBattle(battleFromPreset(p));
-              go("build");
-            }}
             onWatch={(p, guess) => {
               setBattle(battleFromPreset(p));
               runSim(true, guess);
@@ -74,16 +89,10 @@ export default function App() {
               setBattle(battleFromPreset(p));
               go("build");
             }}
-            onPlay={(level) => openPlay("standard", level)}
-            onLearn={() => {
-              setLearnAt((l) => ({ key: l.key + 1, lesson: null }));
-              go("learn");
-            }}
-            onSettings={() => go("about")}
           />
         )}
         {tab === "build" && (
-          <Builder battle={battle} setBattle={setBattle} onPlay={() => openPlay("battle")} onRun={() => runSim(true)} onSimulate={() => runSim(false)} onShare={() => setShare(null)} onLearnValues={learnValues} />
+          <Builder battle={battle} setBattle={setBattle} onPlay={() => openPlay("battle")} onRun={() => runSim(true)} onSimulate={() => runSim(false)} onShare={() => setShare(null)} />
         )}
         {tab === "play" && <Play key={`${playFrom}-${playKey}`} battle={battle} startFrom={playFrom} onBack={playFrom === "battle" ? () => go("build") : undefined} />}
         {tab === "sim" && (
@@ -96,11 +105,10 @@ export default function App() {
             initialSpeed={sim.speed}
             onEdit={() => go("build")}
             onShare={(g) => setShare(g)}
-            onLearnValues={learnValues}
           />
         )}
-        {tab === "learn" && <Learn key={learnAt.key} initial={learnAt.lesson} onSettings={() => go("about")} />}
-        {tab === "about" && <Settings onBack={() => setTab(prevTab === "about" ? "home" : prevTab)} />}
+        {tab === "learn" && <Learn key={learnAt.key} initial={learnAt.lesson} />}
+        {tab === "about" && <Settings key={settingsAt ?? "top"} section={settingsAt} onBack={() => setTab(prevTab === "about" ? "home" : prevTab)} />}
       </main>
 
       <AdSlot />
@@ -119,12 +127,12 @@ export default function App() {
               }}
             >
               <b>{n.label}</b>
-              {n.sub}
             </button>
           );
         })}
       </nav>
 
+      <Drawer open={drawer} onClose={() => setDrawer(false)} onSettings={openSettings} />
       {share !== undefined ? <ShareModal battle={battle} games={share} onClose={() => setShare(undefined)} /> : null}
     </div>
   );

@@ -1,10 +1,13 @@
-import { useState } from "react";
-import { Logo } from "./Ui";
+import { useEffect, useState } from "react";
+import { Logo, PointsToggle } from "./Ui";
 import { PIECE_SETS, setPieceSet, usePieceSet } from "../lib/pieces";
 import { pieceUrl } from "../lib/pieces";
 import { HAS_METAL, savedMetal, setMetal, setTheme, savedTheme, THEMES, type ThemeId } from "../lib/theme";
 
-export function Settings({ onBack }: { onBack: () => void }) {
+export function Settings({ onBack, section = null }: { onBack: () => void; section?: string | null }) {
+  useEffect(() => {
+    if (section) document.getElementById(`settings-${section}`)?.scrollIntoView({ block: "start" });
+  }, [section]);
   const [theme, setThemeState] = useState<ThemeId>(savedTheme);
   const pieces = usePieceSet();
   const [metal, setMetalState] = useState(() => savedMetal(savedTheme()));
@@ -27,7 +30,7 @@ export function Settings({ onBack }: { onBack: () => void }) {
         </button>
       </header>
 
-      <h2 className="display-h">Theme</h2>
+      <h2 className="display-h" id="settings-themes">Theme</h2>
       {(["dark", "light"] as const).map((g) => (
         <div key={g} className="theme-group">
           <h3 className="theme-group__h">{g === "dark" ? "Dark" : "Light"}</h3>
@@ -72,7 +75,10 @@ export function Settings({ onBack }: { onBack: () => void }) {
       ) : null}
       <p className="dim">Saved on this device. Dark is the default.</p>
 
-      <h2 className="display-h">Pieces</h2>
+      <h2 className="display-h">Scoring</h2>
+      <PointsToggle />
+
+      <h2 className="display-h" id="settings-pieces">Pieces</h2>
       <div className="themes themes--2" role="radiogroup" aria-label="Piece set">
         {PIECE_SETS.map((p) => (
           <button key={p.id} type="button" role="radio" aria-checked={pieces === p.id} className={`theme-card${pieces === p.id ? " theme-card--on" : ""}`} onClick={() => setPieceSet(p.id)}>
@@ -94,7 +100,7 @@ export function Settings({ onBack }: { onBack: () => void }) {
       </p>
 
 
-      <h2 className="display-h">Credits</h2>
+      <h2 className="display-h" id="settings-credits">Credits</h2>
       <ul className="credits">
         <li>
           <strong>Stockfish 19</strong>: chess engine, © the Stockfish developers, GPL-3.0. Runs as a separate program (a Web Worker) and talks to the app over UCI.{" "}

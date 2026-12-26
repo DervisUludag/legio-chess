@@ -341,6 +341,38 @@ html[data-theme="light"] .badge-row--new .badge span, html[data-theme="ice"] .ba
 .tcard--on { box-shadow: inset 0 0 0 2px var(--gold-line), 0 0 0 1px var(--gold-lo); }
 .tcard__check { position: absolute; top: -6px; right: -6px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--gold-fill); color: var(--gold-ink); font-weight: 900; font-size: 13px; box-shadow: 0 0 0 1px var(--gold-lo); }
 
+/* Side drawer + menu button (Simplify & Fun A). The button sits top left on every screen. */
+.menu-btn { position: fixed; z-index: 7; top: max(8px, env(safe-area-inset-top)); left: max(8px, calc(50% - 260px + 8px)); width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 8px; background: color-mix(in srgb, var(--bg) 70%, transparent); cursor: pointer; }
+.menu-btn span, .menu-btn span::before, .menu-btn span::after { display: block; width: 20px; height: 2px; background: var(--accent-text); border-radius: 1px; }
+.menu-btn span { position: relative; }
+.menu-btn span::before, .menu-btn span::after { content: ""; position: absolute; left: 0; }
+.menu-btn span::before { top: -6px; }
+.menu-btn span::after { top: 6px; }
+.masthead__kicker { padding-left: 48px; display: inline-block; }
+.masthead__title { margin-top: 14px; }
+.screen-head, .result-head { padding-left: 48px; }
+.btn--back { margin-left: 48px; }
+.drawer { position: fixed; inset: 0; z-index: 30; pointer-events: none; }
+.drawer__scrim { position: absolute; inset: 0; background: var(--scrim); opacity: 0; transition: opacity 0.2s ease; }
+.drawer__panel { position: absolute; top: 0; bottom: 0; left: 0; width: min(300px, 82vw); display: flex; flex-direction: column; gap: 6px; padding: max(12px, env(safe-area-inset-top)) 14px 20px; background: var(--metal-plate, var(--panel)), var(--bg); box-shadow: 4px 0 24px rgba(0, 0, 0, 0.4), inset -1px 0 0 var(--gold-line); transform: translateX(-102%); transition: transform 0.22s ease; overflow-y: auto; }
+.drawer--open { pointer-events: auto; }
+.drawer--open .drawer__scrim { opacity: 1; }
+.drawer--open .drawer__panel { transform: none; }
+.drawer__head { display: flex; align-items: center; gap: 10px; min-height: 56px; }
+.drawer__brand { flex: 1; font-family: var(--display); font-weight: 900; font-size: 18px; letter-spacing: 0.03em; }
+.drawer__list { display: flex; flex-direction: column; }
+.drawer__list > button, .drawer__list > a, .drawer__soon { display: flex; align-items: center; justify-content: space-between; min-height: 48px; padding: 0 6px; border: 0; border-bottom: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); background: none; color: var(--text); font-weight: 600; font-size: 16px; text-align: left; text-decoration: none; cursor: pointer; }
+.drawer__soon { color: var(--muted); cursor: default; }
+.drawer__soon em { font-style: normal; font-size: 13px; font-weight: 600; color: var(--accent-text); opacity: 0.85; }
+.drawer__sep { margin-top: 14px; padding: 0 6px 4px; font-family: var(--display); font-weight: 700; font-size: 13px; letter-spacing: 0.06em; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .drawer__scrim, .drawer__panel { transition: none; } }
+.notice { margin: 60px 20px 0; padding: 10px 14px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--gold-line); }
+.link--small { align-self: center; min-height: 44px; font-size: 15px; }
+.review > summary { color: var(--accent-text); }
+.review .graph-block { padding: 0 14px 14px; }
+.review .games { margin: 0 14px 14px; width: calc(100% - 28px); }
+.errors p { margin-bottom: 8px; }
+
 /* Settings */
 .themes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .theme-card { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 10px; border: 0; background: var(--panel); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); cursor: pointer; text-align: left; min-height: 120px; }
@@ -371,7 +403,7 @@ html[data-theme="light"] .badge-row--new .badge span, html[data-theme="ice"] .ba
 
 /* Tab bar */
 .tabbar { position: fixed; z-index: 6; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; padding-bottom: env(safe-area-inset-bottom); background: var(--surface); border-top: 1px solid var(--accent); }
-.tabbar__item { position: relative; flex: 1 1 0; max-width: 130px; height: var(--tab-h); display: flex; flex-direction: column; align-items: center; justify-content: center; border: 0; background: none; cursor: pointer; color: var(--muted); font-weight: 400; font-size: 14px; line-height: 18px; }
+.tabbar__item { position: relative; flex: 1 1 0; max-width: 130px; height: var(--tab-h); font-size: 15px; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 0; background: none; cursor: pointer; color: var(--muted); font-weight: 400; font-size: 14px; line-height: 18px; }
 .tabbar__item b { font-weight: 700; color: var(--text); transition: color 0.2s ease; }
 .tabbar__item { transition: color 0.2s ease; }
 .tabbar__item::before { content: ""; position: absolute; top: -5px; left: 50%; width: 9px; height: 9px; margin-left: -4.5px; background: var(--tab-gold); transform: rotate(45deg) scale(0); opacity: 0; transition: transform 0.2s ease, opacity 0.2s ease; }

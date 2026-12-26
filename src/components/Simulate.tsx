@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Chess } from "chess.js";
 import { Board } from "./Board";
 import { EngineInfo } from "./EngineInfo";
-import { Flag, Logo, PointsToggle, Seg, ShortChip, budgetOf, fmtPts, pointsOf } from "./Ui";
+import { Flag, Logo, Seg, ShortChip, budgetOf } from "./Ui";
 import { DEPTHS, Engine, SIM_SPEEDS, WATCH_SPEEDS } from "../lib/engine";
 import { fromFen, mirror, toFen, type Board as BoardMap } from "../lib/position";
 import { applyUci, playGame, score, type GameRecord } from "../lib/sim";
@@ -15,7 +15,6 @@ type Props = {
   battle: Battle;
   onEdit: () => void;
   onShare: (games: GameRecord[]) => void;
-  onLearnValues?: () => void;
   /** Daily challenge: the viewer's guess, shown against the result. */
   guess?: "A" | "B" | null;
   autostart?: boolean;
@@ -34,7 +33,7 @@ const wins = (name: string) => `${name} ${/s$/i.test(name) ? "win" : "wins"}`;
 type Frame = { kind: "move"; index: number; board: BoardMap; ply: number; last: [string, string] | null } | { kind: "end"; game: GameRecord };
 type Shown = { board: BoardMap; index: number; ply: number; last: [string, string] | null };
 
-export function Simulate({ battle, onEdit, onShare, onLearnValues, guess, autostart, initialCount = 6, initialSpeed = "normal" }: Props) {
+export function Simulate({ battle, onEdit, onShare, guess, autostart, initialCount = 6, initialSpeed = "normal" }: Props) {
   usePointsSystem();
   const [count, setCount] = useState(initialCount);
   const [speed, setSpeed] = useState<SpeedId>(initialSpeed);
@@ -222,7 +221,7 @@ export function Simulate({ battle, onEdit, onShare, onLearnValues, guess, autost
 
       {finished && !replay ? (
         <>
-          <h1 className="winner-line">{leaderName ? wins(leaderName) : "Dead even"}</h1>
+          <h1 className="winner-line">{leaderName ? wins(leaderName) : s.draws === games.length ? (games.length === 2 ? "Both games drawn" : `All ${games.length} games drawn`) : "Dead even"}</h1>
           <p className="big-score" aria-label={`${battle.nameA} ${s.a}, ${battle.nameB} ${s.b}`}>
             {s.a}
             <i>–</i>
@@ -252,9 +251,6 @@ export function Simulate({ battle, onEdit, onShare, onLearnValues, guess, autost
               <Flag board={battle.board} side="b" budget={budget} banner />
             </div>
           </div>
-          <p className="dim">
-            Material: {battle.nameA} {fmtPts(pointsOf(battle.board, "w"))} pts · {battle.nameB} {fmtPts(pointsOf(battle.board, "b"))} pts
-          </p>
           <p className="verdict-line">{leaderName ? `The field goes to ${leaderName}.` : "Neither army breaks."}</p>
           {guess ? (
             <p className={`verdict ${guess === leader ? "verdict--ok" : "verdict--no"}`}>
@@ -263,6 +259,8 @@ export function Simulate({ battle, onEdit, onShare, onLearnValues, guess, autost
           ) : null}
 
           {graphed ? (
+            <details className="sheet review">
+              <summary>Review the games ▾</summary>
             <section className="graph-block" aria-label="Who was ahead">
               <div className="hair" />
               <div className="row-between graph-block__t">
@@ -281,20 +279,21 @@ export function Simulate({ battle, onEdit, onShare, onLearnValues, guess, autost
                 Above 0 = {battle.nameA} side better, below 0 = {battle.nameB} better
               </p>
             </section>
+              <GamesTable games={games} battle={battle} onReplay={setReplay} />
+            </details>
           ) : null}
 
           <div className="result-acts">
-            <button type="button" className="btn btn--primary" onClick={() => onShare(games)}>
-              <span>Share card</span> <span aria-hidden="true">→</span>
+            <button type="button" className="btn btn--primary" onClick={run}>
+              <span>Rematch</span> <span aria-hidden="true">→</span>
             </button>
-            <button type="button" className="btn" onClick={run}>
-              Rematch
+            <button type="button" className="btn" onClick={() => onShare(games)}>
+              Share
             </button>
             <button type="button" className="btn" onClick={onEdit}>
               Edit armies
             </button>
           </div>
-          <PointsToggle onLearn={onLearnValues} />
           {battle.preset ? (
             <ShortChip
               code={battle.preset.episode}
@@ -326,9 +325,11 @@ export function Simulate({ battle, onEdit, onShare, onLearnValues, guess, autost
                 <button type="button" className={`btn${paused ? " btn--on" : ""}`} onClick={() => setPaused((p) => !p)}>
                   {paused ? "▶ Play" : "❚❚ Pause"}
                 </button>
-                <button type="button" className="btn" onClick={() => step()} disabled={!paused || queued === 0}>
-                  Step
-                </button>
+                {paused ? (
+                  <button type="button" className="btn" onClick={() => step()} disabled={queued === 0}>
+                    Step
+                  </button>
+                ) : null}
                 <button type="button" className={`btn${turbo ? " btn--on" : ""}`} onClick={() => setTurbo((t) => !t)} aria-pressed={turbo}>
                   ×4
                 </button>
@@ -336,10 +337,6 @@ export function Simulate({ battle, onEdit, onShare, onLearnValues, guess, autost
                   Skip game
                 </button>
               </div>
-              <p className="dim">
-                Showing a move every {watch / 1000} s{turbo ? " ×4" : ""} · engine: {speedLabel}
-                {running ? ` · ${queued} moves ready` : ""}
-              </p>
               <div className="actions">
                 <button
                   type="button"
@@ -361,11 +358,15 @@ export function Simulate({ battle, onEdit, onShare, onLearnValues, guess, autost
             </>
           ) : (
             <>
-              <p className="dim">{battle.preset ? battle.preset.about : "Your own armies."} Stockfish plays both sides; colours swap every game.</p>
-              {settings}
               <button type="button" className="btn btn--primary" onClick={run}>
-                <span>Start the battle</span> <span aria-hidden="true">→</span>
+                <span>Watch the fight</span> <span aria-hidden="true">→</span>
               </button>
+              <details className="sheet">
+                <summary>
+                  Options ▾ <span className="dim">&nbsp;{count} games · {speedLabel} · {watch / 1000} s</span>
+                </summary>
+                {settings}
+              </details>
             </>
           )}
         </>
@@ -373,45 +374,21 @@ export function Simulate({ battle, onEdit, onShare, onLearnValues, guess, autost
 
       {finished && !replay ? (
         <details className="sheet">
-          <summary>Settings ▾ · engine {speedLabel}, watch {watch / 1000} s, {count} games</summary>
+          <summary>Options ▾ <span className="dim">&nbsp;{count} games · {speedLabel} · {watch / 1000} s</span></summary>
           {settings}
-          <button type="button" className="btn btn--primary" onClick={run}>
-            <span>Run again</span> <span aria-hidden="true">→</span>
-          </button>
         </details>
       ) : null}
 
-      {error ? <p className="errors">{error}</p> : null}
-
-      {games.length && !replay ? (
-        <table className="games">
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>{short(battle.nameA)} as</th>
-              <th>Result</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {games.map((g) => (
-              <tr key={g.index}>
-                <td>{g.index + 1}</td>
-                <td>{g.aIsWhite ? "White" : "Black"}</td>
-                <td>
-                  {g.winner === "draw" ? "Draw" : `${short(g.winner === "A" ? battle.nameA : battle.nameB)} won`}, {g.end}, move {Math.ceil(g.san.length / 2)}
-                </td>
-                <td>
-                  <button type="button" className="btn btn--sm" onClick={() => setReplay(g)}>
-                    Moves
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      {error ? (
+        <div className="errors">
+          <p>{error}</p>
+          <button type="button" className="btn" onClick={run}>
+            Retry
+          </button>
+        </div>
       ) : null}
-      <p className="dim small-print">Both sides are Stockfish 19 (lite NNUE, in your browser) at the same strength. A series of fast engine games is a fun test, not a proof.</p>
+
+      
     </section>
   );
 }
@@ -481,6 +458,37 @@ function EvalGraph({ game, nameA, nameB }: { game: GameRecord; nameA: string; na
       </text>
     </svg>
     </>
+  );
+}
+
+function GamesTable({ games, battle, onReplay }: { games: GameRecord[]; battle: Battle; onReplay: (g: GameRecord) => void }) {
+  return (
+    <table className="games">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>{short(battle.nameA)} as</th>
+          <th>Result</th>
+          <th />
+        </tr>
+      </thead>
+      <tbody>
+        {games.map((g) => (
+          <tr key={g.index}>
+            <td>{g.index + 1}</td>
+            <td>{g.aIsWhite ? "White" : "Black"}</td>
+            <td>
+              {g.winner === "draw" ? "Draw" : `${short(g.winner === "A" ? battle.nameA : battle.nameB)} won`}, {g.end}, move {Math.ceil(g.san.length / 2)}
+            </td>
+            <td>
+              <button type="button" className="btn btn--sm" onClick={() => onReplay(g)}>
+                Moves
+              </button>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
 

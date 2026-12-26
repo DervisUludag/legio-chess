@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Board } from "./Board";
 import { EngineInfo } from "./EngineInfo";
 import { pieceUrl, usePieceSet } from "../lib/pieces";
-import { Flag, GLYPH, Legend, Logo, PointsToggle, Seg, ShortChip, budgetOf, fmtPts, pointsOf } from "./Ui";
+import { Flag, GLYPH, Legend, Logo, Seg, ShortChip, budgetOf, fmtPts, pointsOf } from "./Ui";
 import { stripeValue, usePointsSystem } from "../lib/values";
 import { PRESETS } from "../lib/battles";
 import { counts, fromFen, kingsOnly, mirror, STANDARD_FEN, validate, KIND_NAME, type Board as BoardMap, type Color, type Kind, type Piece } from "../lib/position";
@@ -19,7 +19,6 @@ type Props = {
   /** Opens the simulation settings (more games, deeper search). */
   onSimulate: () => void;
   onShare: () => void;
-  onLearnValues?: () => void;
 };
 
 const pawnRankOk = (sq: string) => sq[1] !== "1" && sq[1] !== "8";
@@ -28,7 +27,7 @@ const pawnRankOk = (sq: string) => sq[1] !== "1" && sq[1] !== "8";
  * Army editor. Tap a piece on the board to select it, then Remove, Swap (pick the new piece
  * in the tray) or tap an empty square to move it. Tap a tray piece to place new ones.
  */
-export function Builder({ battle, setBattle, onPlay, onRun, onSimulate, onShare, onLearnValues }: Props) {
+export function Builder({ battle, setBattle, onPlay, onRun, onSimulate, onShare }: Props) {
   const [side, setSide] = useState<Color>("w");
   const [selected, setSelected] = useState<string | null>(null);
   const [tool, setTool] = useState<Kind | null>(null);
@@ -259,7 +258,6 @@ export function Builder({ battle, setBattle, onPlay, onRun, onSimulate, onShare,
         </button>
       </div>
 
-      <PointsToggle onLearn={onLearnValues} />
       <div className="row-wrap">
         <EngineInfo />
         {battle.preset ? <ShortChip code={battle.preset.episode} /> : null}

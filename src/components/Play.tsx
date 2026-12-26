@@ -268,16 +268,23 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel }: 
           check={check}
         />
       </div>
-      <p className={`status${over ? " status--end" : ""}`} aria-live="polite">
-        {status}
-      </p>
+      {started ? (
+        <p className={`status${over ? " status--end" : ""}`} aria-live="polite">
+          {status}
+        </p>
+      ) : null}
 
       {!started ? (
         <>
-          {settingsPanel}
           <button type="button" className="btn btn--primary" onClick={start}>
-            <span>{friend ? "Start the game (2 players)" : "Start the game"}</span> <span aria-hidden="true">→</span>
+            <span>{friend ? "Start (2 players)" : "Start the game"}</span> <span aria-hidden="true">→</span>
           </button>
+          <details className="sheet">
+            <summary>
+              {friend ? "A friend, same device" : `Computer · you ${side === "w" ? "White" : "Black"} · ${exactDepth ? `depth ${exactDepth}` : `level ${level}`}`} ▾
+            </summary>
+            {settingsPanel}
+          </details>
         </>
       ) : (
         <>

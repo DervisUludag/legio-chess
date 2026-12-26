@@ -168,9 +168,7 @@ export function ShortChip({ code, note }: { code: string; note?: string }) {
         {label}
       </a>
     );
-  return (
-    <span className="short-chip short-chip--off" title={`${s?.title ?? code} · ${CHANNEL.name}`}>
-      {label} · {CHANNEL.name} ({code})
-    </span>
-  );
+  // No link yet: show nothing rather than a dead chip (simplicity audit, P0).
+  void CHANNEL;
+  return null;
 }

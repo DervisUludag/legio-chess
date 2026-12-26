@@ -308,6 +308,7 @@ function TacticsLesson() {
   const [i, setI] = useState(0);
   const [result, setResult] = useState<"right" | "wrong" | null>(null);
   const [solvedFen, setSolvedFen] = useState<string | null>(null);
+  const [reveal, setReveal] = useState(false);
   const [key, setKey] = useState(0);
   const pz = PUZZLES[i];
   const intro: Record<string, string> = {
@@ -338,6 +339,7 @@ function TacticsLesson() {
   };
   const go = (n: number) => {
     setI(n);
+    setReveal(false);
     setResult(null);
     setSolvedFen(null);
     setSel(null);
@@ -359,7 +361,13 @@ function TacticsLesson() {
       <Board board={fromFen(solvedFen ?? pz.fen)} onSquare={tap} selected={sel} targets={targets} />
       {result === "right" ? <p className="verdict verdict--ok">Correct! {pz.explain}</p> : null}
       {result === "wrong" ? <p className="verdict verdict--no">Not this time. Try another move.</p> : null}
-      <p className="hint">Checked by Stockfish 19: {pz.check}</p>
+      {/* The engine check names the answer, so it shows only after a correct move (or on request after a miss). */}
+      {result === "right" || reveal ? <p className="hint">Checked by Stockfish 19: {pz.check}</p> : null}
+      {result === "wrong" && !reveal ? (
+        <button type="button" className="link" onClick={() => setReveal(true)}>
+          Show the answer
+        </button>
+      ) : null}
       <div className="actions">
         {i < PUZZLES.length - 1 ? (
           <button type="button" className="btn" onClick={() => go(i + 1)}>

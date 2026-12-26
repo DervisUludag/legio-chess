@@ -49,7 +49,7 @@ for (const theme of THEMES) {
 
   // 3. Result: the featured battle with one tap (2 fast games)
   await page.goto(`${BASE}/`);
-  await page.getByRole("button", { name: /Watch Stockfish fight/ }).click();
+  await page.getByRole("button", { name: /Watch the fight/ }).click();
   await page.waitForSelector(".status", { timeout: 20000 });
   await page.waitForTimeout(2500);
   await shot("03a-simulation-live");
@@ -57,12 +57,13 @@ for (const theme of THEMES) {
   await page.waitForSelector(".big-score", { timeout: 300000 });
   await page.evaluate(() => window.scrollTo(0, 0));
   await shot("03-result");
+  await page.getByText("Review the games ▾").click();
   await page.locator(".graph-block").scrollIntoViewIfNeeded();
   await page.evaluate(() => window.scrollBy(0, 120));
   await shot("03b-result-graph");
 
   // 4. Share card from the result
-  await page.getByRole("button", { name: /Share card/ }).click();
+  await page.getByRole("button", { name: "Share", exact: true }).click();
   await page.waitForSelector(".card-preview", { timeout: 20000 });
   await page.waitForTimeout(500);
   await shot("04-share-card");
@@ -81,8 +82,10 @@ for (const theme of THEMES) {
 
   // 5b. Play a friend on the same device (pass & play)
   await page.goto(`${BASE}/?view=play`);
+  await shot("05a-play-setup");
+  await page.locator("details.sheet > summary").first().click();
   await page.getByRole("radio", { name: /A friend/ }).click();
-  await page.getByRole("button", { name: /Start the game/ }).click();
+  await page.getByRole("button", { name: /^Start/ }).click();
   await sq("e2").click();
   await sq("e4").click();
   await page.waitForTimeout(300);
@@ -93,8 +96,11 @@ for (const theme of THEMES) {
   await page.goto(`${BASE}/?battle=queen-vs-3-minors`);
   await page.waitForSelector(".tray");
   await page.getByRole("button", { name: "More games…" }).click();
-  await page.waitForSelector(".sim-settings");
+  await page.waitForSelector(".sheet > summary");
   await shot("03c-battle-setup");
+  await page.getByText("Options ▾").first().click();
+  await page.waitForSelector(".sim-settings");
+  await shot("03d-battle-options");
   await page.getByRole("button", { name: /How Stockfish thinks/ }).first().click();
   await page.waitForSelector(".info");
   await shot("08-engine-info");
@@ -112,6 +118,18 @@ for (const theme of THEMES) {
   await page.getByRole("button", { name: "← All lessons" }).click();
   await page.waitForSelector(".badge-list");
   await shot("06b-learn-badges");
+
+  // 6c. One tap from a short's link: the fight starts by itself
+  await page.goto(`${BASE}/?battle=queen-vs-2-rooks&watch=1`);
+  await page.waitForSelector(".playback", { timeout: 20000 });
+  await page.waitForTimeout(2500);
+  await shot("09-short-link-one-tap");
+
+  // 6d. Side drawer
+  await page.goto(`${BASE}/`);
+  await page.getByRole("button", { name: "Menu" }).click();
+  await page.waitForTimeout(400);
+  await shot("10-drawer");
 
   // 7. Settings with the theme picker
   await page.goto(`${BASE}/?view=about`);

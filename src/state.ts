@@ -17,11 +17,15 @@ export const battleFromPreset = (p: Preset): Battle => ({ board: fromFen(p.fen),
 export const customBattle = (board: Board): Battle => ({ board, title: "Custom battle", nameA: "White army", nameB: "Black army" });
 
 /** Reads ?battle=<slug> or ?fen=<board>&view=<view> from the address bar. */
-export function readUrl(): { battle?: Battle; view: View } {
+export function readUrl(): { battle?: Battle; view: View; watch?: boolean; notFound?: boolean } {
   const q = new URLSearchParams(window.location.search);
   const view = (q.get("view") as View) || undefined;
   const preset = presetBySlug(q.get("battle"));
+  // One tap from a short: ?battle=<slug>&watch=1 starts 2 fast games at once (the flag is used once:
+  // writeUrl drops it from the address bar, so Back or a reload never restarts the fight).
+  if (preset && q.get("watch") === "1") return { battle: battleFromPreset(preset), view: "sim", watch: true };
   if (preset) return { battle: battleFromPreset(preset), view: view ?? "build" };
+  if (q.get("battle") && q.get("watch") === "1") return { view: "home", notFound: true };
   const fen = q.get("fen");
   if (fen) {
     try {
