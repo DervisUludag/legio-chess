@@ -94,6 +94,7 @@ for (const theme of THEMES) {
   await shot("05a-play-setup");
   await page.locator("details.sheet > summary").first().click();
   await page.getByRole("radio", { name: /same device/ }).click();
+  await shot("05e-friend-setup-flip-off");
   await page.getByRole("button", { name: /^Start/ }).click();
   await sq("e2").click();
   await sq("e4").click();

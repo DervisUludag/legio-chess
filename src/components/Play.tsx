@@ -43,7 +43,7 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel, on
       live = false;
     };
   }, []);
-  const [autoFlip, setAutoFlipState] = useState(() => localStorage.getItem(FLIP_KEY) !== "0");
+  const [autoFlip, setAutoFlipState] = useState(() => localStorage.getItem(FLIP_KEY) === "1"); // off by default
   const [flipped, setFlipped] = useState(false);
   const [side, setSide] = useState<"w" | "b">("w");
   const [level, setLevelState] = useState(initialLevel ?? savedLevel());
@@ -250,7 +250,18 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel, on
   else status = thinking ? "Stockfish is thinking…" : turn === side ? "Your move." : "…";
 
   const strength = exactDepth ? `depth ${exactDepth}` : `level ${level}/10 · ${L.label}`;
-  const summary = friend ? `Friend · same device${autoFlip ? " · board flips" : ""}` : `vs Stockfish · you ${side === "w" ? "White" : "Black"} · ${strength}`;
+  const summary = friend ? `Friend · same device${autoFlip ? " · board turns each move" : ""}` : `vs Stockfish · you ${side === "w" ? "White" : "Black"} · ${strength}`;
+
+  // A friend on the same device: the board stays put unless the players turn this on.
+  const flipToggle = (
+    <button type="button" role="switch" aria-checked={autoFlip} className={`toggle${autoFlip ? " toggle--on" : ""}`} onClick={() => setAutoFlip(!autoFlip)}>
+      <span className="toggle__text">
+        <b>Turn the board each move</b>
+        <span className="dim">The side to move sits at the bottom. Off: White stays at the bottom.</span>
+      </span>
+      <span className="toggle__knob" aria-hidden="true" />
+    </button>
+  );
 
   const settingsPanel = (
     <div className="panel">
@@ -296,16 +307,7 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel, on
         </>
       ) : friend ? (
         <>
-          <span className="field-label">Board</span>
-          <Seg
-            label="Board flip"
-            value={autoFlip ? "flip" : "fixed"}
-            onChange={(v) => setAutoFlip(v === "flip")}
-            options={[
-              { id: "flip", label: "Flip every turn" },
-              { id: "fixed", label: "Keep White at the bottom" },
-            ]}
-          />
+          {flipToggle}
           <p className="dim">Pass the phone after each move. Undo takes back one move.</p>
         </>
       ) : (
@@ -476,6 +478,7 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel, on
           <details className="sheet sheet--more" id="play-more" ref={moreOpen}>
             <summary>More: moves, draw, resign ▾</summary>
             <div className="panel">
+              {friend ? flipToggle : null}
               {evalText ? (
                 <p className="dim">
                   Engine: <b className="lab">{evalText}</b> · Above 0 = White side better
