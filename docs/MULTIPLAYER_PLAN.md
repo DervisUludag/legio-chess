@@ -1,6 +1,20 @@
-# Online 2-phone multiplayer: plan (not built)
+# Online 2-phone multiplayer
 
-Status: plan only (26 Dec 2026). The app has local "pass & play" (Play → A friend, same device). This document describes how to add play between two phones.
+Status (26 Dec 2026): **built, not deployed.**
+- Worker: `worker/` (rooms Worker, `legio-rooms`).
+- App: Play › "A friend online (link)" and `?room=<code>`.
+- Tested with `npm run rooms` plus `npm run test:online` (two phones, reconnect, mate).
+- It runs on the **Workers Free plan (0 $)**: SQLite-backed Durable Objects and WebSocket hibernation are available on Free, with 100,000 requests a day, 5 GB storage and 100,000 rows written a day.
+- Until the Worker answers `legiochess.com/api/*`, the app hides the online option.
+
+Deploying the Worker needs a Cloudflare API token with:
+- Account › Workers Scripts › Edit (upload the Worker and its Durable Object migration);
+- Zone legiochess.com › Workers Routes › Edit (the `legiochess.com/api/*` route);
+- with `CLOUDFLARE_ACCOUNT_ID` set as today.
+
+Then run `cd worker && npx wrangler deploy`.
+
+The original plan follows.
 
 ## Goal
 
@@ -20,7 +34,7 @@ Player A taps "Play online", gets a link (`legiochess.com/r/K7QX`), sends it by 
 
 No accounts, no names unless typed, no stored IPs beyond Cloudflare's own logs. The privacy text must mention that moves pass through our server and are deleted after 24 h.
 
-## Cost (Cloudflare Workers Paid plan, prices to re-check before building)
+## Cost (written before the Free-plan check: Free is enough, see Status)
 
 - Workers Paid is about USD 5 / month and includes a large monthly allowance of requests and Durable Object usage.
 - A chess game is tiny: about 80–150 WebSocket messages and a few KB of storage. With hibernation, rooms that wait do not bill duration.
