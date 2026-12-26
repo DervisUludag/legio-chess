@@ -7,7 +7,7 @@ import { DEPTHS, Engine, LEVELS } from "../lib/engine";
 import { fromFen, STANDARD_FEN, toFen } from "../lib/position";
 import { applyUci, endOf } from "../lib/sim";
 import { award } from "../lib/xp";
-import { createRoom } from "../lib/online";
+import { createRoom, onlineAvailable } from "../lib/online";
 import type { Battle } from "../state";
 
 type Props = { battle: Battle | null; startFrom: "standard" | "battle"; onBack?: () => void; initialLevel?: number; onOnline?: (code: string) => void };
@@ -31,6 +31,18 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel, on
   });
   const [onlineColor, setOnlineColor] = useState<"w" | "b" | "random">("w");
   const [creating, setCreating] = useState("");
+  const [canOnline, setCanOnline] = useState(false);
+  useEffect(() => {
+    let live = true;
+    onlineAvailable().then((ok) => {
+      if (!live) return;
+      setCanOnline(ok);
+      if (!ok) setModeState((m) => (m === "online" ? "engine" : m));
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
   const [autoFlip, setAutoFlipState] = useState(() => localStorage.getItem(FLIP_KEY) !== "0");
   const [flipped, setFlipped] = useState(false);
   const [side, setSide] = useState<"w" | "b">("w");
@@ -250,7 +262,7 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel, on
         options={[
           { id: "engine", label: "Stockfish" },
           { id: "friend", label: "A friend (same device)" },
-          { id: "online", label: "A friend online (link)" },
+          ...(canOnline ? [{ id: "online" as const, label: "A friend online (link)" }] : []),
         ]}
       />
       {battle ? (

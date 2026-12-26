@@ -140,3 +140,16 @@ export function joinRoom(code: string, on: RoomEvents) {
     },
   };
 }
+
+/**
+ * Is the game server reachable? Until the rooms Worker is deployed, legiochess.com/api/* is the
+ * static site, so the "A friend online" option stays hidden instead of failing.
+ */
+let probe: Promise<boolean> | null = null;
+export function onlineAvailable(): Promise<boolean> {
+  probe ??= fetch(`${API}/room/AAAAAA`, { cache: "no-store" })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((j) => Boolean(j && typeof j === "object" && "exists" in j))
+    .catch(() => false);
+  return probe;
+}
