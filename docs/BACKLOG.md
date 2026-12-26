@@ -19,8 +19,6 @@
 - Online 2-phone multiplayer: `MULTIPLAYER_PLAN.md`.
 - App Store / Google Play: `STORE_PLAN.md`.
 - Optional accounts later: `ACCOUNTS_NOTE.md`.
-- New logo (being designed; the banner stays until then).
-- Puzzle-level progress for lessons I–V (today a lesson counts as done once opened).
 
 ## Queued: progress safety (waits for Derviş's OK via the Command Center, 26 Dec 2026)
 
