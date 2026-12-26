@@ -1,0 +1,69 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=390,initial-scale=1"><title>Chess Legion</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&display=swap" rel="stylesheet">
+<style>*{box-sizing:border-box;margin:0;padding:0}html,body{width:390px;height:844px;overflow:hidden}body{position:relative;-webkit-font-smoothing:antialiased}
+.pc{font-family:"Apple Symbols","Arial Unicode MS","Noto Sans Symbols 2","Segoe UI Symbol",sans-serif;line-height:1;font-style:normal;display:inline-block}
+.bd{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr)}
+.sq{display:flex;align-items:center;justify-content:center;font-style:normal;position:relative}
+
+:root{--bg:#110607;--ox:#6B1220;--ox2:#8F1C2E;--br:#B98B4F;--hi:#E6C387;--bone:#EBE0CA;--dim:#927D6A;--verd:#6FA896}
+body{background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' seed='4'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 .85  0 0 0 0 .7  0 0 0 .09 0'/></filter><rect width='220' height='220' filter='url(%23n)'/></svg>"),radial-gradient(120% 60% at 30% 0%,#3A0D14 0%,#1A090B 45%,#110607 100%);color:var(--bone);font-family:"Cormorant Garamond",serif;font-size:16px;font-weight:500}
+.C{font-family:Cinzel,serif}.lab{font-family:Cinzel,serif;font-size:9.5px;letter-spacing:.24em;text-transform:uppercase;color:var(--br);font-weight:700}
+.it{font-style:italic}.dim{color:var(--dim)}
+.tabs{position:absolute;left:0;right:0;bottom:0;height:62px;display:grid;grid-template-columns:repeat(4,1fr);background:#0C0405;border-top:1px solid #3B2415}
+.tabs:before{content:"";position:absolute;left:0;right:0;top:3px;height:1px;background:#3B2415}
+.tabs a{font-family:Cinzel;font-size:11px;letter-spacing:.2em;text-transform:uppercase;font-weight:700;color:var(--dim);display:flex;align-items:center;justify-content:center;position:relative}
+.tabs a.on{color:var(--hi)}.tabs a.on:before{content:"";position:absolute;top:-4px;left:50%;width:9px;height:9px;margin-left:-4.5px;background:var(--hi);transform:rotate(45deg)}
+.pw{color:#FCF6E8;text-shadow:0 1px 0 #2a1208,0 -1px 0 #2a1208,1px 0 0 #2a1208,-1px 0 0 #2a1208,0 3px 3px rgba(20,5,5,.45)}
+.pb{color:#170A0A;text-shadow:0 1px 0 rgba(235,224,202,.5),0 -1px 0 rgba(235,224,202,.3),1px 0 0 rgba(235,224,202,.3),-1px 0 0 rgba(235,224,202,.3)}
+.sq.l{background:#E4D6BA}.sq.d{background:#7C1828}
+.frame{position:relative;background:linear-gradient(135deg,#6E4B22 0%,#D8B172 22%,#8C6331 46%,#C99C5C 70%,#5F411D 100%);box-shadow:0 18px 40px rgba(0,0,0,.6),inset 0 0 0 1px #F1D49C,inset 0 0 0 2px #4A3014}
+.frame .bd{position:absolute;box-shadow:0 0 0 1px #3A2410,inset 0 0 18px rgba(30,5,8,.5)}
+.frame .bd:after{content:"";position:absolute;inset:0;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' seed='4'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 .85  0 0 0 0 .7  0 0 0 .09 0'/></filter><rect width='220' height='220' filter='url(%23n)'/></svg>");mix-blend-mode:multiply;opacity:.8;pointer-events:none}
+.frame .rk,.frame .fl{position:absolute;display:grid;font-family:Cinzel;font-weight:900;color:#3A2410;text-shadow:0 1px 0 rgba(255,230,180,.45)}
+.frame i{font-style:normal;display:flex;align-items:center;justify-content:center}
+.banner{position:absolute;clip-path:polygon(0 0,100% 0,100% 100%,50% calc(100% - 22px),0 100%);background:linear-gradient(90deg,rgba(0,0,0,.28),transparent 22%,rgba(255,255,255,.06) 50%,transparent 78%,rgba(0,0,0,.3)),linear-gradient(#8F1C2E,#5A0E1A)}
+.banner:before{content:"";position:absolute;inset:5px 5px 0 5px;border:1px solid var(--br);border-bottom:0;opacity:.8}
+.rod{position:absolute;height:6px;background:linear-gradient(135deg,#6E4B22 0%,#D8B172 22%,#8C6331 46%,#C99C5C 70%,#5F411D 100%);box-shadow:0 2px 4px rgba(0,0,0,.5)}
+.shield{position:relative;width:54px;height:66px;flex:none;clip-path:path("M0 0H54V34C54 50 40 60 27 66C14 60 0 50 0 34Z");background:linear-gradient(135deg,#6E4B22 0%,#D8B172 22%,#8C6331 46%,#C99C5C 70%,#5F411D 100%)}
+.shield b{position:absolute;inset:2.5px;clip-path:path("M0 0H49V32C49 46 36 56 24.5 61C13 56 0 46 0 32Z");display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:Cinzel;font-weight:900;font-size:22px;padding-bottom:8px}
+.shield.w b{background:linear-gradient(#F0E6D1,#CDBD9C);color:#3A0D14}.shield.k b{background:linear-gradient(#35121A,#1A0709);color:var(--hi)}
+.cta{display:flex;align-items:center;justify-content:center;gap:12px;height:50px;font-family:Cinzel;font-weight:900;font-size:15px;letter-spacing:.22em;text-transform:uppercase;color:#FCEFD6;background:linear-gradient(#93202F,#5E0F1B);box-shadow:inset 0 0 0 1px #C89C5D,inset 0 0 0 4px #5E0F1B,inset 0 0 0 5px rgba(200,156,93,.55),0 10px 24px rgba(0,0,0,.5)}
+.cta.o{background:transparent;color:var(--hi);box-shadow:inset 0 0 0 1px var(--br)}
+.rule{height:1px;background:linear-gradient(90deg,var(--br),transparent)}
+
+.top{position:absolute;left:20px;top:22px}
+.rod{left:262px;top:0;width:128px}.banner.b1{left:276px;top:4px;width:94px;height:226px;display:flex;flex-direction:column;align-items:center;padding-top:26px;color:var(--hi)}
+.b1 .pc{font-size:50px;color:var(--hi);text-shadow:0 2px 0 rgba(0,0,0,.35)}.b1 .C{font-weight:900;font-size:22px;letter-spacing:.12em;margin-top:10px}.b1 .lab{font-size:7.5px;margin-top:8px;color:var(--hi);opacity:.85}
+h1{position:absolute;left:20px;top:64px;font-family:Cinzel;font-weight:900;font-size:56px;line-height:.98;letter-spacing:.02em;color:var(--bone);text-shadow:0 2px 0 rgba(0,0,0,.5)}
+h1 span{display:block;color:transparent;background:linear-gradient(135deg,#6E4B22 0%,#D8B172 22%,#8C6331 46%,#C99C5C 70%,#5F411D 100%);-webkit-background-clip:text;background-clip:text;text-shadow:none}
+.tag{position:absolute;left:20px;top:188px;width:236px;font-size:20px;line-height:1.15;font-style:italic;color:#CDBFA8}
+.plq{position:absolute;left:20px;right:20px;top:262px;height:228px;box-shadow:inset 0 0 0 1px var(--br),inset 0 0 0 5px #160809,inset 0 0 0 6px rgba(185,139,79,.45);background:linear-gradient(#1E0B0D,#150708);padding:20px 22px}
+.plq .vs{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;margin-top:14px}
+.plq h2{font-family:Cinzel;font-weight:700;font-size:23px;line-height:1.05;letter-spacing:.02em}
+.plq .r{text-align:right}.plq .v{font-style:italic;font-size:22px;color:var(--br);padding:0 10px}
+.plq .pt{font-family:Cinzel;font-size:11px;letter-spacing:.16em;color:var(--dim);margin-top:7px;font-weight:700}.plq .pt b{color:var(--hi);font-size:15px;font-weight:900}
+.plq .cta{position:absolute;left:22px;right:22px;bottom:20px}
+.plq .src{position:absolute;right:22px;top:20px}
+.sec{position:absolute;left:20px;right:20px}
+.sec h3{font-family:Cinzel;font-weight:700;font-size:20px;letter-spacing:.04em;display:flex;justify-content:space-between;align-items:baseline}
+.sec h3 em{font-family:"Cormorant Garamond";font-size:16px;color:var(--dim);font-weight:500}
+.stds{display:flex;justify-content:space-between;margin-top:12px}
+.stds i{font-style:normal;width:29px;height:42px;clip-path:polygon(0 0,100% 0,100% 100%,50% 80%,0 100%);background:#2A1114;color:var(--dim);font-family:Cinzel;font-weight:700;font-size:10px;display:flex;justify-content:center;padding-top:9px}
+.stds i.f{background:linear-gradient(#8F1C2E,#5A0E1A);color:#F3DDB4}.stds i.c{background:linear-gradient(135deg,#6E4B22 0%,#D8B172 22%,#8C6331 46%,#C99C5C 70%,#5F411D 100%);color:#2A1208;font-weight:900;height:50px}
+</style></head><body>
+<div class="lab top">Decide in 3 · Who wins?</div>
+<div class="rod"></div><div class="banner b1"><span class="pc">♞</span><span class="C">C·L</span><span class="lab">Est. MMXXVI</span></div>
+<h1>Chess<span>Legion</span></h1>
+<p class="tag">Raise two armies.<br>Let the engine pass judgment.</p>
+<section class="plq"><span class="lab">The day's engagement</span><span class="lab src dim" style="color:var(--dim)">N° VII</span>
+ <div class="vs"><div><h2>The<br>Queen</h2><div class="pt"><b>30</b> pts · White</div></div><span class="v">against</span><div class="r"><h2>Three<br>Minors</h2><div class="pt">Black · <b>30</b> pts</div></div></div>
+ <a class="cta">To battle <span style="font-size:11px;opacity:.8">VI games</span></a>
+</section>
+<section class="sec" style="top:514px"><div class="rule" style="margin-bottom:14px"></div>
+ <h3>Play <em>against Stockfish, ranks I–X</em></h3>
+ <div class="stds"><i class="f">I</i><i class="f">II</i><i class="f">III</i><i class="f">IV</i><i class="c">V</i><i class="">VI</i><i class="">VII</i><i class="">VIII</i><i class="">IX</i><i class="">X</i></div></section>
+<section class="sec" style="top:668px"><div class="rule" style="margin-bottom:14px"></div>
+ <h3>Learn <em>the drill · lesson IV of XII</em></h3>
+ <p class="it dim" style="margin-top:4px;font-size:17px">Castling, notation, piece values, tactics.</p></section>
+<nav class="tabs"><a class="">Battle</a><a class="">Play</a><a class="">Learn</a><a class="">Share</a></nav></body></html>

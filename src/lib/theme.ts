@@ -7,7 +7,7 @@ export type ThemeId = "dark" | "light" | "steel";
 export const THEMES: { id: ThemeId; label: string; note: string; swatch: [string, string, string] }[] = [
   { id: "dark", label: "Dark", note: "Oxblood and bronze on black", swatch: ["#120708", "#8F1C2E", "#B98B4F"] },
   { id: "light", label: "Light", note: "Ink and oxblood on parchment", swatch: ["#E6D7BA", "#8F1C2E", "#5F3F1C"] },
-  { id: "steel", label: "Steel", note: "Roman armour metal (preview)", swatch: ["#1A1E23", "#8F1C2E", "#9AA4AE"] },
+  { id: "steel", label: "Steel", note: "Roman armour metal", swatch: ["#1A1E23", "#8F1C2E", "#9AA4AE"] },
 ];
 
 const KEY = "legio.theme";
@@ -17,8 +17,27 @@ export function savedTheme(): ThemeId {
   return t === "light" || t === "steel" ? t : "dark";
 }
 
+/** Themes that have metal tokens (Steel v2, Dark metallic bronze). Light has none. */
+export const HAS_METAL: Record<ThemeId, boolean> = { dark: true, light: false, steel: true };
+/** Until Derviş decides: metallic on for Steel, off for Dark. */
+const METAL_DEFAULT: Record<ThemeId, boolean> = { dark: false, light: false, steel: true };
+const metalKey = (id: ThemeId) => `legio.metal.${id}`;
+
+export function savedMetal(id: ThemeId): boolean {
+  if (!HAS_METAL[id]) return false;
+  const v = localStorage.getItem(metalKey(id));
+  return v === null ? METAL_DEFAULT[id] : v === "1";
+}
+
+export function setMetal(id: ThemeId, on: boolean) {
+  localStorage.setItem(metalKey(id), on ? "1" : "0");
+  applyTheme(id);
+}
+
 export function applyTheme(id: ThemeId) {
   document.documentElement.dataset.theme = id;
+  if (savedMetal(id)) document.documentElement.dataset.metal = "";
+  else delete document.documentElement.dataset.metal;
   const meta = document.querySelector('meta[name="theme-color"]');
   const bg = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();
   if (meta && bg) meta.setAttribute("content", bg);

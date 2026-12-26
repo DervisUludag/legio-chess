@@ -43,7 +43,7 @@ main { padding: 0 20px 24px; }
 .chip { display: inline-block; align-self: flex-start; padding: 2px 8px; font-weight: 700; color: var(--accent-text); box-shadow: inset 0 0 0 1px var(--accent); }
 
 /* Logo: swallow-tail banner, knight over "L" */
-.logo { position: relative; flex: none; display: flex; flex-direction: column; align-items: center; background: var(--metal-logo); color: var(--logo-fg); }
+.logo { position: relative; flex: none; display: flex; flex-direction: column; align-items: center; background: var(--logo-bg); color: var(--logo-fg); }
 .logo::before { content: ""; position: absolute; inset: 0 5px; border-left: 1px solid var(--logo-fg); border-right: 1px solid var(--logo-fg); opacity: 0.5; }
 .logo b { font-family: var(--display); font-weight: 900; line-height: 1; }
 .logo--lg { width: 70px; height: 128px; padding-top: 14px; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 18px), 0 100%); }
@@ -74,10 +74,10 @@ main { padding: 0 20px 24px; }
 /* Buttons */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 0; background: transparent; color: var(--accent-text); box-shadow: inset 0 0 0 1px var(--accent); font-weight: 700; font-size: 15px; text-decoration: none; cursor: pointer; text-align: center; }
 .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-.btn--primary { min-height: 52px; justify-content: space-between; padding: 0 18px; font-size: 16px; color: var(--primary-fg); background: var(--metal-button); box-shadow: inset 0 0 0 1px var(--primary-inline), inset 0 0 0 4px var(--primary), inset 0 0 0 5px color-mix(in srgb, var(--primary-inline) 50%, transparent); }
+.btn--primary { min-height: 52px; justify-content: space-between; padding: 0 18px; font-size: 16px; color: var(--primary-fg); background: var(--primary); box-shadow: inset 0 0 0 1px var(--primary-inline), inset 0 0 0 4px var(--primary), inset 0 0 0 5px color-mix(in srgb, var(--primary-inline) 50%, transparent); }
 .btn--sm { min-height: 44px; font-size: 15px; padding: 0 14px; justify-content: center; }
 .btn--primary.btn--sm { min-height: 44px; }
-.btn--on { background: var(--metal-active); color: var(--active-fg); }
+.btn--on { background: var(--active-bg); color: var(--active-fg); }
 .btn--danger { color: var(--bad); box-shadow: inset 0 0 0 1px var(--bad); }
 .btn--back { align-self: flex-start; margin-top: 16px; }
 .btn .pc { font-size: 17px; }
@@ -91,7 +91,7 @@ main { padding: 0 20px 24px; }
 /* Switch (seg) */
 .segc { display: grid; min-height: 44px; box-shadow: inset 0 0 0 1px var(--accent); }
 .segc button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 6px; border: 0; background: none; cursor: pointer; font-weight: 600; font-size: 15px; color: var(--muted); }
-.segc button.on { background: var(--metal-active); color: var(--active-fg); font-weight: 700; }
+.segc button.on { background: var(--active-bg); color: var(--active-fg); font-weight: 700; }
 
 /* Panels */
 .panel { display: flex; flex-direction: column; gap: 10px; padding: 14px; background: var(--panel); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); }
@@ -106,7 +106,7 @@ main { padding: 0 20px 24px; }
 .flag .pc { font-size: 16px; }
 .flag--banner { clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 14px), 0 100%); box-shadow: none; }
 .flag--banner i { align-items: flex-start; padding-top: 10px; }
-.rod { height: 5px; background: var(--metal-rod); }
+.rod { height: 5px; background: var(--accent); box-shadow: inset 0 1px 0 var(--frame-inline); }
 .legend { list-style: none; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 10px; margin-top: 5px; }
 .legend li { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
 .legend s { width: 16px; height: 16px; flex: none; display: flex; align-items: center; justify-content: center; text-decoration: none; box-shadow: 0 0 0 1px var(--accent); }
@@ -136,20 +136,20 @@ main { padding: 0 20px 24px; }
 .chev::after { content: "›"; font-size: 26px; line-height: 18px; color: var(--accent-text); margin-top: -4px; }
 .stds { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px 10px; }
 .std { min-height: 44px; height: 44px; padding: 9px 0 0; border: 0; cursor: pointer; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 8px), 0 100%); background: var(--surface-muted); color: var(--muted-on-surface); font-family: var(--display); font-weight: 700; font-size: 15px; line-height: 18px; display: flex; justify-content: center; align-items: flex-start; }
-.std--done { background: var(--metal-passed); color: var(--level-passed-fg); }
-.std--on { background: var(--metal-active); color: var(--active-fg); font-weight: 900; }
+.std--done { background: var(--level-passed-bg); color: var(--level-passed-fg); }
+.std--on { background: var(--active-bg); color: var(--active-fg); font-weight: 900; }
 .std:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--focus); }
 .progress { display: flex; gap: 3px; }
 .progress i { flex: 1; height: 7px; background: var(--surface-muted); }
-.progress i.done { background: var(--metal-passed); }
-.progress i.on { background: var(--metal-active); }
+.progress i.done { background: var(--level-passed-bg); }
+.progress i.on { background: var(--active-bg); }
 .presets { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .preset { display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 0; background: var(--panel); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); cursor: pointer; text-align: left; }
 .preset__title { font-weight: 700; line-height: 18px; }
 .preset__meta { color: var(--muted); }
 
 /* Board */
-.frame { display: grid; grid-template-columns: 18px 1fr; grid-template-rows: 1fr 18px; padding: 2px 2px 0 0; background: var(--metal-frame); box-shadow: inset 0 0 0 1px var(--frame-inline); color: var(--frame-fg); margin: 0 -11px; }
+.frame { display: grid; grid-template-columns: 18px 1fr; grid-template-rows: 1fr 18px; padding: 2px 2px 0 0; background: var(--frame); box-shadow: inset 0 0 0 1px var(--frame-inline); color: var(--frame-fg); margin: 0 -11px; }
 .frame__ranks { display: grid; grid-template-rows: repeat(8, 1fr); }
 .frame__files { grid-column: 2; display: grid; grid-template-columns: repeat(8, 1fr); }
 .frame__ranks i, .frame__files i { font-style: normal; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; }
@@ -198,7 +198,7 @@ html[data-theme="steel"] .piece--w { filter: var(--piece-filter) drop-shadow(0 1
 .tray--swap .chip-piece { box-shadow: 0 0 0 2px var(--accent-text); }
 .preset-strip { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: none; }
 .pill { flex: 0 0 auto; min-height: 44px; padding: 0 14px; border: 0; background: none; color: var(--text); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 60%, transparent); cursor: pointer; white-space: nowrap; font-weight: 600; }
-.pill--on { background: var(--metal-active); color: var(--active-fg); }
+.pill--on { background: var(--active-bg); color: var(--active-fg); }
 
 /* Result */
 .winner-line { font-family: var(--display); font-weight: 900; font-size: 21px; line-height: 24px; letter-spacing: 0.04em; color: var(--accent-text); margin-top: -10px; }
@@ -218,7 +218,7 @@ html[data-theme="steel"] .piece--w { filter: var(--piece-filter) drop-shadow(0 1
 .graph-block__t b { font-weight: 700; }
 .game-switch { display: flex; overflow-x: auto; box-shadow: inset 0 0 0 1px var(--accent); scrollbar-width: none; }
 .game-switch button { flex: 1 0 auto; min-height: 44px; padding: 0 12px; border: 0; background: none; cursor: pointer; font-weight: 600; font-size: 15px; color: var(--muted); white-space: nowrap; }
-.game-switch button.on { background: var(--metal-active); color: var(--active-fg); font-weight: 700; }
+.game-switch button.on { background: var(--active-bg); color: var(--active-fg); font-weight: 700; }
 .eval { width: 100%; height: auto; overflow: visible; margin-top: 4px; }
 .eval__t { fill: var(--chart-axis); font: 500 14px var(--ui); }
 .eval__l { fill: var(--text); font: 600 14px var(--ui); }
@@ -231,7 +231,7 @@ html[data-theme="steel"] .piece--w { filter: var(--piece-filter) drop-shadow(0 1
 .replay { display: flex; flex-direction: column; gap: 10px; }
 .san { display: flex; flex-wrap: wrap; gap: 2px 4px; max-height: 160px; overflow-y: auto; }
 .san__move { min-height: 32px; background: none; border: 0; padding: 2px 6px; cursor: pointer; color: var(--muted); }
-.san__move--on { background: var(--metal-active); color: var(--active-fg); }
+.san__move--on { background: var(--active-bg); color: var(--active-fg); }
 
 /* Play */
 .moves { display: flex; flex-wrap: wrap; gap: 4px 14px; padding-left: 22px; color: var(--muted); }
@@ -240,7 +240,7 @@ html[data-theme="steel"] .piece--w { filter: var(--piece-filter) drop-shadow(0 1
 .lessons { display: flex; flex-direction: column; gap: 10px; }
 .lesson-card { display: grid; grid-template-columns: 52px 1fr; grid-template-rows: auto auto; column-gap: 12px; row-gap: 2px; padding: 12px 14px; border: 0; background: var(--panel); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); cursor: pointer; text-align: left; }
 .lesson-card__n { grid-row: 1 / 3; align-self: stretch; display: flex; justify-content: center; padding-top: 8px; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 8px), 0 100%); background: var(--surface-muted); color: var(--muted-on-surface); font-family: var(--display); font-weight: 700; font-size: 15px; min-height: 48px; }
-.lesson-card__n--done { background: var(--metal-passed); color: var(--level-passed-fg); }
+.lesson-card__n--done { background: var(--level-passed-bg); color: var(--level-passed-fg); }
 .lesson-card strong { font-family: var(--display); font-weight: 700; font-size: 17px; line-height: 21px; }
 .lesson-card span:last-child { color: var(--muted); }
 .lesson { display: flex; flex-direction: column; gap: 12px; }
@@ -249,7 +249,7 @@ html[data-theme="steel"] .piece--w { filter: var(--piece-filter) drop-shadow(0 1
 .lesson p { line-height: 20px; }
 .lesson .seg { display: flex; flex-wrap: wrap; gap: 6px; }
 .lesson .seg button, .seg button { min-height: 44px; flex: 1 1 auto; padding: 0 12px; border: 0; background: none; color: var(--muted); box-shadow: inset 0 0 0 1px var(--accent); cursor: pointer; font-weight: 600; font-size: 15px; }
-.lesson .seg .seg__on, .seg .seg__on { background: var(--metal-active); color: var(--active-fg); font-weight: 700; }
+.lesson .seg .seg__on, .seg .seg__on { background: var(--active-bg); color: var(--active-fg); font-weight: 700; }
 .values { width: 100%; border-collapse: collapse; }
 .values th, .values td { padding: 8px; border-bottom: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); text-align: left; }
 .values th { color: var(--accent-text); }
@@ -264,6 +264,13 @@ html[data-theme="steel"] .piece--w { filter: var(--piece-filter) drop-shadow(0 1
 .theme-card__sw i { flex: 1; }
 .theme-card--on { box-shadow: inset 0 0 0 2px var(--accent-text); }
 .theme-card--on b::after { content: " ✓"; color: var(--accent-text); }
+.toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 8px 14px; border: 0; background: var(--panel); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); cursor: pointer; text-align: left; }
+.toggle__text { display: flex; flex-direction: column; gap: 2px; }
+.toggle__text b { font-weight: 700; font-size: 15px; }
+.toggle__knob { position: relative; flex: none; width: 52px; height: 30px; border-radius: 15px; background: var(--surface-muted); box-shadow: inset 0 0 0 1px var(--accent); }
+.toggle__knob::after { content: ""; position: absolute; top: 4px; left: 4px; width: 22px; height: 22px; border-radius: 50%; background: var(--muted); transition: left 0.15s; }
+.toggle--on .toggle__knob { background: var(--active-bg); }
+.toggle--on .toggle__knob::after { left: 26px; background: var(--active-fg); }
 .credits { padding-left: 20px; display: flex; flex-direction: column; gap: 10px; line-height: 20px; }
 
 /* Modal */
@@ -282,3 +289,40 @@ html[data-theme="steel"] .piece--w { filter: var(--piece-filter) drop-shadow(0 1
 .tabbar__item b { font-weight: 700; color: var(--text); }
 .tabbar__item--on b { color: var(--accent-text); }
 .tabbar__item--on::before { content: ""; position: absolute; top: -5px; left: 50%; width: 9px; height: 9px; margin-left: -4.5px; background: var(--accent-text); transform: rotate(45deg); }
+
+/* Metallic finish (Settings toggle; html[data-metal]). Applies Fable's --metal-* tokens the way
+   c5.mjs (MCSS) does: Steel v2 always has them, Dark gets its bronze set, Light has none. */
+html[data-metal] body { background: var(--metal-ground) fixed, var(--bg); }
+html[data-metal] .hair { height: 2px; opacity: 1; background: var(--metal-hairline); }
+html[data-metal] .rod { height: 6px; background: var(--metal-brushed), var(--metal-rod); box-shadow: 0 2px 3px rgba(0, 0, 0, 0.5); }
+html[data-metal] .flag { box-shadow: 0 0 0 1px var(--metal-rim-mid), 0 2px 4px rgba(0, 0, 0, 0.4); }
+html[data-metal] .flag--banner { box-shadow: none; }
+html[data-metal] .flag--w i { background-image: var(--metal-sheen-light); }
+html[data-metal] .flag--b i { background-image: var(--metal-sheen-dark); }
+html[data-metal] .flag i + i { box-shadow: inset 1px 0 0 var(--metal-rim-hi), inset 2px 0 0 rgba(0, 0, 0, 0.28); }
+html[data-metal] .logo { background: var(--metal-rod) top / 100% 7px no-repeat, linear-gradient(90deg, rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0) 28%, rgba(255, 255, 255, 0.12) 50%, rgba(0, 0, 0, 0) 72%, rgba(0, 0, 0, 0.28)), var(--logo-bg); }
+html[data-metal] .tabbar { background: var(--metal-tabbar); border-top: 0; }
+html[data-metal] .tabbar::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--metal-brushed), var(--metal-hairline); }
+html[data-metal] .tabbar__item--on::before { top: -3px; z-index: 1; background: var(--metal-active); box-shadow: 0 0 0 1px var(--metal-rim-lo); }
+html[data-metal] .btn { border: 1.5px solid transparent; background: var(--metal-plate) padding-box, var(--metal-rim) border-box; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -1px 0 rgba(0, 0, 0, 0.4); }
+html[data-metal] .btn--primary { border-width: 2px; color: var(--metal-enamel-fg); background: var(--metal-enamel) padding-box, var(--metal-rim) border-box; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), inset 0 -2px 2px rgba(0, 0, 0, 0.28), 0 2px 6px rgba(0, 0, 0, 0.45); }
+html[data-metal] .btn--danger { color: var(--bad); }
+html[data-metal] .btn--on, html[data-metal] .pill--on, html[data-metal] .san__move--on { background: var(--metal-active); color: var(--active-fg); }
+html[data-metal] .segc, html[data-metal] .game-switch { border: 1.5px solid transparent; background: var(--metal-plate) padding-box, var(--metal-rim) border-box; box-shadow: none; }
+html[data-metal] .segc button.on, html[data-metal] .game-switch button.on, html[data-metal] .seg .seg__on { background: var(--metal-active); color: var(--active-fg); box-shadow: inset 0 1px 0 #fff, inset 0 -1px 0 rgba(0, 0, 0, 0.35); }
+html[data-metal] .std { background: linear-gradient(rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.22)) top / 100% 1px no-repeat, var(--metal-locked); }
+html[data-metal] .std--done, html[data-metal] .lesson-card__n--done { background: linear-gradient(rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.5)) top / 100% 1px no-repeat, var(--metal-passed); }
+html[data-metal] .std--on { background: linear-gradient(#fff, #fff) top / 100% 1px no-repeat, var(--metal-active); }
+html[data-metal] .lesson-card__n { background: var(--metal-locked); }
+html[data-metal] .progress i { background: var(--metal-locked); }
+html[data-metal] .progress i.done { background: var(--metal-passed); }
+html[data-metal] .progress i.on { background: var(--metal-active); }
+html[data-metal] .frame { background: var(--metal-brushed), var(--metal-frame); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 -1px 0 var(--metal-rim-lo), 0 0 0 1px var(--metal-rim-lo), 0 8px 22px rgba(0, 0, 0, 0.5); }
+html[data-metal] .frame .board { box-shadow: 0 0 0 1px var(--metal-rim-lo); }
+html[data-metal] .frame--small { box-shadow: 0 0 0 1px var(--metal-rim-lo); }
+html[data-metal] .chip-piece { background-image: var(--metal-sheen-light); box-shadow: 0 0 0 1px var(--metal-rim-mid), inset 0 1px 0 rgba(255, 255, 255, 0.8); }
+html[data-metal] .tray--b .chip-piece { background-image: var(--metal-sheen-dark); }
+html[data-metal] .chip-piece--on { box-shadow: 0 0 0 3px var(--accent-text); }
+html[data-metal] .vs { background: var(--metal-plate); box-shadow: 0 0 0 1.5px var(--metal-rim-mid); }
+html[data-metal] .panel, html[data-metal] .preset, html[data-metal] .lesson-card, html[data-metal] .theme-card { background: var(--metal-plate); }
+html[data-metal] .theme-card--on { box-shadow: inset 0 0 0 2px var(--accent-text); }

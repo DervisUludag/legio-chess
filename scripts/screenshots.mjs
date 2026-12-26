@@ -1,12 +1,13 @@
 // Phone-size screenshots of the main screens in every theme, and an end-to-end smoke test of
 // the engine flows. Needs a running preview server: npm run build && npm run preview -- --port 4173
 // Uses the locally installed Google Chrome through playwright-core. Output: screenshots/<theme>/*.png
-// THEMES=dark,light to limit the run.
+// THEMES=dark,light to limit the run; "dark-metal" turns the metallic finish on for Dark.
 import { mkdirSync } from "node:fs";
 import { chromium } from "playwright-core";
 
 const BASE = process.env.BASE ?? "http://localhost:4173";
-const THEMES = (process.env.THEMES ?? "dark,light,steel").split(",");
+// "dark-metal" = Dark with the metallic finish on; Steel has it on by default.
+const THEMES = (process.env.THEMES ?? "dark,dark-metal,light,steel").split(",");
 const browser = await chromium.launch({ executablePath: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", headless: true });
 const errors = [];
 
@@ -14,7 +15,11 @@ for (const theme of THEMES) {
   const OUT = new URL(`../screenshots/${theme}/`, import.meta.url).pathname;
   mkdirSync(OUT, { recursive: true });
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
-  await ctx.addInitScript((t) => localStorage.setItem("legio.theme", t), theme);
+  await ctx.addInitScript((spec) => {
+    const [t, m] = spec.split("-");
+    localStorage.setItem("legio.theme", t);
+    if (m === "metal") localStorage.setItem(`legio.metal.${t}`, "1");
+  }, theme);
   const page = await ctx.newPage();
   page.on("pageerror", (e) => errors.push(`${theme}: ${e.message}`));
   page.on("console", (m) => m.type() === "error" && errors.push(`${theme}: ${m.text()}`));

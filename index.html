@@ -11,7 +11,12 @@
     <title>Legio Chess</title>
     <script>
       // Set the saved theme before the first paint (no flash of the wrong colours).
-      try { var t = localStorage.getItem("legio.theme"); if (t === "light" || t === "steel") document.documentElement.dataset.theme = t; } catch (e) {}
+      try {
+        var t = localStorage.getItem("legio.theme"); if (t !== "light" && t !== "steel") t = "dark";
+        document.documentElement.dataset.theme = t;
+        var m = localStorage.getItem("legio.metal." + t); var on = t === "light" ? false : m === null ? t === "steel" : m === "1";
+        if (on) document.documentElement.dataset.metal = "";
+      } catch (e) {}
     </script>
   </head>
   <body>

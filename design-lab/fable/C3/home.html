@@ -1,0 +1,54 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=390,initial-scale=1"><title>Chess Legion</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>*{box-sizing:border-box;margin:0;padding:0}html,body{width:390px;height:844px;overflow:hidden}body{position:relative;-webkit-font-smoothing:antialiased}
+.pc{font-family:"Apple Symbols","Arial Unicode MS","Noto Sans Symbols 2","Segoe UI Symbol",sans-serif;line-height:1;font-style:normal;display:inline-block}
+.bd{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr)}
+.sq{display:flex;align-items:center;justify-content:center;font-style:normal;position:relative}
+
+:root{--night:#0B0E1A;--ink:#0B0E1A;--iv:#F1ECDF;--verm:#E8432E;--cob:#2C4BDB;--saf:#F3B62F;--gr:#3B4152;--dim:#8189A3;--line:#262B3D}
+body{background:var(--night);color:var(--iv);font-family:Archivo,sans-serif;font-size:12px;font-weight:500}
+.X{font-stretch:125%;font-weight:800}.N{font-stretch:62%;font-weight:900;text-transform:uppercase;line-height:.8}
+.lab{font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-stretch:110%}
+.S{font-family:"Instrument Serif",serif;font-style:italic;font-weight:400}.dim{color:var(--dim)}
+.flag{display:flex;width:100%;height:100%}.flag i{font-style:normal;position:relative;min-width:0}
+.flag i .pc{position:absolute;left:0;right:0;text-align:center;bottom:5px;font-size:16px}.flag i b{position:absolute;left:0;right:0;text-align:center;top:6px;font-size:11px;font-weight:800;font-stretch:105%}
+.tabs{position:absolute;left:0;right:0;bottom:0;height:62px;display:grid;grid-template-columns:repeat(4,1fr);border-top:2px solid var(--iv);background:var(--night)}
+.tabs a{display:flex;align-items:center;justify-content:center;font-stretch:118%;font-weight:800;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--dim)}
+.tabs a.on{background:var(--iv);color:var(--ink)}
+.pw{color:#fff;text-shadow:0 1px 0 #0B0E1A,0 -1px 0 #0B0E1A,1px 0 0 #0B0E1A,-1px 0 0 #0B0E1A,1px 1px 0 #0B0E1A,-1px 1px 0 #0B0E1A}
+.pb{color:#0B0E1A;text-shadow:0 1px 0 rgba(241,236,223,.75),0 -1px 0 rgba(241,236,223,.5),1px 0 0 rgba(241,236,223,.5),-1px 0 0 rgba(241,236,223,.5)}
+.sq.l{background:#EDE7D8}.sq.d{background:#2C4BDB}
+.cta{display:flex;align-items:center;justify-content:space-between;height:52px;padding:0 18px;background:var(--iv);color:var(--ink);font-stretch:125%;font-weight:900;font-size:17px;text-transform:uppercase;letter-spacing:-.01em}
+.cta.o{background:transparent;color:var(--iv);box-shadow:inset 0 0 0 2px var(--iv)}
+.cta span{font-size:20px;font-weight:500}
+.hatch{background:repeating-linear-gradient(135deg,var(--gr) 0 2px,transparent 2px 7px)}
+
+.top{position:absolute;left:16px;right:16px;top:18px;display:flex;justify-content:space-between;align-items:center}
+.mk{display:flex;gap:3px;height:16px}.mk i{width:7px;background:var(--verm)}.mk i+i{background:var(--cob)}.mk i+i+i{background:var(--saf)}.mk i+i+i+i{background:var(--iv)}
+h1{position:absolute;left:13px;top:54px;font-size:137px;letter-spacing:-.015em}
+h1 span{display:block}h1 span+span{font-size:118px;margin-top:8px;margin-left:1px}
+.ft{position:absolute;left:16px;right:16px;top:284px}
+.ft .t{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px}.ft h2{font-size:19px;letter-spacing:-.02em}
+.duel{display:grid;grid-template-columns:1fr 1fr;gap:6px;position:relative}
+.duel .fw{height:88px}.duel .vs{position:absolute;left:50%;top:26px;width:36px;height:36px;margin-left:-18px;border-radius:50%;background:var(--night);display:flex;align-items:center;justify-content:center;font-size:19px;padding-bottom:3px}
+.duel p{margin-top:8px;display:flex;justify-content:space-between;font-weight:700;font-size:12px}.duel p b{font-weight:800}
+.ft .cta{margin-top:16px}
+.rows{position:absolute;left:16px;right:16px;top:540px}
+.rw{display:grid;grid-template-columns:1fr auto;align-items:center;height:100px;border-top:2px solid var(--line)}
+.rw h3{font-size:26px;letter-spacing:-.02em;text-transform:uppercase}.rw p{color:var(--dim);margin-top:5px;font-size:12.5px}
+.chev{display:flex;gap:3px;align-items:flex-end}.chev i{width:13px;height:15px;clip-path:polygon(0 0,50% 42%,100% 0,100% 58%,50% 100%,0 58%);background:var(--line)}
+.chev i.f{background:var(--saf)}
+.less{display:flex;gap:3px}.less i{width:9px;height:26px;background:var(--line)}.less i.f{background:var(--cob)}.less i.c{background:var(--iv)}
+</style></head><body>
+<div class="top"><div class="mk"><i></i><i></i><i></i><i></i></div><span class="lab dim">Decide in 3 · Who wins?</span></div>
+<h1 class="N"><span>Chess</span><span>Legion</span></h1>
+<section class="ft"><div class="t"><h2 class="X">Queen vs Three Minors</h2><span class="lab dim">N° 007</span></div>
+ <div class="duel"><div><div class="fw"><div class="flag"><i style="flex:9;background:#E8432E;color:#0B0E1A"><span class="pc">♛</span><b>9</b></i><i style="flex:10;background:#2C4BDB;color:#F1ECDF"><span class="pc">♜</span><b>10</b></i><i style="flex:3;background:#F1ECDF;color:#0B0E1A"><span class="pc">♞</span><b>3</b></i><i style="flex:8;background:#3B4152;color:#F1ECDF"><span class="pc">♟︎</span><b>8</b></i></div></div><p><span>The Queen</span><b>30 pts</b></p></div>
+  <div><div class="fw"><div class="flag"><i style="flex:10;background:#2C4BDB;color:#F1ECDF"><span class="pc">♜</span><b>10</b></i><i style="flex:6;background:#F3B62F;color:#0B0E1A"><span class="pc">♝</span><b>6</b></i><i style="flex:6;background:#F1ECDF;color:#0B0E1A"><span class="pc">♞</span><b>6</b></i><i style="flex:8;background:#3B4152;color:#F1ECDF"><span class="pc">♟︎</span><b>8</b></i></div></div><p><span>Three Minors</span><b>30 pts</b></p></div><span class="vs S">vs</span></div>
+ <a class="cta">Fight it out <span>→</span></a></section>
+<section class="rows">
+ <div class="rw"><div><h3 class="X">Play</h3><p>Stockfish · level V of I–X</p></div><div class="chev"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></div></div>
+ <div class="rw"><div><h3 class="X">Learn</h3><p>Castling to tactics · lesson 4 of 12</p></div><div class="less"><i class="f"></i><i class="f"></i><i class="f"></i><i class="c"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></div></div>
+</section>
+<nav class="tabs"><a class="">Battle</a><a class="">Play</a><a class="">Learn</a><a class="">Share</a></nav></body></html>

@@ -97,9 +97,8 @@ export function Simulate({ battle, onEdit, onShare, guess, autostart, initialCou
   const leader = s.a === s.b ? null : s.a > s.b ? "A" : "B";
   const leaderName = leader === "A" ? battle.nameA : leader === "B" ? battle.nameB : null;
   const budget = budgetOf(battle.board);
-  const scoreLine = leaderName
-    ? `${leaderName} ${Math.max(s.a, s.b)} – ${Math.min(s.a, s.b)}${s.draws ? ` · ${s.draws} draw${s.draws === 1 ? "" : "s"}` : ""}`
-    : `${s.a} – ${s.b}${s.draws ? ` · ${s.draws} draw${s.draws === 1 ? "" : "s"}` : ""} · no winner`;
+  // Same order as the big score and Home: army A (left) – army B (right).
+  const scoreLine = `${battle.nameA} ${s.a} – ${s.b} ${battle.nameB}${s.draws ? ` · ${s.draws} draw${s.draws === 1 ? "" : "s"}` : ""}`;
   const shown = games[graphGame] ?? games[0];
 
   return (

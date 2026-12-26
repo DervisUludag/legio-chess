@@ -1,5 +1,6 @@
-/* Theme tokens: copied as given from design-lab/fable/THEME_TOKENS.md (C5 Aquila Colours, by Fable).
-   Do not edit these three blocks by hand; the app-only extras are in the second part of this file. */
+/* Theme tokens: copied as given from design-lab/fable/THEME_TOKENS.md (C5 Aquila Colours, by Fable):
+   Dark, Light, Steel v2 (with its metal gradients) and the Dark metallic-bronze option.
+   Do not edit these blocks by hand; replace them when the token file changes. */
 :root, [data-theme="dark"] {
   --bg: #120708;
   --bg-gradient: radial-gradient(120% 55% at 30% 0%,#2E0C12 0%,#120708 70%);
@@ -119,27 +120,66 @@ html[data-theme="steel"] {
   --board-light: #C9D0D7;
   --board-dark: #5E6975;
   --board-selected: #FFFFFF;
-  --army-white-queen: #F1F4F7;
-  --army-white-rook: #DCE2E8;
-  --army-white-bishop: #C5CDD5;
-  --army-white-knight: #AEB8C2;
-  --army-white-pawn: #929DA8;
+  --army-white-queen: #FFFFFF;
+  --army-white-rook: #EDF1F4;
+  --army-white-bishop: #D9DFE5;
+  --army-white-knight: #C3CCD4;
+  --army-white-pawn: #A9B3BD;
   --army-white-fg: #111418;
-  --army-black-queen: #66717D;
-  --army-black-rook: #57616C;
-  --army-black-bishop: #49525C;
-  --army-black-knight: #3C444D;
-  --army-black-pawn: #30373F;
+  --army-black-queen: #4A5A70;
+  --army-black-rook: #3F4D61;
+  --army-black-bishop: #354152;
+  --army-black-knight: #2B3644;
+  --army-black-pawn: #222B37;
   --army-black-fg: #FFFFFF;
   --flag-unspent: #4A525B;
   --chart-up: #DCE2E8;
-  --chart-down: #49525C;
+  --chart-down: #354152;
   --chart-down-pattern: #D5DBE1;
   --chart-line: #D5DBE1;
   --chart-axis: #A3ADB8;
   --logo-bg: #8F1C2E;
   --logo-fg: #E8ECF0;
   --focus: #FFFFFF;
+  --metal-ground: radial-gradient(85% 42% at 50% 46%,#303945 0%,rgba(48,57,69,0) 72%),linear-gradient(#1F242B,#15181C);
+  --metal-frame: linear-gradient(135deg,#F4F6F8 0%,#C3CBD3 30%,#9FA9B3 55%,#D8DEE4 80%,#A7B1BB 100%);
+  --metal-brushed: repeating-linear-gradient(90deg,rgba(255,255,255,.10) 0 1px,rgba(0,0,0,.05) 1px 2px,rgba(255,255,255,0) 2px 4px);
+  --metal-hairline: linear-gradient(90deg,#4F5861 0%,#F2F5F8 28%,#9AA4AE 55%,#DDE3E9 78%,#4F5861 100%);
+  --metal-rod: linear-gradient(180deg,#F7F9FB 0%,#AEB8C2 40%,#5C6670 100%);
+  --metal-rim: linear-gradient(180deg,#F2F5F8 0%,#9AA4AE 45%,#59626C 100%);
+  --metal-plate: linear-gradient(180deg,#323A43 0%,#22282F 100%);
+  --metal-active: linear-gradient(180deg,#FFFFFF 0%,#DDE3E9 42%,#B4BDC7 100%);
+  --metal-passed: linear-gradient(180deg,#687380 0%,#56606B 50%,#454D56 100%);
+  --metal-locked: linear-gradient(180deg,#2E353E 0%,#20262D 100%);
+  --metal-enamel: linear-gradient(180deg,#BE364B 0%,#A2243A 47%,#86192A 53%,#961F31 100%);
+  --metal-enamel-fg: #FFF8F0;
+  --metal-tabbar: linear-gradient(180deg,#2A3138 0%,#14181C 100%);
+  --metal-sheen-light: linear-gradient(180deg,rgba(255,255,255,.55) 0%,rgba(255,255,255,0) 40%,rgba(0,0,0,.16) 100%);
+  --metal-sheen-dark: linear-gradient(180deg,rgba(255,255,255,.12) 0%,rgba(255,255,255,0) 45%,rgba(0,0,0,.25) 100%);
+  --metal-rim-hi: #E8ECF0;
+  --metal-rim-mid: #9AA4AE;
+  --metal-rim-lo: #3A424B;
+}
+/* Dark with metallic bronze (C5_metal): the Dark tokens plus these */
+html[data-theme="dark"][data-metal] {
+  --metal-ground: radial-gradient(85% 42% at 50% 46%,#3A1118 0%,rgba(58,17,24,0) 72%),radial-gradient(120% 55% at 30% 0%,#2E0C12 0%,#120708 70%);
+  --metal-frame: linear-gradient(135deg,#F6E2B5 0%,#D9B273 30%,#B98B4F 55%,#E9CB92 80%,#C39A5C 100%);
+  --metal-brushed: repeating-linear-gradient(90deg,rgba(255,255,255,.10) 0 1px,rgba(0,0,0,.05) 1px 2px,rgba(255,255,255,0) 2px 4px);
+  --metal-hairline: linear-gradient(90deg,#6E4B22 0%,#F6E2B5 28%,#B98B4F 55%,#E9CB92 78%,#6E4B22 100%);
+  --metal-rod: linear-gradient(180deg,#F6E2B5 0%,#B98B4F 45%,#6E4B22 100%);
+  --metal-rim: linear-gradient(180deg,#F6E2B5 0%,#B98B4F 45%,#6E4B22 100%);
+  --metal-plate: linear-gradient(180deg,#2C1317 0%,#190A0C 100%);
+  --metal-active: linear-gradient(180deg,#FFF1CC 0%,#E6C387 45%,#C9A363 100%);
+  --metal-passed: linear-gradient(180deg,#A82A3E 0%,#8F1C2E 50%,#741524 100%);
+  --metal-locked: linear-gradient(180deg,#32161A 0%,#220D10 100%);
+  --metal-enamel: linear-gradient(180deg,#BE364B 0%,#A2243A 47%,#86192A 53%,#961F31 100%);
+  --metal-enamel-fg: #FFF8F0;
+  --metal-tabbar: linear-gradient(180deg,#220D10 0%,#0C0405 100%);
+  --metal-sheen-light: linear-gradient(180deg,rgba(255,255,255,.55) 0%,rgba(255,255,255,0) 40%,rgba(0,0,0,.16) 100%);
+  --metal-sheen-dark: linear-gradient(180deg,rgba(255,255,255,.12) 0%,rgba(255,255,255,0) 45%,rgba(0,0,0,.25) 100%);
+  --metal-rim-hi: #F6E2B5;
+  --metal-rim-mid: #B98B4F;
+  --metal-rim-lo: #4A3014;
 }
 
 /* App-only extras (states the mockups do not draw), derived from the tokens above. */
@@ -181,14 +221,3 @@ html[data-theme="steel"] {
   --piece-filter: saturate(0.4) brightness(1.02);
 }
 
-/* Gradient slots for the metallic versions (Steel v2, metallic bronze) that Fable is preparing.
-   Each is a full CSS background value; the flat fills above are the fallback until the
-   new THEME_TOKENS.md sets them per theme. */
-:root {
-  --metal-frame: var(--frame);
-  --metal-button: var(--primary);
-  --metal-active: var(--active-bg);
-  --metal-passed: var(--level-passed-bg);
-  --metal-rod: linear-gradient(var(--frame-inline) 0 1px, var(--accent) 1px);
-  --metal-logo: var(--logo-bg);
-}

@@ -1,0 +1,292 @@
+// C5 — AQUILA COLOURS: Aquila's look (oxblood, bronze, bone, banners) with the Colours features (flag = budget, balance, podium)
+// One generator, two themes: DARK (C5) and LIGHT (C5L, the inverse palette). v3: banner logo, light theme, Codex UX fixes.
+import {board,START,G,G2,pts,line,page} from './lib.mjs';
+const FONTS='family=Cinzel:wght@700;900&family=Cormorant+Garamond:ital,wght@1,600&family=Inter:wght@400;500;600;700';
+const NAME={Q:'queen',R:'rook',B:'bishop',N:'knight',P:'pawn'},COST={Q:9,R:5,B:3,N:3,P:1};
+const QUEEN=[['Q',1],['R',2],['N',1],['P',8]],MINORS=[['R',2],['B',2],['N',2],['P',8]];
+const BUDGET=30;
+const ROM=['I','II','III','IV','V','VI','VII','VIII','IX','X'];
+
+export const DARK={name:'C5',
+ bodyBg:'radial-gradient(120% 55% at 30% 0%,#2E0C12 0%,#120708 70%)',bg:'#120708',tabBg:'#0C0405',
+ text:'#EBE0CA',soft:'#D9CCB4',dim:'#B5A28C',ink:'#1A0A0B',
+ acc:'#B98B4F',accText:'#E6C387',actBg:'#E6C387',actFg:'#1A0A0B',
+ prim:'#8F1C2E',primFg:'#FCEFD6',primIn:'#E6C387',
+ passBg:'#8F1C2E',passFg:'#F4EBD8',lockBg:'#2A1114',lockFg:'#B5A28C',
+ toneW:{Q:'#F4EBD8',R:'#E0D3B8',B:'#CDBD9E',N:'#B9A785',P:'#9C8A6B',ink:'#1A0A0B'},
+ toneB:{Q:'#A32238',R:'#8A1C2E',B:'#731726',N:'#5C121E',P:'#430D16',ink:'#F4EBD8'},
+ hatch:'#5B4226',sqL:'#E2D6BE',sqD:'#8C3F45',frameBg:'#B98B4F',frameFg:'#1A0A0B',frameIn:'inset 0 0 0 1px #E6C387',
+ hlFill:'#F3DFA9',upFill:'#E0D3B8',dnFill:'#8F1C2E',dnPat:'#E6C387',logoBg:'#8F1C2E',logoFg:'#E6C387',rodHi:'#E6C387',focus:'#E6C387'};
+export const LIGHT={name:'C5L',
+ bodyBg:'linear-gradient(#EBDDC2,#E2D2B3)',bg:'#E6D7BA',tabBg:'#DCCBAA',
+ text:'#1A0A0B',soft:'#3A2A1E',dim:'#56422F',ink:'#1A0A0B',
+ acc:'#8F1C2E',accText:'#7A1524',actBg:'#8F1C2E',actFg:'#FBF3E2',
+ prim:'#5F3F1C',primFg:'#FBF3E2',primIn:'#D9B77E',
+ passBg:'#5F3F1C',passFg:'#FBF3E2',lockBg:'#D2C09E',lockFg:'#4A3828',
+ toneW:{Q:'#FCF8EE',R:'#F3EAD6',B:'#E8DBC0',N:'#D9C8A7',P:'#C4B08B',ink:'#1A0A0B'},
+ toneB:{Q:'#7A5527',R:'#674621',B:'#54381B',N:'#412B15',P:'#2E1E0F',ink:'#FBF3E2'},
+ hatch:'#B39A75',sqL:'#F5EDDB',sqD:'#B28C5C',frameBg:'#8F1C2E',frameFg:'#FBF3E2',frameIn:'inset 0 0 0 1px #C4788A',
+ hlFill:'#F2C7BD',upFill:'#FCF8EE',dnFill:'#54381B',dnPat:'#E8DBC0',logoBg:'#8F1C2E',logoFg:'#FBF3E2',rodHi:'#C4788A',focus:'#7A1524'};
+
+export const STEEL={name:'C5S',
+ bodyBg:'linear-gradient(#1F242B,#15181C)',bg:'#1A1E23',tabBg:'#111418',
+ text:'#E8ECF0',soft:'#CBD2D9',dim:'#A3ADB8',ink:'#111418',
+ acc:'#9AA4AE',accText:'#D5DBE1',actBg:'#D5DBE1',actFg:'#111418',
+ prim:'#8F1C2E',primFg:'#F7F1EA',primIn:'#D5DBE1',
+ passBg:'#5C6670',passFg:'#FFFFFF',lockBg:'#262C34',lockFg:'#A3ADB8',
+ toneW:{Q:'#F1F4F7',R:'#DCE2E8',B:'#C5CDD5',N:'#AEB8C2',P:'#929DA8',ink:'#111418'},
+ toneB:{Q:'#66717D',R:'#57616C',B:'#49525C',N:'#3C444D',P:'#30373F',ink:'#FFFFFF'},
+ hatch:'#4A525B',sqL:'#C9D0D7',sqD:'#5E6975',frameBg:'#9AA4AE',frameFg:'#111418',frameIn:'inset 0 0 0 1px #D5DBE1',
+ hlFill:'#FFFFFF',upFill:'#DCE2E8',dnFill:'#49525C',dnPat:'#D5DBE1',logoBg:'#8F1C2E',logoFg:'#E8ECF0',rodHi:'#D5DBE1',focus:'#FFFFFF'};
+
+// ---- metal variants: same tokens + a `metal` block of gradients (CSS only, no images) ----
+const BRUSH='repeating-linear-gradient(90deg,rgba(255,255,255,.10) 0 1px,rgba(0,0,0,.05) 1px 2px,rgba(255,255,255,0) 2px 4px)';
+const ENAMEL='linear-gradient(180deg,#BE364B 0%,#A2243A 47%,#86192A 53%,#961F31 100%)';
+export const STEEL2={...STEEL,name:'C5S',
+ toneW:{Q:'#FFFFFF',R:'#EDF1F4',B:'#D9DFE5',N:'#C3CCD4',P:'#A9B3BD',ink:'#111418'},
+ toneB:{Q:'#4A5A70',R:'#3F4D61',B:'#354152',N:'#2B3644',P:'#222B37',ink:'#FFFFFF'},
+ dnFill:'#354152',
+ metal:{ground:'radial-gradient(85% 42% at 50% 46%,#303945 0%,rgba(48,57,69,0) 72%),linear-gradient(#1F242B,#15181C)',
+  hair:'linear-gradient(90deg,#4F5861 0%,#F2F5F8 28%,#9AA4AE 55%,#DDE3E9 78%,#4F5861 100%)',
+  rod:'linear-gradient(180deg,#F7F9FB 0%,#AEB8C2 40%,#5C6670 100%)',brushed:BRUSH,
+  frame:'linear-gradient(135deg,#F4F6F8 0%,#C3CBD3 30%,#9FA9B3 55%,#D8DEE4 80%,#A7B1BB 100%)',
+  active:'linear-gradient(180deg,#FFFFFF 0%,#DDE3E9 42%,#B4BDC7 100%)',
+  passed:'linear-gradient(180deg,#687380 0%,#56606B 50%,#454D56 100%)',
+  locked:'linear-gradient(180deg,#2E353E 0%,#20262D 100%)',
+  enamel:ENAMEL,enamelFg:'#FFF8F0',
+  plate:'linear-gradient(180deg,#323A43 0%,#22282F 100%)',
+  rim:'linear-gradient(180deg,#F2F5F8 0%,#9AA4AE 45%,#59626C 100%)',
+  tabBg:'linear-gradient(180deg,#2A3138 0%,#14181C 100%)',
+  sheenW:'linear-gradient(180deg,rgba(255,255,255,.55) 0%,rgba(255,255,255,0) 40%,rgba(0,0,0,.16) 100%)',
+  sheenB:'linear-gradient(180deg,rgba(255,255,255,.12) 0%,rgba(255,255,255,0) 45%,rgba(0,0,0,.25) 100%)',
+  rimHi:'#E8ECF0',rimMid:'#9AA4AE',rimLo:'#3A424B'}};
+export const DARK_METAL={...DARK,name:'C5_metal',
+ metal:{ground:'radial-gradient(85% 42% at 50% 46%,#3A1118 0%,rgba(58,17,24,0) 72%),radial-gradient(120% 55% at 30% 0%,#2E0C12 0%,#120708 70%)',
+  hair:'linear-gradient(90deg,#6E4B22 0%,#F6E2B5 28%,#B98B4F 55%,#E9CB92 78%,#6E4B22 100%)',
+  rod:'linear-gradient(180deg,#F6E2B5 0%,#B98B4F 45%,#6E4B22 100%)',brushed:BRUSH,
+  frame:'linear-gradient(135deg,#F6E2B5 0%,#D9B273 30%,#B98B4F 55%,#E9CB92 80%,#C39A5C 100%)',
+  active:'linear-gradient(180deg,#FFF1CC 0%,#E6C387 45%,#C9A363 100%)',
+  passed:'linear-gradient(180deg,#A82A3E 0%,#8F1C2E 50%,#741524 100%)',
+  locked:'linear-gradient(180deg,#32161A 0%,#220D10 100%)',
+  enamel:ENAMEL,enamelFg:'#FFF8F0',
+  plate:'linear-gradient(180deg,#2C1317 0%,#190A0C 100%)',
+  rim:'linear-gradient(180deg,#F6E2B5 0%,#B98B4F 45%,#6E4B22 100%)',
+  tabBg:'linear-gradient(180deg,#220D10 0%,#0C0405 100%)',
+  sheenW:'linear-gradient(180deg,rgba(255,255,255,.55) 0%,rgba(255,255,255,0) 40%,rgba(0,0,0,.16) 100%)',
+  sheenB:'linear-gradient(180deg,rgba(255,255,255,.12) 0%,rgba(255,255,255,0) 45%,rgba(0,0,0,.25) 100%)',
+  rimHi:'#F6E2B5',rimMid:'#B98B4F',rimLo:'#4A3014'}};
+
+export function make(T){
+const tone=s=>s==='w'?T.toneW:T.toneB;
+// stripe = points; each stripe carries "count + glyph" so one icon never stands for two pieces
+const flag=(side,comp,w,cls='')=>`<div class="flag f${side} ${cls}">${comp.map(([k,n])=>{const px=COST[k]*n/BUDGET*w;return `<i style="width:${(COST[k]*n/BUDGET*100).toFixed(3)}%;background-color:${tone(side)[k]};color:${tone(side).ink}">${px>=30?`<b>${n}</b><span class="pc" style="font-size:16px">${G[k]}</span>`:`<span class="pc" style="font-size:${Math.max(10,Math.min(16,Math.floor(px-4)))}px">${G[k]}</span>`}</i>`;}).join('')}</div>`;
+const legend=(side,comp)=>`<ul class="lg">${comp.map(([k,n])=>`<li><s style="background:${tone(side)[k]};color:${tone(side).ink}"><span class="pc">${G[k]}</span></s>${n} ${NAME[k]}${n>1?'s':''} · ${COST[k]*n} pts</li>`).join('')}</ul>`;
+const LOGO=`<div class="logo"><span class="pc">${G.N}</span><b>L</b></div>`;
+const LOGO_S=(st='')=>`<div class="logo sm" style="${st}"><span class="pc">${G.N}</span><b>L</b></div>`;
+const CSS=`
+:root{--bg:${T.bg};--acc:${T.acc};--at:${T.accText};--text:${T.text};--dim:${T.dim};--ink:${T.ink};--prim:${T.prim}}
+body{background:${T.bodyBg};color:var(--text);font-family:Inter,sans-serif;font-size:14px;font-weight:500;line-height:18px}
+.C{font-family:Cinzel,serif;font-weight:900}.S{font-family:"Cormorant Garamond",serif;font-style:italic;font-weight:600}
+.lab{font-weight:600;color:var(--at)}.dim{color:var(--dim)}
+.hair{height:1px;background:var(--acc);opacity:.6}
+.flag{display:flex;width:100%;height:100%;background:repeating-linear-gradient(135deg,${T.hatch} 0 1.5px,transparent 1.5px 7px);box-shadow:0 0 0 1px var(--acc)}
+.flag i{font-style:normal;display:flex;align-items:center;justify-content:center;gap:2px;min-width:0;position:relative}
+.flag i+i{box-shadow:inset 1px 0 0 var(--acc)}
+.flag .pc{color:inherit}.flag b{font-weight:700;font-size:14px}
+.flag.ban{clip-path:polygon(0 0,100% 0,100% 100%,50% calc(100% - 14px),0 100%);box-shadow:none}
+.flag.ban i{align-items:flex-start;padding-top:10px}
+.rod{height:5px;background:var(--acc);box-shadow:inset 0 1px 0 ${T.rodHi}}
+.logo{position:absolute;right:20px;top:0;width:70px;height:128px;background:${T.logoBg};color:${T.logoFg};clip-path:polygon(0 0,100% 0,100% 100%,50% calc(100% - 18px),0 100%);display:flex;flex-direction:column;align-items:center;padding-top:18px}
+.logo:before{content:"";position:absolute;inset:0 5px 0 5px;border-left:1px solid ${T.logoFg};border-right:1px solid ${T.logoFg};opacity:.5}
+.logo .pc{font-size:40px}.logo b{font-family:Cinzel;font-weight:900;font-size:30px;line-height:30px;margin-top:6px}
+.logo.sm{width:34px;height:58px;clip-path:polygon(0 0,100% 0,100% 100%,50% calc(100% - 8px),0 100%);padding-top:6px}
+.logo.sm:before{inset:0 3px}.logo.sm .pc{font-size:19px}.logo.sm b{font-size:16px;line-height:18px;margin-top:1px}
+.lg{list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.lg li{display:flex;align-items:center;gap:7px;white-space:nowrap}.lg s{width:15px;height:15px;flex:none;display:flex;align-items:center;justify-content:center;text-decoration:none;box-shadow:0 0 0 1px var(--acc)}
+.lg s .pc{font-size:12px}
+.tabs{position:absolute;left:0;right:0;bottom:0;height:62px;display:grid;grid-template-columns:repeat(4,1fr);background:${T.tabBg};border-top:1px solid var(--acc)}
+.tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;color:var(--dim);font-weight:400}
+.tabs a b{font-weight:700;color:var(--text)}
+.tabs a.on b{color:var(--at)}.tabs a.on:before{content:"";position:absolute;top:-5px;left:50%;width:9px;height:9px;margin-left:-4.5px;background:var(--at);transform:rotate(45deg)}
+.pw{color:#FCF6E8;text-shadow:0 1px 0 #2a1208,0 -1px 0 #2a1208,1px 0 0 #2a1208,-1px 0 0 #2a1208}
+.pb{color:#170A0A;text-shadow:0 1px 0 rgba(244,235,216,.75),0 -1px 0 rgba(244,235,216,.5),1px 0 0 rgba(244,235,216,.5),-1px 0 0 rgba(244,235,216,.5)}
+.sq.l{background:${T.sqL}}.sq.d{background:${T.sqD}}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 14px;font-weight:700;font-size:15px;color:var(--at);box-shadow:inset 0 0 0 1px var(--acc);white-space:nowrap}
+.btn.p{height:52px;justify-content:space-between;padding:0 18px;font-size:16px;color:${T.primFg};background:var(--prim);box-shadow:inset 0 0 0 1px ${T.primIn},inset 0 0 0 4px var(--prim),inset 0 0 0 5px ${T.primIn}80}
+.btn.p.s{height:44px;font-size:15px;padding:0 14px;justify-content:center}
+.btn .pc{font-size:17px}
+.seg{display:grid;grid-template-columns:1fr 1fr;height:44px;box-shadow:inset 0 0 0 1px var(--acc)}
+.seg a{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:600;font-size:15px;color:var(--dim)}
+.seg a.on{background:${T.actBg};color:${T.actFg};font-weight:700}
+`;
+const M=T.metal;
+const MCSS=!M?'':`
+body{background:${M.ground}}
+.hair{height:2px;opacity:1;background:${M.hair}}
+.rod{height:6px;background:${M.brushed},${M.rod};box-shadow:0 2px 3px rgba(0,0,0,.5)}
+.flag{box-shadow:0 0 0 1px ${M.rimMid},0 2px 4px rgba(0,0,0,.4)}
+.flag.ban{box-shadow:none}
+.flag.fw i{background-image:${M.sheenW}}.flag.fb i{background-image:${M.sheenB}}
+.flag i+i{box-shadow:inset 1px 0 0 ${M.rimHi},inset 2px 0 0 rgba(0,0,0,.28)}
+.logo{background:${M.rod} top/100% 7px no-repeat,linear-gradient(90deg,rgba(0,0,0,.28),rgba(0,0,0,0) 28%,rgba(255,255,255,.12) 50%,rgba(0,0,0,0) 72%,rgba(0,0,0,.28)),${T.logoBg}}
+.tabs{background:${M.tabBg};border-top:0}
+.tabs:after{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:${M.brushed},${M.hair}}
+.tabs a.on:before{top:-3px;background:${M.active};box-shadow:0 0 0 1px ${M.rimLo}}
+.btn{border:1.5px solid transparent;background:${M.plate} padding-box,${M.rim} border-box;box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 -1px 0 rgba(0,0,0,.4)}
+.btn.p{border-width:2px;color:${M.enamelFg};background:${M.enamel} padding-box,${M.rim} border-box;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -2px 2px rgba(0,0,0,.28),0 2px 6px rgba(0,0,0,.45)}
+.seg{border:1.5px solid transparent;background:${M.plate} padding-box,${M.rim} border-box;box-shadow:none}
+.seg a.on{background:${M.active};box-shadow:inset 0 1px 0 #fff,inset 0 -1px 0 rgba(0,0,0,.35)}
+.stds i{background:linear-gradient(rgba(255,255,255,.22),rgba(255,255,255,.22)) top/100% 1px no-repeat,${M.locked}}
+.stds i.f{background:linear-gradient(rgba(255,255,255,.5),rgba(255,255,255,.5)) top/100% 1px no-repeat,${M.passed}}
+.stds i.c{background:linear-gradient(#fff,#fff) top/100% 1px no-repeat,${M.active}}
+.less i.f{background:${M.passed}}.less i.c{background:${M.active}}
+.bw{background:${M.brushed},${M.frame};box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 -1px 0 ${M.rimLo},0 0 0 1px ${M.rimLo},0 8px 22px rgba(0,0,0,.5)}
+.bw .bd{box-shadow:0 0 0 1px ${M.rimLo}}
+.ch{background-image:${M.sheenW};box-shadow:0 0 0 1px ${M.rimMid},inset 0 1px 0 rgba(255,255,255,.8)}
+.duel .vs{background:${M.plate};box-shadow:0 0 0 1.5px ${M.rimMid}}
+`;
+const pg=(t,css,body)=>page(t,FONTS,CSS+css+MCSS,body);
+const TABS=[['Home','Start'],['Battle','Watch'],['Play','Challenge'],['Learn','Lessons']];
+const tabs=on=>`<nav class="tabs">${TABS.map(([t,s])=>`<a class="${t===on?'on':''}"><b>${t}</b>${s}</a>`).join('')}</nav>`;
+
+const home=pg('Legio Chess',`
+.top{position:absolute;left:20px;top:20px;color:var(--dim)}
+h1{position:absolute;left:20px;top:42px;font-family:Cinzel;font-weight:900;font-size:34px;line-height:34px;letter-spacing:.03em}h1 span{color:var(--at)}
+.tag{position:absolute;left:20px;right:20px;top:134px;font-size:22px;line-height:26px;color:${T.soft}}
+.h0{position:absolute;left:20px;right:20px;top:170px}
+.ft{position:absolute;left:20px;right:20px;top:182px}
+.ft .t{display:flex;justify-content:space-between;margin-bottom:5px}
+.ft h2{font-family:Cinzel;font-weight:700;font-size:21px;line-height:24px;letter-spacing:.01em}
+.ft .ex{color:var(--dim);margin:2px 0 19px}
+.duel{display:grid;grid-template-columns:1fr 1fr;gap:10px;position:relative}
+.duel .rod{position:absolute;left:-6px;right:-6px;top:-5px}
+.duel .fw{height:76px}.duel .vs{position:absolute;left:50%;top:34px;width:34px;height:34px;margin-left:-17px;border-radius:50%;background:var(--bg);box-shadow:0 0 0 1px var(--acc);display:flex;align-items:center;justify-content:center;font-size:19px;padding-bottom:3px;color:var(--at)}
+.duel p{margin-top:2px;display:flex;justify-content:space-between;font-weight:600}.duel p b{font-weight:700;color:var(--at)}
+.ft .note{margin-top:10px;color:var(--dim)}
+.ft .btn.p{margin-top:6px}.ft .btn.e{margin-top:8px}
+.rw{position:absolute;left:20px;right:20px}
+.rw .hd{display:flex;justify-content:space-between;align-items:center;padding-top:9px;height:36px}
+.rw h3{font-family:Cinzel;font-weight:700;font-size:20px;letter-spacing:.03em}.rw .hd span{color:var(--dim);display:flex;align-items:center;gap:8px}
+.rw .hd span:after{content:"›";font-size:26px;line-height:18px;color:var(--at);margin-top:-4px}
+.stds{display:grid;grid-template-columns:repeat(5,1fr);gap:6px 10px;margin-top:6px}
+.stds i{font-style:normal;height:44px;clip-path:polygon(0 0,100% 0,100% 100%,50% calc(100% - 8px),0 100%);background:${T.lockBg};color:${T.lockFg};font-family:Cinzel;font-weight:700;font-size:15px;display:flex;justify-content:center;padding-top:9px}
+.stds i.f{background:${T.passBg};color:${T.passFg}}.stds i.c{background:${T.actBg};color:${T.actFg};font-weight:900}
+.less{display:flex;gap:3px;margin-top:6px}.less i{flex:1;height:7px;background:${T.lockBg}}.less i.f{background:${T.passBg}}.less i.c{background:${T.actBg}}
+`,`
+${LOGO}
+<span class="top">Decide in 3</span>
+<h1>Legio<br><span>Chess</span></h1>
+<p class="tag S">Raise two armies. Let the engine judge.</p>
+<div class="hair h0"></div>
+<section class="ft"><div class="t"><span class="lab">Who wins? · No. 007</span><span class="dim">30 pts a side</span></div>
+ <h2>Queen vs Three Minors</h2>
+ <p class="ex">One queen against two bishops and a knight.</p>
+ <div class="duel"><div class="rod"></div><div><div class="fw">${flag('w',QUEEN,170,'ban')}</div><p><span>The Queen</span><b>30 pts</b></p></div>
+  <div><div class="fw">${flag('b',MINORS,170,'ban')}</div><p><span>Three Minors</span><b>30 pts</b></p></div><span class="vs S">vs</span></div>
+ <p class="note">Stockfish plays both sides.</p>
+ <a class="btn p">Watch Stockfish fight (2 games) <span>→</span></a>
+ <a class="btn e">Edit armies</a></section>
+<section class="rw" style="top:522px"><div class="hair"></div><div class="hd"><h3>Play</h3><span>Difficulty 5/10</span></div>
+ <div class="stds">${ROM.map((x,i)=>`<i class="${i<4?'f':i===4?'c':''}">${x}</i>`).join('')}</div></section>
+<section class="rw" style="top:668px"><div class="hair"></div><div class="hd"><h3>Learn</h3><span>Lesson 4 of 12</span></div>
+ <div class="less">${Array.from({length:12},(_,i)=>`<i class="${i<3?'f':i===3?'c':''}"></i>`).join('')}</div>
+ <p class="dim" style="margin-top:7px">Next: piece values — why a queen is worth 9</p></section>
+${tabs('Home')}`);
+
+const chip=(k,n)=>`<div class="ch" style="background-color:${T.toneW[k]}"><span class="pc">${G[k]}</span><b>${COST[k]} pt${COST[k]>1?'s':''}</b><em>×${n}</em></div>`;
+const army=pg('Legio Chess — Edit armies',`
+.hd h1{position:absolute;left:64px;top:21px;font-family:Cinzel;font-weight:900;font-size:22px;line-height:24px;letter-spacing:.03em;white-space:nowrap}
+.hd .btn{position:absolute;right:20px;top:10px}
+.seg{position:absolute;left:20px;right:20px;top:62px}
+.fl{position:absolute;left:20px;right:20px}.fl .t{display:flex;justify-content:space-between;margin-bottom:3px;color:var(--dim)}
+.fl .t b{font-weight:700;color:var(--text)}.fl .fw{height:24px;margin-bottom:5px}
+.fl.on .t span:first-child b{color:var(--at)}
+.rul{position:absolute;left:20px;right:20px;top:202px;height:22px;border-top:1px solid var(--acc);background:repeating-linear-gradient(90deg,var(--acc) 0 1px,transparent 1px 11.633px) 0 0/100% 4px no-repeat}
+.rul span{position:absolute;top:5px;font-weight:600;color:var(--dim);transform:translateX(-50%)}
+.rul em{position:absolute;left:50%;top:5px;transform:translateX(-50%);font-style:normal;font-weight:600;color:var(--at)}
+.cmp{position:absolute;left:20px;right:20px;top:272px;display:flex;justify-content:space-between}.cmp b{font-weight:700;color:var(--at)}
+.bw{position:absolute;left:9px;top:293px;width:372px;height:374px;background:${T.frameBg};box-shadow:${T.frameIn};color:${T.frameFg}}
+.bw .bd{position:absolute;left:18px;top:2px;width:352px;height:352px;font-size:38px}
+.bw .rk{position:absolute;left:1px;top:2px;width:17px;height:352px;display:grid;grid-template-rows:repeat(8,1fr)}
+.bw .fi{position:absolute;left:18px;bottom:1px;width:352px;height:18px;display:grid;grid-template-columns:repeat(8,1fr)}
+.bw i.c{font-style:normal;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px}
+.sq.hl{background:${T.hlFill}}
+.sq.hl:after{content:"";position:absolute;inset:0;z-index:1;--c:#1A0A0B;background:
+ linear-gradient(var(--c),var(--c)) 0 0/12px 3px,linear-gradient(var(--c),var(--c)) 0 0/3px 12px,
+ linear-gradient(var(--c),var(--c)) 100% 0/12px 3px,linear-gradient(var(--c),var(--c)) 100% 0/3px 12px,
+ linear-gradient(var(--c),var(--c)) 0 100%/12px 3px,linear-gradient(var(--c),var(--c)) 0 100%/3px 12px,
+ linear-gradient(var(--c),var(--c)) 100% 100%/12px 3px,linear-gradient(var(--c),var(--c)) 100% 100%/3px 12px;background-repeat:no-repeat}
+.sq.ok:after{content:"";width:14px;height:14px;border-radius:50%;background:#1A0A0B;box-shadow:0 0 0 3px rgba(252,246,232,.9)}
+.acts{position:absolute;left:9px;right:9px;top:672px;display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:6px}
+.chips{position:absolute;left:9px;right:9px;top:721px;display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.ch{position:relative;height:48px;color:var(--ink);box-shadow:0 0 0 1px var(--acc)}.ch .pc{position:absolute;left:4px;top:8px;font-size:30px;color:var(--ink)}
+.ch b{position:absolute;right:5px;top:5px;font-weight:700;line-height:16px}
+.ch em{position:absolute;right:5px;bottom:4px;font-style:normal;font-weight:600;line-height:16px}
+`,`
+${LOGO_S('left:20px;right:auto')}
+<div class="hd"><h1>Edit armies</h1><a class="btn p s">Run 2 games →</a></div>
+<div class="seg"><a class="on"><span class="pc">${G.K}</span>Editing White</a><a><span class="pc">${G.K}</span>Black</a></div>
+<div class="fl on" style="top:112px"><div class="t"><span><b>White</b> · The Queen</span><span><b>30 / 30</b> · 0 pts left</span></div><div class="fw">${flag('w',QUEEN,350)}</div>${legend('w',QUEEN)}</div>
+<div class="rul"><span style="left:0;transform:none">0</span><span style="left:33.33%">10</span><em>Points used</em><span style="left:66.66%">20</span><span style="left:100%;transform:translateX(-100%)">30</span></div>
+<div class="fl" style="top:226px"><div class="t"><span><b>Black</b> · Three Minors</span><span><b>30 / 30</b> · 0 pts left</span></div><div class="fw">${flag('b',MINORS,350)}</div></div>
+<div class="cmp"><b>Equal points</b><span class="dim">Tap a piece to remove or swap it</span></div>
+<div class="bw"><div class="rk">${[8,7,6,5,4,3,2,1].map(n=>`<i class="c">${n}</i>`).join('')}</div><div class="bd">${board(START,{d1:'hl',c1:'ok',f1:'ok',g1:'ok'})}</div><div class="fi">${'abcdefgh'.split('').map(n=>`<i class="c">${n}</i>`).join('')}</div></div>
+<div class="acts"><a class="btn"><span class="pc">${G.Q}</span>Remove (+9 pts)</a><a class="btn">Swap</a><a class="btn">Undo</a></div>
+<div class="chips">${chip('Q',1)}${chip('R',2)}${chip('B',0)}${chip('N',1)}${chip('P',8)}</div>
+${tabs('Battle')}`);
+
+const W=318,H=108,MOVES=47;const p2=pts(G2,W,H,5);const area=`${line(p2)}L${W} ${H/2}L0 ${H/2}Z`;
+const result=pg('Legio Chess — Result',`
+.hd{position:absolute;left:20px;top:16px;color:var(--dim)}
+.who{position:absolute;left:20px;top:42px;font-family:Cinzel;font-weight:900;font-size:21px;line-height:22px;letter-spacing:.04em;color:var(--at)}
+.score{position:absolute;left:18px;top:72px;font-family:Cinzel;font-weight:900;font-size:70px;line-height:58px;white-space:nowrap}
+.score i{font-style:normal;font-weight:700;color:var(--acc);margin:0 10px}
+.sl{position:absolute;left:20px;top:138px;font-size:16px;line-height:20px;font-weight:700}
+.names{position:absolute;left:20px;right:20px;top:172px;display:grid;grid-template-columns:1fr 1fr;gap:10px;font-weight:600}
+.names span{display:flex;justify-content:space-between}.names b{font-weight:700}.names .w,.names .w b{color:var(--at)}
+.rod{position:absolute;left:14px;right:14px;top:194px}
+.pod{position:absolute;left:20px;right:20px;top:199px;display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
+.pod .fw{height:86px}.pod .s .fw{height:46px}
+.verd{position:absolute;left:20px;top:278px;width:240px;font-size:25px;line-height:27px;white-space:nowrap}
+.pod+.verd{top:253px;width:170px;white-space:normal}
+.gr{position:absolute;left:20px;right:20px;top:326px;height:270px}
+.gr .t{display:flex;justify-content:space-between;padding:9px 0 7px}.gr .t b{font-weight:700}
+.gr svg{position:absolute;left:32px;top:92px;overflow:visible}
+.gr .cap{position:absolute;left:0;right:0;top:232px;color:var(--dim)}
+.acts{position:absolute;left:20px;right:20px;top:614px;display:grid;grid-template-columns:1fr 1fr;gap:8px}.acts .p{grid-column:1/3}
+`,`
+${LOGO_S()}
+<div class="hd">Queen vs Three Minors · 2 games</div>
+<div class="who">Three Minors win</div>
+<div class="score">1<i>–</i>0</div>
+<p class="sl">Three Minors 1 – 0 · 1 draw</p>
+<div class="names"><span>The Queen<b>0 wins</b></span><span class="w">Three Minors<b>1 win</b></span></div>
+<div class="rod"></div>
+<section class="pod">
+ <div class="s"><div class="fw">${flag('w',QUEEN,170,'ban')}</div></div>
+ <div><div class="fw">${flag('b',MINORS,170,'ban')}</div></div>
+</section>
+<p class="verd S">The Minors<br>hold the field.</p>
+<section class="gr"><div class="hair"></div><div class="t"><b>Who was ahead</b><span class="dim">Engine evaluation</span></div>
+ <div class="seg"><a>Game 1 · draw</a><a class="on">Game 2 · Minors won</a></div>
+ <svg width="${W}" height="${H+24}" viewBox="0 0 ${W} ${H+24}">
+  <defs><clipPath id="up"><rect width="${W}" height="${H/2}"/></clipPath><clipPath id="dn"><rect y="${H/2}" width="${W}" height="${H/2}"/></clipPath>
+   <pattern id="hx" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="${T.dnFill}"/><rect width="2" height="7" fill="${T.dnPat}" opacity=".7"/></pattern></defs>
+  <path d="${area}" fill="${T.upFill}" clip-path="url(#up)"/><path d="${area}" fill="url(#hx)" clip-path="url(#dn)"/>
+  <path d="${line(p2)}" fill="none" stroke="${T.accText}" stroke-width="2" stroke-linejoin="round"/>
+  <line x1="-6" x2="${W}" y1="${H/2}" y2="${H/2}" stroke="${T.dim}" stroke-width="1"/>
+  <text x="-12" y="${H/2+5}" fill="${T.dim}" font-size="14" font-weight="600" font-family="Inter" text-anchor="end">0</text>
+  ${Array.from({length:MOVES+1},(_,m)=>m%5===0?`<line x1="${(m/MOVES*W).toFixed(1)}" x2="${(m/MOVES*W).toFixed(1)}" y1="${H}" y2="${H+(m%10===0?7:4)}" stroke="${T.acc}" stroke-width="1"/>`:'').join('')}
+  <line x1="0" x2="${W}" y1="${H}" y2="${H}" stroke="${T.acc}"/>
+  ${[10,20,30,40].map(m=>`<text x="${(m/MOVES*W).toFixed(1)}" y="${H+22}" fill="${T.dim}" font-size="14" font-weight="500" font-family="Inter" text-anchor="middle">${m}</text>`).join('')}
+  <text x="0" y="${H+22}" fill="${T.dim}" font-size="14" font-weight="500" font-family="Inter">Move</text>
+  <text x="60" y="14" fill="${T.text}" font-size="14" font-weight="600" font-family="Inter">Queen better</text>
+  <text x="2" y="${H-8}" fill="${T.text}" font-size="14" font-weight="600" font-family="Inter">Minors better</text>
+  <text x="${W}" y="14" fill="${T.accText}" font-size="14" font-weight="700" font-family="Inter" text-anchor="end">Mate on move 47</text>
+ </svg>
+ <p class="cap">Above 0 = Queen side better, below 0 = Minors better</p></section>
+<div class="acts"><a class="btn p">Share card <span>→</span></a><a class="btn">Rematch</a><a class="btn">Edit armies</a></div>
+${tabs('Battle')}`);
+return {home,army,result};
+}
+export default make(DARK);

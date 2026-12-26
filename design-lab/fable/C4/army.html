@@ -1,0 +1,69 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=390,initial-scale=1"><title>Chess Legion — Raise your colours</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>*{box-sizing:border-box;margin:0;padding:0}html,body{width:390px;height:844px;overflow:hidden}body{position:relative;-webkit-font-smoothing:antialiased}
+.pc{font-family:"Apple Symbols","Arial Unicode MS","Noto Sans Symbols 2","Segoe UI Symbol",sans-serif;line-height:1;font-style:normal;display:inline-block}
+.bd{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr)}
+.sq{display:flex;align-items:center;justify-content:center;font-style:normal;position:relative}
+
+:root{--night:#0B0E1A;--ink:#0B0E1A;--iv:#F1ECDF;--verm:#E8432E;--cob:#2C4BDB;--saf:#F3B62F;--gr:#3B4152;--dim:#9AA1B8;--line:#262B3D;--br:#B98B4F;--hi:#E6C387;--pan:#12162A}
+body{background:var(--night);color:var(--iv);font-family:Archivo,sans-serif;font-size:13px;font-weight:500}
+.X{font-stretch:125%;font-weight:800}.N{font-stretch:62%;font-weight:900;text-transform:uppercase;line-height:.8}
+.lab{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;font-stretch:105%}
+.S{font-family:"Instrument Serif",serif;font-style:italic;font-weight:400}.dim{color:var(--dim)}.hi{color:var(--hi)}
+.hair{height:1px;background:linear-gradient(90deg,var(--br),rgba(185,139,79,.15))}
+.flag{display:flex;width:100%;height:100%;background:repeating-linear-gradient(135deg,#3B4152 0 2px,transparent 2px 7px);box-shadow:inset 0 0 0 1px var(--gr)}
+.flag i{font-style:normal;display:flex;align-items:flex-end;justify-content:center;padding-bottom:5px;min-width:0;position:relative}
+.flag .pc.out{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font-size:15px;margin-bottom:2px}
+.lg{list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:3px 10px;font-size:12px;font-weight:600;line-height:15px}
+.lg li{display:flex;align-items:center;gap:6px;white-space:nowrap}.lg s{width:10px;height:10px;flex:none;box-shadow:0 0 0 1px rgba(241,236,223,.35)}
+.tabs{position:absolute;left:0;right:0;bottom:0;height:62px;display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--br);background:var(--night)}
+.tabs a{display:flex;align-items:center;justify-content:center;font-stretch:118%;font-weight:800;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--dim)}
+.tabs a.on{background:var(--iv);color:var(--ink)}
+.pw{color:#fff;text-shadow:0 1px 0 #0B0E1A,0 -1px 0 #0B0E1A,1px 0 0 #0B0E1A,-1px 0 0 #0B0E1A,1px 1px 0 #0B0E1A,-1px 1px 0 #0B0E1A}
+.pb{color:#0B0E1A;text-shadow:0 1px 0 rgba(241,236,223,.8),0 -1px 0 rgba(241,236,223,.55),1px 0 0 rgba(241,236,223,.55),-1px 0 0 rgba(241,236,223,.55)}
+.flag .pc,.ch .pc{text-shadow:none}.flag .pc:not(.out),.ch .pc{color:inherit}
+.sq.l{background:#D8D2C2}.sq.d{background:#4C5FA3}
+.cta{display:flex;align-items:center;justify-content:space-between;height:52px;padding:0 18px;background:var(--iv);color:var(--ink);font-stretch:125%;font-weight:900;font-size:17px;text-transform:uppercase;letter-spacing:-.01em}
+.cta.o{background:transparent;color:var(--iv);box-shadow:inset 0 0 0 1.5px var(--br)}
+.cta span{font-size:20px;font-weight:500}
+.sub{margin-top:8px;font-size:13px;color:var(--dim);display:flex;justify-content:space-between}
+.seg{display:grid;grid-template-columns:1fr 1fr;height:36px;box-shadow:inset 0 0 0 1px var(--br)}
+.seg a{display:flex;align-items:center;justify-content:center;gap:7px;font-weight:700;font-size:13px;color:var(--dim)}
+.seg a.on{background:var(--iv);color:var(--ink)}.seg a b{font-weight:800;font-stretch:112%}
+
+.hd{position:absolute;left:16px;right:16px;top:14px}.hd h1{font-size:22px;letter-spacing:-.03em;text-transform:uppercase;margin-top:5px;white-space:nowrap}
+.seg{position:absolute;left:16px;right:16px;top:66px}
+.fl{position:absolute;left:16px;right:16px}.fl .t{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px;font-size:13px;color:var(--dim)}
+.fl .t b{font-weight:800;color:var(--iv)}.fl .fw{height:34px;margin-bottom:6px}
+.fl.on .t span:first-child b{color:var(--hi)}
+.rul{position:absolute;left:16px;right:16px;top:216px;height:22px;border-top:1px solid var(--br);background:repeating-linear-gradient(90deg,var(--br) 0 1px,transparent 1px 11.9px) 0 0/100% 5px no-repeat}
+.rul span{position:absolute;top:7px;font-size:12px;font-weight:700;color:var(--hi);transform:translateX(-50%)}
+.rul span:first-child{transform:none}
+.rul em{position:absolute;left:50%;top:7px;transform:translateX(-50%);font-style:normal;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--saf);background:var(--night);padding:0 8px}
+.bw{position:absolute;left:16px;top:346px;width:300px;height:300px;background:var(--pan);box-shadow:inset 0 0 0 1.5px var(--br);color:var(--hi)}
+.bw .bd{position:absolute;left:22px;top:5px;width:273px;height:273px;font-size:30px}
+.bw .rk{position:absolute;left:0;top:5px;width:22px;height:273px;display:grid;grid-template-rows:repeat(8,1fr)}
+.bw .fi{position:absolute;left:22px;bottom:1px;width:273px;height:20px;display:grid;grid-template-columns:repeat(8,1fr)}
+.bw i.c{font-style:normal;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;font-stretch:110%}
+.sq.hl{background:#F6DE9C}
+.sq.hl:after{content:"";position:absolute;inset:0;z-index:1;--c:#0B0E1A;background:
+ linear-gradient(var(--c),var(--c)) 0 0/11px 3px,linear-gradient(var(--c),var(--c)) 0 0/3px 11px,
+ linear-gradient(var(--c),var(--c)) 100% 0/11px 3px,linear-gradient(var(--c),var(--c)) 100% 0/3px 11px,
+ linear-gradient(var(--c),var(--c)) 0 100%/11px 3px,linear-gradient(var(--c),var(--c)) 0 100%/3px 11px,
+ linear-gradient(var(--c),var(--c)) 100% 100%/11px 3px,linear-gradient(var(--c),var(--c)) 100% 100%/3px 11px;background-repeat:no-repeat}
+.chips{position:absolute;left:322px;top:346px;width:52px;height:300px;display:grid;grid-template-rows:repeat(5,1fr);gap:4px}
+.ch{position:relative}.ch .pc{position:absolute;left:4px;bottom:4px;font-size:25px}.ch b{position:absolute;right:5px;top:3px;font-size:14px;font-weight:900;font-stretch:110%}
+.ch em{position:absolute;right:4px;bottom:4px;font-style:normal;font-weight:800;font-size:12px}
+.ch.on{box-shadow:0 0 0 2px var(--night),0 0 0 4px var(--hi)}
+.go{position:absolute;left:16px;right:16px;top:660px}
+</style></head><body>
+<div class="hd"><span class="lab dim">Queen vs Three Minors</span><h1 class="X">Raise your colours</h1></div>
+<div class="seg"><a class="on"><span class="pc">♚</span><b>Editing White</b></a><a><span class="pc">♚</span>Black</a></div>
+<div class="fl on" style="top:114px"><div class="t"><span><b>White</b> · The Queen</span><span><b>30 / 30 pts</b> · 0 unspent</span></div><div class="fw"><div class="flag"><i style="width:30.000%;background:#E8432E;color:#0B0E1A"><span class="pc" style="font-size:18px">♛</span></i><i style="width:33.333%;background:#2C4BDB;color:#F1ECDF"><span class="pc" style="font-size:18px">♜</span></i><i style="width:10.000%;background:#F1ECDF;color:#0B0E1A"><span class="pc" style="font-size:18px">♞</span></i><i style="width:26.667%;background:#3B4152;color:#F1ECDF"><span class="pc" style="font-size:18px">♟︎</span></i></div></div><ul class="lg"><li><s style="background:#E8432E"></s>1 queen · 9 pts</li><li><s style="background:#2C4BDB"></s>2 rooks · 10 pts</li><li><s style="background:#F1ECDF"></s>1 knight · 3 pts</li><li><s style="background:#3B4152"></s>8 pawns · 8 pts</li></ul></div>
+<div class="rul"><span style="left:0">0</span><span style="left:33.33%">10</span><span style="left:66.66%">20</span><span style="left:100%;transform:translateX(-100%)">30</span><em>= Level</em></div>
+<div class="fl " style="top:246px"><div class="t"><span><b>Black</b> · Three Minors</span><span><b>30 / 30 pts</b> · 0 unspent</span></div><div class="fw"><div class="flag"><i style="width:33.333%;background:#2C4BDB;color:#F1ECDF"><span class="pc" style="font-size:18px">♜</span></i><i style="width:20.000%;background:#F3B62F;color:#0B0E1A"><span class="pc" style="font-size:18px">♝</span></i><i style="width:20.000%;background:#F1ECDF;color:#0B0E1A"><span class="pc" style="font-size:18px">♞</span></i><i style="width:26.667%;background:#3B4152;color:#F1ECDF"><span class="pc" style="font-size:18px">♟︎</span></i></div></div><ul class="lg"><li><s style="background:#2C4BDB"></s>2 rooks · 10 pts</li><li><s style="background:#F3B62F"></s>2 bishops · 6 pts</li><li><s style="background:#F1ECDF"></s>2 knights · 6 pts</li><li><s style="background:#3B4152"></s>8 pawns · 8 pts</li></ul></div>
+<div class="bw"><div class="rk"><i class="c">8</i><i class="c">7</i><i class="c">6</i><i class="c">5</i><i class="c">4</i><i class="c">3</i><i class="c">2</i><i class="c">1</i></div><div class="bd"><i class="sq l "><span class="pc pb ">♜</span></i><i class="sq d "><span class="pc pb ">♞</span></i><i class="sq l "><span class="pc pb ">♝</span></i><i class="sq d "></i><i class="sq l "><span class="pc pb ">♚</span></i><i class="sq d "><span class="pc pb ">♝</span></i><i class="sq l "><span class="pc pb ">♞</span></i><i class="sq d "><span class="pc pb ">♜</span></i><i class="sq d "><span class="pc pb ">♟︎</span></i><i class="sq l "><span class="pc pb ">♟︎</span></i><i class="sq d "><span class="pc pb ">♟︎</span></i><i class="sq l "><span class="pc pb ">♟︎</span></i><i class="sq d "><span class="pc pb ">♟︎</span></i><i class="sq l "><span class="pc pb ">♟︎</span></i><i class="sq d "><span class="pc pb ">♟︎</span></i><i class="sq l "><span class="pc pb ">♟︎</span></i><i class="sq l "></i><i class="sq d "></i><i class="sq l "></i><i class="sq d "></i><i class="sq l "></i><i class="sq d "></i><i class="sq l "></i><i class="sq d "></i><i class="sq d "></i><i class="sq l "></i><i class="sq d "></i><i class="sq l "></i><i class="sq d "></i><i class="sq l "></i><i class="sq d "></i><i class="sq l "></i><i class="sq l "></i><i class="sq d "></i><i class="sq l "></i><i class="sq d "></i><i class="sq l "></i><i class="sq d "></i><i class="sq l "></i><i class="sq d "></i><i class="sq d "></i><i class="sq l "></i><i class="sq d "></i><i class="sq l "></i><i class="sq d "></i><i class="sq l "></i><i class="sq d "></i><i class="sq l "></i><i class="sq l "><span class="pc pw ">♟︎</span></i><i class="sq d "><span class="pc pw ">♟︎</span></i><i class="sq l "><span class="pc pw ">♟︎</span></i><i class="sq d "><span class="pc pw ">♟︎</span></i><i class="sq l "><span class="pc pw ">♟︎</span></i><i class="sq d "><span class="pc pw ">♟︎</span></i><i class="sq l "><span class="pc pw ">♟︎</span></i><i class="sq d "><span class="pc pw ">♟︎</span></i><i class="sq d "><span class="pc pw ">♜</span></i><i class="sq l "><span class="pc pw ">♞</span></i><i class="sq d "></i><i class="sq l hl"><span class="pc pw ">♛</span></i><i class="sq d "><span class="pc pw ">♚</span></i><i class="sq l "></i><i class="sq d "></i><i class="sq l "><span class="pc pw ">♜</span></i></div><div class="fi"><i class="c">a</i><i class="c">b</i><i class="c">c</i><i class="c">d</i><i class="c">e</i><i class="c">f</i><i class="c">g</i><i class="c">h</i></div></div>
+<div class="chips"><div class="ch on" style="background:#E8432E;color:#0B0E1A"><span class="pc">♛</span><b>9</b><em>×1</em></div><div class="ch " style="background:#2C4BDB;color:#F1ECDF"><span class="pc">♜</span><b>5</b><em>×2</em></div><div class="ch " style="background:#F3B62F;color:#0B0E1A"><span class="pc">♝</span><b>3</b><em>×0</em></div><div class="ch " style="background:#F1ECDF;color:#0B0E1A"><span class="pc">♞</span><b>3</b><em>×1</em></div><div class="ch " style="background:#3B4152;color:#F1ECDF"><span class="pc">♟︎</span><b>1</b><em>×8</em></div></div>
+<div class="go"><a class="cta">Run 2 games <span>→</span></a><p class="sub"><span>Stockfish plays both sides · level X</span><span>Queen on d1</span></p></div>
+<nav class="tabs"><a class="">Home</a><a class="on">Battle</a><a class="">Play</a><a class="">Learn</a></nav></body></html>

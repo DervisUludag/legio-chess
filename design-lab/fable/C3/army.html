@@ -1,0 +1,52 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=390,initial-scale=1"><title>Chess Legion — Raise your colours</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>*{box-sizing:border-box;margin:0;padding:0}html,body{width:390px;height:844px;overflow:hidden}body{position:relative;-webkit-font-smoothing:antialiased}
+.pc{font-family:"Apple Symbols","Arial Unicode MS","Noto Sans Symbols 2","Segoe UI Symbol",sans-serif;line-height:1;font-style:normal;display:inline-block}
+.bd{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr)}
+.sq{display:flex;align-items:center;justify-content:center;font-style:normal;position:relative}
+
+:root{--night:#0B0E1A;--ink:#0B0E1A;--iv:#F1ECDF;--verm:#E8432E;--cob:#2C4BDB;--saf:#F3B62F;--gr:#3B4152;--dim:#8189A3;--line:#262B3D}
+body{background:var(--night);color:var(--iv);font-family:Archivo,sans-serif;font-size:12px;font-weight:500}
+.X{font-stretch:125%;font-weight:800}.N{font-stretch:62%;font-weight:900;text-transform:uppercase;line-height:.8}
+.lab{font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-stretch:110%}
+.S{font-family:"Instrument Serif",serif;font-style:italic;font-weight:400}.dim{color:var(--dim)}
+.flag{display:flex;width:100%;height:100%}.flag i{font-style:normal;position:relative;min-width:0}
+.flag i .pc{position:absolute;left:0;right:0;text-align:center;bottom:5px;font-size:16px}.flag i b{position:absolute;left:0;right:0;text-align:center;top:6px;font-size:11px;font-weight:800;font-stretch:105%}
+.tabs{position:absolute;left:0;right:0;bottom:0;height:62px;display:grid;grid-template-columns:repeat(4,1fr);border-top:2px solid var(--iv);background:var(--night)}
+.tabs a{display:flex;align-items:center;justify-content:center;font-stretch:118%;font-weight:800;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--dim)}
+.tabs a.on{background:var(--iv);color:var(--ink)}
+.pw{color:#fff;text-shadow:0 1px 0 #0B0E1A,0 -1px 0 #0B0E1A,1px 0 0 #0B0E1A,-1px 0 0 #0B0E1A,1px 1px 0 #0B0E1A,-1px 1px 0 #0B0E1A}
+.pb{color:#0B0E1A;text-shadow:0 1px 0 rgba(241,236,223,.75),0 -1px 0 rgba(241,236,223,.5),1px 0 0 rgba(241,236,223,.5),-1px 0 0 rgba(241,236,223,.5)}
+.sq.l{background:#EDE7D8}.sq.d{background:#2C4BDB}
+.cta{display:flex;align-items:center;justify-content:space-between;height:52px;padding:0 18px;background:var(--iv);color:var(--ink);font-stretch:125%;font-weight:900;font-size:17px;text-transform:uppercase;letter-spacing:-.01em}
+.cta.o{background:transparent;color:var(--iv);box-shadow:inset 0 0 0 2px var(--iv)}
+.cta span{font-size:20px;font-weight:500}
+.hatch{background:repeating-linear-gradient(135deg,var(--gr) 0 2px,transparent 2px 7px)}
+
+.hd{position:absolute;left:16px;right:16px;top:18px}.hd h1{font-size:23px;letter-spacing:-.03em;text-transform:uppercase;margin-top:8px;white-space:nowrap}
+.fl{position:absolute;left:16px;right:16px}.fl .t{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;font-weight:700;font-size:13px}
+.fl .t b{font-weight:800;font-stretch:115%}.fl .fw{height:48px}
+.eq{position:absolute;left:16px;right:16px;top:158px;height:22px;display:flex;align-items:center;gap:8px}
+.eq:before,.eq:after{content:"";flex:1;height:2px;background:var(--line)}
+.eq span{color:var(--saf)}
+.bw{position:absolute;left:16px;top:262px;width:358px;height:348px;background:var(--iv);color:var(--ink)}
+.bw .bd{position:absolute;left:22px;top:6px;width:330px;height:320px;font-size:35px}
+.bw .rk{position:absolute;left:0;top:6px;width:22px;height:320px;display:grid;grid-template-rows:repeat(8,1fr)}
+.bw .fi{position:absolute;left:22px;bottom:0;width:330px;height:22px;display:grid;grid-template-columns:repeat(8,1fr)}
+.bw i.c{font-style:normal;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:10.5px;font-stretch:115%}
+.sq.hl{box-shadow:inset 0 0 0 3px var(--saf)}
+.chips{position:absolute;left:16px;right:16px;top:622px;display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.ch{height:58px;position:relative}.ch .pc{position:absolute;left:7px;bottom:5px;font-size:30px}.ch b{position:absolute;right:7px;top:5px;font-size:15px;font-weight:900;font-stretch:115%}
+.ch em{position:absolute;right:7px;bottom:6px;font-style:normal;font-weight:700;font-size:11px;opacity:.85}
+.ch.on{outline:2px solid var(--iv);outline-offset:2px}
+.go{position:absolute;left:16px;right:16px;top:698px}
+</style></head><body>
+<div class="hd"><span class="lab dim">Queen vs Three Minors · 30 pts a side</span><h1 class="X">Raise your colours</h1></div>
+<div class="fl" style="top:84px"><div class="t"><span>White · The Queen</span><b>30 / 30</b></div><div class="fw"><div class="flag"><i style="flex:9;background:#E8432E;color:#0B0E1A"><span class="pc">♛</span><b>9</b></i><i style="flex:10;background:#2C4BDB;color:#F1ECDF"><span class="pc">♜</span><b>10</b></i><i style="flex:3;background:#F1ECDF;color:#0B0E1A"><span class="pc">♞</span><b>3</b></i><i style="flex:8;background:#3B4152;color:#F1ECDF"><span class="pc">♟︎</span><b>8</b></i></div></div></div>
+<div class="eq"><span class="lab">= Level · 30 : 30</span></div>
+<div class="fl" style="top:184px"><div class="t"><span>Black · Three Minors</span><b>30 / 30</b></div><div class="fw"><div class="flag"><i style="flex:10;background:#2C4BDB;color:#F1ECDF"><span class="pc">♜</span><b>10</b></i><i style="flex:6;background:#F3B62F;color:#0B0E1A"><span class="pc">♝</span><b>6</b></i><i style="flex:6;background:#F1ECDF;color:#0B0E1A"><span class="pc">♞</span><b>6</b></i><i style="flex:8;background:#3B4152;color:#F1ECDF"><span class="pc">♟︎</span><b>8</b></i></div></div></div>
+<div class="bw"><div class="rk"><i class="c">8</i><i class="c">7</i><i class="c">6</i><i class="c">5</i><i class="c">4</i><i class="c">3</i><i class="c">2</i><i class="c">1</i></div><div class="bd"><i class="sq l "><span class="pc pb ">♜</span></i><i class="sq d "><span class="pc pb ">♞</span></i><i class="sq l "><span class="pc pb ">♝</span></i><i class="sq d "></i><i class="sq l "><span class="pc pb ">♚</span></i><i class="sq d "><span class="pc pb ">♝</span></i><i class="sq l "><span class="pc pb ">♞</span></i><i class="sq d "><span class="pc pb ">♜</span></i><i class="sq d "><span class="pc pb ">♟︎</span></i><i class="sq l "><span class="pc pb ">♟︎</span></i><i class="sq d "><span class="pc pb ">♟︎</span></i><i class="sq l "><span class="pc pb ">♟︎</span></i><i class="sq d "><span class="pc pb ">♟︎</span></i><i class="sq l "><span class="pc pb ">♟︎</span></i><i class="sq d "><span class="pc pb ">♟︎</span></i><i class="sq l "><span class="pc pb ">♟︎</span></i><i class="sq l "></i><i class="sq d "></i><i class="sq l "></i><i class="sq d "></i><i class="sq l "></i><i class="sq d "></i><i class="sq l "></i><i class="sq d "></i><i class="sq d "></i><i class="sq l "></i><i class="sq d "></i><i class="sq l "></i><i class="sq d "></i><i class="sq l "></i><i class="sq d "></i><i class="sq l "></i><i class="sq l "></i><i class="sq d "></i><i class="sq l "></i><i class="sq d "></i><i class="sq l "></i><i class="sq d "></i><i class="sq l "></i><i class="sq d "></i><i class="sq d "></i><i class="sq l "></i><i class="sq d "></i><i class="sq l "></i><i class="sq d "></i><i class="sq l "></i><i class="sq d "></i><i class="sq l "></i><i class="sq l "><span class="pc pw ">♟︎</span></i><i class="sq d "><span class="pc pw ">♟︎</span></i><i class="sq l "><span class="pc pw ">♟︎</span></i><i class="sq d "><span class="pc pw ">♟︎</span></i><i class="sq l "><span class="pc pw ">♟︎</span></i><i class="sq d "><span class="pc pw ">♟︎</span></i><i class="sq l "><span class="pc pw ">♟︎</span></i><i class="sq d "><span class="pc pw ">♟︎</span></i><i class="sq d "><span class="pc pw ">♜</span></i><i class="sq l "><span class="pc pw ">♞</span></i><i class="sq d "></i><i class="sq l hl"><span class="pc pw ">♛</span></i><i class="sq d "><span class="pc pw ">♚</span></i><i class="sq l "></i><i class="sq d "></i><i class="sq l "><span class="pc pw ">♜</span></i></div><div class="fi"><i class="c">a</i><i class="c">b</i><i class="c">c</i><i class="c">d</i><i class="c">e</i><i class="c">f</i><i class="c">g</i><i class="c">h</i></div></div>
+<div class="chips"><div class="ch on" style="background:#E8432E;color:#0B0E1A"><span class="pc">♛</span><b>9</b><em>×1</em></div><div class="ch " style="background:#2C4BDB;color:#F1ECDF"><span class="pc">♜</span><b>5</b><em>×2</em></div><div class="ch " style="background:#F3B62F;color:#0B0E1A"><span class="pc">♝</span><b>3</b><em>×0</em></div><div class="ch " style="background:#F1ECDF;color:#0B0E1A"><span class="pc">♞</span><b>3</b><em>×1</em></div><div class="ch " style="background:#3B4152;color:#F1ECDF"><span class="pc">♟︎</span><b>1</b><em>×8</em></div></div>
+<a class="cta go">Run 6 games <span>→</span></a>
+<nav class="tabs"><a class="on">Battle</a><a class="">Play</a><a class="">Learn</a><a class="">Share</a></nav></body></html>

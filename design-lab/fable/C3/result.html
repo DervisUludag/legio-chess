@@ -1,0 +1,65 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=390,initial-scale=1"><title>Chess Legion — Result</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>*{box-sizing:border-box;margin:0;padding:0}html,body{width:390px;height:844px;overflow:hidden}body{position:relative;-webkit-font-smoothing:antialiased}
+.pc{font-family:"Apple Symbols","Arial Unicode MS","Noto Sans Symbols 2","Segoe UI Symbol",sans-serif;line-height:1;font-style:normal;display:inline-block}
+.bd{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr)}
+.sq{display:flex;align-items:center;justify-content:center;font-style:normal;position:relative}
+
+:root{--night:#0B0E1A;--ink:#0B0E1A;--iv:#F1ECDF;--verm:#E8432E;--cob:#2C4BDB;--saf:#F3B62F;--gr:#3B4152;--dim:#8189A3;--line:#262B3D}
+body{background:var(--night);color:var(--iv);font-family:Archivo,sans-serif;font-size:12px;font-weight:500}
+.X{font-stretch:125%;font-weight:800}.N{font-stretch:62%;font-weight:900;text-transform:uppercase;line-height:.8}
+.lab{font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-stretch:110%}
+.S{font-family:"Instrument Serif",serif;font-style:italic;font-weight:400}.dim{color:var(--dim)}
+.flag{display:flex;width:100%;height:100%}.flag i{font-style:normal;position:relative;min-width:0}
+.flag i .pc{position:absolute;left:0;right:0;text-align:center;bottom:5px;font-size:16px}.flag i b{position:absolute;left:0;right:0;text-align:center;top:6px;font-size:11px;font-weight:800;font-stretch:105%}
+.tabs{position:absolute;left:0;right:0;bottom:0;height:62px;display:grid;grid-template-columns:repeat(4,1fr);border-top:2px solid var(--iv);background:var(--night)}
+.tabs a{display:flex;align-items:center;justify-content:center;font-stretch:118%;font-weight:800;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--dim)}
+.tabs a.on{background:var(--iv);color:var(--ink)}
+.pw{color:#fff;text-shadow:0 1px 0 #0B0E1A,0 -1px 0 #0B0E1A,1px 0 0 #0B0E1A,-1px 0 0 #0B0E1A,1px 1px 0 #0B0E1A,-1px 1px 0 #0B0E1A}
+.pb{color:#0B0E1A;text-shadow:0 1px 0 rgba(241,236,223,.75),0 -1px 0 rgba(241,236,223,.5),1px 0 0 rgba(241,236,223,.5),-1px 0 0 rgba(241,236,223,.5)}
+.sq.l{background:#EDE7D8}.sq.d{background:#2C4BDB}
+.cta{display:flex;align-items:center;justify-content:space-between;height:52px;padding:0 18px;background:var(--iv);color:var(--ink);font-stretch:125%;font-weight:900;font-size:17px;text-transform:uppercase;letter-spacing:-.01em}
+.cta.o{background:transparent;color:var(--iv);box-shadow:inset 0 0 0 2px var(--iv)}
+.cta span{font-size:20px;font-weight:500}
+.hatch{background:repeating-linear-gradient(135deg,var(--gr) 0 2px,transparent 2px 7px)}
+
+.hd{position:absolute;left:16px;right:16px;top:18px;display:flex;justify-content:space-between}
+.pod{position:absolute;left:16px;right:16px;top:44px;height:262px;display:grid;grid-template-columns:172px 60px 1fr;gap:8px;align-items:end}
+.col{display:flex;flex-direction:column}.col .n{font-size:176px;letter-spacing:-.03em;margin-bottom:8px;line-height:.74}
+.col.l .n{color:transparent;-webkit-text-stroke:2px var(--dim)}
+.col .fw{height:96px}.col.l .fw{height:34px;opacity:.4}.col p{margin-top:7px;font-weight:800;font-size:12px;font-stretch:112%;text-transform:uppercase;white-space:nowrap}
+.col.d .fw{height:34px;box-shadow:inset 0 0 0 2px var(--gr)}.col.d p{color:var(--dim);font-size:10.5px}.col.l p{color:var(--dim)}
+.verd{position:absolute;left:16px;right:16px;top:322px}.verd h2{font-size:52px;line-height:.95;letter-spacing:-.01em}
+.verd .lab{display:block;margin-top:8px;color:var(--saf)}
+.gr{position:absolute;left:16px;right:16px;top:418px;height:150px;border-top:2px solid var(--line)}
+.gr .t{display:flex;justify-content:space-between;padding-top:9px}.gr svg{position:absolute;left:0;top:32px;overflow:visible}
+.rows{position:absolute;left:16px;right:16px;top:582px}
+.rows div{display:grid;grid-template-columns:44px 1fr auto;align-items:center;height:36px;border-top:2px solid var(--line);font-weight:600;font-size:13px}
+.rows b{font-weight:900;font-stretch:115%}
+.acts{position:absolute;left:16px;right:16px;top:672px;display:grid;grid-template-columns:1.2fr 1fr;gap:6px}.acts .cta{font-size:15px;padding:0 14px}
+</style></head><body>
+<div class="hd"><span class="lab dim">Queen vs Three Minors</span><span class="lab dim">2 games · level X</span></div>
+<section class="pod">
+ <div class="col w"><span class="N n">1</span><div class="fw"><div class="flag"><i style="flex:10;background:#2C4BDB;color:#F1ECDF"><span class="pc">♜</span><b>10</b></i><i style="flex:6;background:#F3B62F;color:#0B0E1A"><span class="pc">♝</span><b>6</b></i><i style="flex:6;background:#F1ECDF;color:#0B0E1A"><span class="pc">♞</span><b>6</b></i><i style="flex:8;background:#3B4152;color:#F1ECDF"><span class="pc">♟︎</span><b>8</b></i></div></div><p>Three Minors</p></div>
+ <div class="col d"><div class="fw hatch"></div><p>1 draw</p></div>
+ <div class="col l"><span class="N n">0</span><div class="fw"><div class="flag"><i style="flex:9;background:#E8432E;color:#0B0E1A"></i><i style="flex:10;background:#2C4BDB;color:#F1ECDF"></i><i style="flex:3;background:#F1ECDF;color:#0B0E1A"></i><i style="flex:8;background:#3B4152;color:#F1ECDF"></i></div></div><p>The Queen</p></div>
+</section>
+<div class="verd"><h2 class="S">The Minors hold.</h2><span class="lab">Three Minors 1 – 0 · 1 draw</span></div>
+<section class="gr"><div class="t"><span class="lab">Who was ahead</span><span class="lab dim">engine eval · game 2</span></div>
+ <svg width="326" height="120" viewBox="0 0 326 120">
+  <defs><clipPath id="up"><rect width="326" height="52"/></clipPath><clipPath id="dn"><rect y="52" width="326" height="52"/></clipPath></defs>
+  <path d="M0 48.9L10 46.8L20 44.7L29.9 42.6L39.9 39.5L49.9 40.6L59.9 43.7L69.8 42.6L79.8 46.8L89.8 49.9L99.8 54.1L109.7 53L119.7 58.2L129.7 61.4L139.7 60.3L149.6 66.6L159.6 71.8L169.6 69.7L179.6 77L189.5 84.2L199.5 83.2L209.5 91.5L219.5 99.8L229.4 104L239.4 104L239.4 52L0 52Z" fill="#E8432E" clip-path="url(#up)"/><path d="M0 48.9L10 46.8L20 44.7L29.9 42.6L39.9 39.5L49.9 40.6L59.9 43.7L69.8 42.6L79.8 46.8L89.8 49.9L99.8 54.1L109.7 53L119.7 58.2L129.7 61.4L139.7 60.3L149.6 66.6L159.6 71.8L169.6 69.7L179.6 77L189.5 84.2L199.5 83.2L209.5 91.5L219.5 99.8L229.4 104L239.4 104L239.4 52L0 52Z" fill="#F3B62F" clip-path="url(#dn)"/>
+  <line x1="0" x2="358" y1="52" y2="52" stroke="#F1ECDF" stroke-width="2"/>
+  <path d="M0 48.9L10.2 47.8L20.4 49.9L30.6 46.8L40.8 45.8L50.9 48.9L61.1 51L71.3 54.1L81.5 56.2L91.7 53L101.9 49.9L112.1 46.8L122.3 43.7L132.4 45.8L142.6 48.9L152.8 47.8L163 51L173.2 55.1L183.4 57.2L193.6 58.2L203.8 55.1L213.9 54.1L224.1 52L234.3 49.9L244.5 48.9L254.7 51L264.9 52L275.1 53L285.3 51L295.4 52L305.6 52L315.8 52L326 52" fill="none" stroke="#8189A3" stroke-width="1.5" stroke-dasharray="2 4"/>
+  <text x="2" y="14" fill="#E8432E" font-size="10" font-weight="800" font-family="Archivo" letter-spacing="1">QUEEN</text>
+  <text x="2" y="100" fill="#F3B62F" font-size="10" font-weight="800" font-family="Archivo" letter-spacing="1">MINORS</text>
+  <rect x="239.4" y="52" width="2" height="52" fill="#F1ECDF"/>
+  <text x="249.4" y="100" fill="#F1ECDF" font-size="11" font-weight="800" font-family="Archivo">MATE · MOVE 47</text>
+  <text x="358" y="45" fill="#8189A3" font-size="10" font-weight="700" font-family="Archivo" text-anchor="end">game 1 · draw · move 64</text>
+ </svg></section>
+<section class="rows">
+ <div><b>½–½</b><span>Game 1 · draw by repetition</span><span class="dim">64 moves</span></div>
+ <div><b style="color:var(--saf)">0–1</b><span>Game 2 · Three Minors, checkmate</span><span class="dim">47 moves</span></div></section>
+<div class="acts"><a class="cta">Share card <span>→</span></a><a class="cta o">Rematch</a></div>
+<nav class="tabs"><a class="on">Battle</a><a class="">Play</a><a class="">Learn</a><a class="">Share</a></nav></body></html>

@@ -1,12 +1,18 @@
 import { useState } from "react";
 import { Logo } from "./Ui";
-import { setTheme, savedTheme, THEMES, type ThemeId } from "../lib/theme";
+import { HAS_METAL, savedMetal, setMetal, setTheme, savedTheme, THEMES, type ThemeId } from "../lib/theme";
 
 export function Settings({ onBack }: { onBack: () => void }) {
   const [theme, setThemeState] = useState<ThemeId>(savedTheme);
+  const [metal, setMetalState] = useState(() => savedMetal(savedTheme()));
   const pick = (id: ThemeId) => {
     setTheme(id);
     setThemeState(id);
+    setMetalState(savedMetal(id));
+  };
+  const toggleMetal = () => {
+    setMetal(theme, !metal);
+    setMetalState(!metal);
   };
   return (
     <section className="view about">
@@ -32,6 +38,15 @@ export function Settings({ onBack }: { onBack: () => void }) {
           </button>
         ))}
       </div>
+      {HAS_METAL[theme] ? (
+        <button type="button" role="switch" aria-checked={metal} className={`toggle${metal ? " toggle--on" : ""}`} onClick={toggleMetal}>
+          <span className="toggle__text">
+            <b>Metallic finish</b>
+            <span className="dim">{theme === "steel" ? "Polished steel: frame, rims, enamel buttons" : "Polished bronze: frame, rims, enamel buttons"}</span>
+          </span>
+          <span className="toggle__knob" aria-hidden="true" />
+        </button>
+      ) : null}
       <p className="dim">Saved on this device. Dark is the default.</p>
 
       <h2 className="display-h">About</h2>
