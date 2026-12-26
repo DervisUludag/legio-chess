@@ -1,0 +1,33 @@
+{
+  "name": "decidein3-whowins-app",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "predev": "node scripts/copy-engine.mjs",
+    "dev": "vite --host",
+    "prebuild": "node scripts/copy-engine.mjs",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview --host",
+    "lint": "oxlint",
+    "verify-puzzles": "node scripts/verify-puzzles.mjs",
+    "screenshots": "node scripts/screenshots.mjs"
+  },
+  "dependencies": {
+    "chess.js": "^1.4.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "stockfish": "^19.0.2"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "oxlint": "^1.98.0",
+    "playwright-core": "^1.66.1",
+    "typescript": "~7.1.2",
+    "vite": "^8.4.5"
+  },
+  "license": "GPL-3.0-or-later"
+}
