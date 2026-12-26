@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Logo, PointsToggle } from "./Ui";
 import { exportCode, importCode } from "../lib/backup";
 import { CHANNEL } from "../lib/links";
+import { CLOUD_ON, completeSignIn, deleteAccount, sendLink, signOutCloud, useCloud } from "../lib/cloud";
 import { PIECE_SETS, setPieceSet, usePieceSet } from "../lib/pieces";
 import { pieceUrl } from "../lib/pieces";
 import { HAS_METAL, savedMetal, setMetal, setTheme, savedTheme, THEMES, type ThemeId } from "../lib/theme";
@@ -32,13 +33,32 @@ export function Settings({ onBack, section = null }: { onBack: () => void; secti
         </button>
       </header>
 
-      <h2 className="display-h" id="settings-themes">Theme</h2>
+      {CLOUD_ON ? (
+        <>
+          <h2 className="display-h" id="settings-account">
+            Save my progress
+          </h2>
+          <Account />
+        </>
+      ) : null}
+
+      <h2 className="display-h" id="settings-themes">
+        Theme
+      </h2>
       {(["dark", "light"] as const).map((g) => (
         <div key={g} className="theme-group">
           <h3 className="theme-group__h">{g === "dark" ? "Dark" : "Light"}</h3>
           <div className="theme-grid" role="radiogroup" aria-label={`${g === "dark" ? "Dark" : "Light"} themes`}>
             {THEMES.filter((t) => t.group === g).map((t) => (
-              <button key={t.id} type="button" role="radio" aria-checked={theme === t.id} aria-label={`${t.label}: ${t.note}`} className={`tcard${theme === t.id ? " tcard--on" : ""}`} onClick={() => pick(t.id)}>
+              <button
+                key={t.id}
+                type="button"
+                role="radio"
+                aria-checked={theme === t.id}
+                aria-label={`${t.label}: ${t.note}`}
+                className={`tcard${theme === t.id ? " tcard--on" : ""}`}
+                onClick={() => pick(t.id)}
+              >
                 {/* The card carries its own data-theme, so the preview uses that theme's tokens. */}
                 <span className="tcard__preview" data-theme={t.id} aria-hidden="true">
                   <span className="tcard__board">
@@ -70,7 +90,10 @@ export function Settings({ onBack, section = null }: { onBack: () => void; secti
         <button type="button" role="switch" aria-checked={metal} className={`toggle${metal ? " toggle--on" : ""}`} onClick={toggleMetal}>
           <span className="toggle__text">
             <b>Metallic finish</b>
-            <span className="dim">{theme === "steel" || theme === "ice" ? "Polished steel" : theme === "neon" ? "Chrome and glow" : "Polished gold"}: frame, rims, enamel buttons. Off = flat colours.</span>
+            <span className="dim">
+              {theme === "steel" || theme === "ice" ? "Polished steel" : theme === "neon" ? "Chrome and glow" : "Polished gold"}: frame, rims, enamel buttons.
+              Off = flat colours.
+            </span>
           </span>
           <span className="toggle__knob" aria-hidden="true" />
         </button>
@@ -80,10 +103,19 @@ export function Settings({ onBack, section = null }: { onBack: () => void; secti
       <h2 className="display-h">Scoring</h2>
       <PointsToggle />
 
-      <h2 className="display-h" id="settings-pieces">Pieces</h2>
+      <h2 className="display-h" id="settings-pieces">
+        Pieces
+      </h2>
       <div className="themes themes--2" role="radiogroup" aria-label="Piece set">
         {PIECE_SETS.map((p) => (
-          <button key={p.id} type="button" role="radio" aria-checked={pieces === p.id} className={`theme-card${pieces === p.id ? " theme-card--on" : ""}`} onClick={() => setPieceSet(p.id)}>
+          <button
+            key={p.id}
+            type="button"
+            role="radio"
+            aria-checked={pieces === p.id}
+            className={`theme-card${pieces === p.id ? " theme-card--on" : ""}`}
+            onClick={() => setPieceSet(p.id)}
+          >
             <span className="piece-sample" aria-hidden="true">
               {["wK", "wQ", "bN", "bP"].map((c) => (
                 <img key={c} src={pieceUrl(c, p.id)} alt="" />
@@ -95,17 +127,20 @@ export function Settings({ onBack, section = null }: { onBack: () => void; secti
         ))}
       </div>
 
-      <h2 className="display-h" id="settings-backup">Back up my progress</h2>
+      <h2 className="display-h" id="settings-backup">
+        Back up my progress
+      </h2>
       <Backup />
 
       <h2 className="display-h">About</h2>
       <p>
-        <strong>Legio Chess</strong> is a free companion app to the Decide in 3 chess shorts. Build armies, let Stockfish play both sides, and try the
-        battles yourself. Everything runs in your browser. No account, no ads, no cookies. We only count anonymous visits (Cloudflare Web Analytics).
+        <strong>Legio Chess</strong> is a free companion app to the Decide in 3 chess shorts. Build armies, let Stockfish play both sides, and try the battles
+        yourself. Everything runs in your browser. No account, no ads, no cookies. We only count anonymous visits (Cloudflare Web Analytics).
       </p>
 
-
-      <h2 className="display-h" id="settings-credits">Credits</h2>
+      <h2 className="display-h" id="settings-credits">
+        Credits
+      </h2>
       <ul className="credits">
         <li>
           <strong>Decide in 3</strong>: the chess shorts this app comes from.{" "}
@@ -118,29 +153,46 @@ export function Settings({ onBack, section = null }: { onBack: () => void; secti
           </a>
         </li>
         <li>
-          <strong>Stockfish 19</strong>: chess engine, © the Stockfish developers, GPL-3.0. Runs as a separate program (a Web Worker) and talks to the app over UCI.{" "}
-          <a href="https://stockfishchess.org" target="_blank" rel="noreferrer">stockfishchess.org</a> · source:{" "}
-          <a href="https://github.com/official-stockfish/Stockfish" target="_blank" rel="noreferrer">github.com/official-stockfish/Stockfish</a>
+          <strong>Stockfish 19</strong>: chess engine, © the Stockfish developers, GPL-3.0. Runs as a separate program (a Web Worker) and talks to the app over
+          UCI.{" "}
+          <a href="https://stockfishchess.org" target="_blank" rel="noreferrer">
+            stockfishchess.org
+          </a>{" "}
+          · source:{" "}
+          <a href="https://github.com/official-stockfish/Stockfish" target="_blank" rel="noreferrer">
+            github.com/official-stockfish/Stockfish
+          </a>
         </li>
         <li>
           <strong>Stockfish.js</strong>: the WebAssembly build of Stockfish by Nathan Rugg and contributors, GPL-3.0.{" "}
-          <a href="https://github.com/nmrugg/stockfish.js" target="_blank" rel="noreferrer">github.com/nmrugg/stockfish.js</a> · licence text:{" "}
-          <a href="/engine/Copying.txt">engine/Copying.txt</a>
+          <a href="https://github.com/nmrugg/stockfish.js" target="_blank" rel="noreferrer">
+            github.com/nmrugg/stockfish.js
+          </a>{" "}
+          · licence text: <a href="/engine/Copying.txt">engine/Copying.txt</a>
         </li>
         <li>
           <strong>chess.js</strong>: move generation and validation, © Jeff Hlywa, BSD-2-Clause.{" "}
-          <a href="https://github.com/jhlywa/chess.js" target="_blank" rel="noreferrer">github.com/jhlywa/chess.js</a>
+          <a href="https://github.com/jhlywa/chess.js" target="_blank" rel="noreferrer">
+            github.com/jhlywa/chess.js
+          </a>
         </li>
         <li>
           <strong>Board</strong>: our own component (no third-party board library).
         </li>
         <li>
-          <strong>Chess pieces</strong>: the default "Legion" set was made for this app (design-lab/fable/pieces). The optional "Classic" set is "cburnett" by Colin M.L. Burnett, CC BY-SA 3.0, as distributed by Lichess.{" "}
-          <a href="https://commons.wikimedia.org/wiki/Category:SVG_chess_pieces" target="_blank" rel="noreferrer">Wikimedia Commons</a> ·{" "}
-          <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noreferrer">licence</a>
+          <strong>Chess pieces</strong>: the default "Legion" set was made for this app (design-lab/fable/pieces). The optional "Classic" set is "cburnett" by
+          Colin M.L. Burnett, CC BY-SA 3.0, as distributed by Lichess.{" "}
+          <a href="https://commons.wikimedia.org/wiki/Category:SVG_chess_pieces" target="_blank" rel="noreferrer">
+            Wikimedia Commons
+          </a>{" "}
+          ·{" "}
+          <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noreferrer">
+            licence
+          </a>
         </li>
         <li>
-          <strong>Fonts</strong>: Cinzel (Natanael Gama), Cormorant Garamond (Christian Thalmann) and Inter (Rasmus Andersson), SIL Open Font License 1.1, bundled through Fontsource.
+          <strong>Fonts</strong>: Cinzel (Natanael Gama), Cormorant Garamond (Christian Thalmann) and Inter (Rasmus Andersson), SIL Open Font License 1.1,
+          bundled through Fontsource.
         </li>
         <li>
           <strong>Design</strong>: "Aquila Colours" (C5) themes Dark, Light and Steel, made for this app.
@@ -155,12 +207,12 @@ export function Settings({ onBack, section = null }: { onBack: () => void; secti
         <a href="https://github.com/DervisUludag/legio-chess" target="_blank" rel="noreferrer">
           github.com/DervisUludag/legio-chess
         </a>
-        . Stockfish is GPL-3.0; its complete source:{" "}
-        <a href="/engine/source/">legiochess.com/engine/source</a> (upstream:{" "}
+        . Stockfish is GPL-3.0; its complete source: <a href="/engine/source/">legiochess.com/engine/source</a> (upstream:{" "}
         <a href="https://github.com/official-stockfish/Stockfish/tree/sf_19" target="_blank" rel="noreferrer">
           Stockfish 19
         </a>
-        ). The app talks to the engine as a separate program (a Web Worker) over UCI. "Legio Chess", the logo, the Legion pieces and the theme artwork are brand assets, not covered by the GPL.
+        ). The app talks to the engine as a separate program (a Web Worker) over UCI. "Legio Chess", the logo, the Legion pieces and the theme artwork are brand
+        assets, not covered by the GPL.
       </p>
 
       <h2 className="display-h">Sources for the lessons</h2>
@@ -182,7 +234,10 @@ function Backup() {
   const make = async () => {
     const c = await exportCode();
     setCode(c);
-    navigator.clipboard?.writeText(c).then(() => setMsg("Code copied. Keep it somewhere safe."), () => setMsg("Copy the code below and keep it somewhere safe."));
+    navigator.clipboard?.writeText(c).then(
+      () => setMsg("Code copied. Keep it somewhere safe."),
+      () => setMsg("Copy the code below and keep it somewhere safe."),
+    );
   };
   const restore = async () => {
     const err = await importCode(paste);
@@ -192,7 +247,9 @@ function Backup() {
   };
   return (
     <div className="panel backup">
-      <p className="dim">Your rank, XP, lamps and stitches are stored only in this browser. Clearing its data resets them. A backup code carries them to another device.</p>
+      <p className="dim">
+        Your rank, XP, lamps and stitches are stored only in this browser. Clearing its data resets them. A backup code carries them to another device.
+      </p>
       <button type="button" className="btn" onClick={make}>
         Make a backup code
       </button>
@@ -209,6 +266,94 @@ function Backup() {
           {msg}
         </p>
       ) : null}
+    </div>
+  );
+}
+
+/** Optional: sign in by email link, and the progress follows you to every device. */
+function Account() {
+  const cloud = useCloud();
+  const [email, setEmail] = useState("");
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [done, setDone] = useState("");
+  const privacy = (
+    <a href="/privacy.html" target="_blank" rel="noreferrer">
+      Privacy
+    </a>
+  );
+  if (cloud.status === "loading") return <p className="dim">Loading…</p>;
+  if (cloud.status === "signed-in")
+    return (
+      <div className="panel account">
+        <p>
+          Signed in as <b>{cloud.email}</b>.
+        </p>
+        <p className="dim" aria-live="polite">
+          {cloud.synced ? `Saved to your account · ${new Date(cloud.synced).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : "Saving…"}
+        </p>
+        {cloud.error ? <p className="note-line">{cloud.error}</p> : null}
+        <div className="actions">
+          <button type="button" className="btn" onClick={() => void signOutCloud()}>
+            Sign out
+          </button>
+          <button
+            type="button"
+            className="btn btn--danger"
+            onClick={async () => {
+              if (!confirmDelete) return setConfirmDelete(true);
+              setConfirmDelete(false);
+              if (await deleteAccount()) setDone("Your account and its saved progress are deleted. The progress on this device stays.");
+            }}
+          >
+            {confirmDelete ? "Tap again: delete my account" : "Delete my account"}
+          </button>
+        </div>
+        <p className="dim">Signing out keeps your progress on this device. {privacy}</p>
+      </div>
+    );
+  const asking = cloud.status === "need-email";
+  return (
+    <div className="panel account">
+      {done ? <p className="verdict verdict--ok">{done}</p> : null}
+      {cloud.status === "link-sent" ? (
+        <p className="verdict verdict--ok" role="status">
+          Check your inbox: we sent a sign-in link to <b>{cloud.email}</b>. Open it on this device. It works once.
+        </p>
+      ) : (
+        <p className="dim">
+          {asking
+            ? "You opened a sign-in link. Type the same email address to finish."
+            : "Optional. Sign in with your email and your rank, XP, lamps and stitches are saved to your account and follow you to any device. No password: we email you a link."}
+        </p>
+      )}
+      {cloud.status === "signing-in" ? <p className="status">Signing you in…</p> : null}
+      <form
+        className="account__form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (asking) void completeSignIn(email);
+          else void sendLink(email);
+        }}
+      >
+        <label className="field-label" htmlFor="account-email">
+          Email
+        </label>
+        <input
+          id="account-email"
+          className="field"
+          type="email"
+          autoComplete="email"
+          required
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="you@example.com"
+        />
+        <button type="submit" className="btn btn--primary" disabled={!email.includes("@") || cloud.status === "signing-in"}>
+          <span>{asking ? "Finish signing in" : cloud.status === "link-sent" ? "Send the link again" : "Email me a sign-in link"}</span>
+        </button>
+      </form>
+      {cloud.error ? <p className="note-line">{cloud.error}</p> : null}
+      <p className="dim">We store your email and your progress, nothing else. You can delete the account at any time. {privacy}</p>
     </div>
   );
 }

@@ -1,0 +1,61 @@
+# "Save my progress" (email link): setup before going live
+
+The code is built and tested locally against the Firebase Auth emulator (`npm run test:cloud`). It stays hidden until the four `VITE_FIREBASE_*` values are in the production build, so a deploy without them changes nothing.
+
+Why email **link** and not email and password: there is no password to forget, reuse or leak, there is no reset flow to build, and every address is verified automatically. The one catch is that a link opened on another device asks for the address again; the app handles that ("Type the same email address to finish").
+
+## 1. Firebase console (Derviş, project "Legio Chess", Spark plan, no billing)
+
+1. Open console.firebase.google.com and choose **Legio Chess**.
+2. **Build › Authentication › Get started.**
+3. **Sign-in method** tab › **Add new provider › Email/Password**.
+   - Turn on **Email/Password**. Firebase needs it on for links to work; the app never asks for a password.
+   - Turn on **Email link (passwordless sign-in)**.
+   - **Save**.
+4. **Authentication › Settings › Authorized domains › Add domain**: `legiochess.com`. `localhost` and `<project-id>.firebaseapp.com` are already listed; leave them.
+5. **Authentication › Settings › User actions**: leave **Enable create (sign-up)** on, and keep **Email enumeration protection** on (the default).
+6. **Project settings** (gear icon) **› General**:
+   - **Public-facing name**: `Legio Chess`. It appears in the sign-in email.
+   - **Support email**: the address that should appear as the sender's contact.
+7. **Project settings › General › Your apps › Add app › Web (</>)**:
+   - Nickname: `Legio Chess web`.
+   - Do **not** tick Firebase Hosting.
+   - Click **Register app**.
+   - Copy these four values from `firebaseConfig` (they are public, not secrets): `apiKey`, `authDomain`, `projectId`, `appId`.
+8. Optional hardening (Google Cloud console › APIs & Services › **Credentials**). Open the "Browser key (auto created by Firebase)":
+   - Application restrictions: **Websites**, with `https://legiochess.com/*`, `http://localhost:5173/*` and `http://localhost:4173/*`.
+   - API restrictions: **Identity Toolkit API** and **Token Service API**.
+
+The sign-in email comes from `noreply@<project-id>.firebaseapp.com`. Sending from our own domain (better deliverability) is a later step that needs DNS records.
+
+## 2. Cloudflare (the Command Center)
+
+1. **Token:** add **Account › D1 › Edit** to the Worker token. The token already has Account › Workers Scripts › Edit and Zone › Workers Routes › Edit.
+2. **Create the database** "legio": `cd worker && npx wrangler d1 create legio`, or in the dashboard: Storage & Databases › D1 › Create, name `legio`.
+3. Paste its **database_id** and the Firebase **projectId** into `worker/wrangler.jsonc`. Both are placeholders now (`PASTE-…`), so a deploy before this step fails safely: the Worker answers 401 to every /api/me call while the project id is a placeholder.
+4. **Tables:** `cd worker && npx wrangler d1 migrations apply legio --remote`.
+5. **Worker:** `cd worker && npx wrangler deploy`. The rooms keep working: same Worker, same Durable Object, one more route branch.
+6. **App config:** create `.env.production` in the repo root with the four public values below, then run `npm run deploy` (Pages). The file can be committed; none of these is a secret.
+   ```
+   VITE_FIREBASE_API_KEY=…
+   VITE_FIREBASE_AUTH_DOMAIN=…
+   VITE_FIREBASE_PROJECT_ID=…
+   VITE_FIREBASE_APP_ID=…
+   ```
+7. **Privacy page:** replace `CONTACT-EMAIL` (twice) in `public/privacy.html` with the contact address Derviş chooses, before the Pages deploy.
+
+## 3. Check after deploy
+
+- Settings shows **Save my progress** at the top.
+- Send a link to a test address, open it on the same phone: "Signed in as …", then "Saved to your account · hh:mm".
+- Open a second link on another device. It should ask for the address, and after signing in it should show the same rank.
+- Delete the test account: "Your account and its saved progress are deleted."
+
+## Local test (no accounts needed)
+
+```
+npx firebase-tools emulators:start --only auth --project demo-legio   # port 9099, no Java needed
+npm run rooms:auth                                                     # Worker + local D1, accepts emulator tokens
+npm run build:emulator && npm run preview -- --port 4173
+npm run test:cloud
+```

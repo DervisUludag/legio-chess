@@ -12,3 +12,6 @@ screenshots
 !.dev.vars.example
 !.env.example
 codex_log*.txt
+
+# Local env files (Firebase config for dev/tests)
+*.local

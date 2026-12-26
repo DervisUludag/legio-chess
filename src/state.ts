@@ -17,8 +17,10 @@ export const battleFromPreset = (p: Preset): Battle => ({ board: fromFen(p.fen),
 export const customBattle = (board: Board): Battle => ({ board, title: "Custom battle", nameA: "White army", nameB: "Black army" });
 
 /** Reads ?battle=<slug> or ?fen=<board>&view=<view> from the address bar. */
-export function readUrl(): { battle?: Battle; view: View; watch?: boolean; notFound?: boolean; room?: string } {
+export function readUrl(): { battle?: Battle; view: View; watch?: boolean; notFound?: boolean; room?: string; signin?: boolean } {
   const q = new URLSearchParams(window.location.search);
+  // Back from the sign-in email: Settings › Save my progress finishes the sign-in.
+  if (q.get("signin") === "1") return { view: "about", signin: true };
   // A friend's game link: ?room=<6-letter code>
   const room = (q.get("room") ?? "").toUpperCase();
   if (/^[A-Z2-9]{6}$/.test(room)) return { view: "online", room };

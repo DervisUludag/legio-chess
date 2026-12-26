@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { Logo } from "./Ui";
 import { CHANNEL } from "../lib/links";
+import { CLOUD_ON } from "../lib/cloud";
 import { RANKS, rankImg, rankProgress, useXp } from "../lib/xp";
 
 export type NavTarget = "home" | "build" | "play" | "learn" | "puzzles";
@@ -79,6 +80,11 @@ export function Drawer({ open, current, onClose, onNav, onSettings }: Props) {
           <button type="button" onClick={() => onSettings(null)} tabIndex={open ? 0 : -1}>
             Settings
           </button>
+          {CLOUD_ON ? (
+            <button type="button" onClick={() => onSettings("account")} tabIndex={open ? 0 : -1}>
+              Save my progress <em>Email</em>
+            </button>
+          ) : null}
           <button type="button" onClick={() => onSettings("credits")} tabIndex={open ? 0 : -1}>
             Credits &amp; source
           </button>

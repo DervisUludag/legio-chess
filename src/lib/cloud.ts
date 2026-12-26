@@ -1,0 +1,207 @@
+// "Save my progress": optional sign-in by email link (Firebase Auth) and cloud save in our D1 via the
+// Worker (/api/me/progress). The Firebase SDK loads only when needed, so the app stays light.
+// Without the VITE_FIREBASE_* config (see .env.example) the feature is simply hidden.
+import { useSyncExternalStore } from "react";
+import type { Auth, User } from "firebase/auth";
+import { merge, readLocal, same, writeLocal, type Progress } from "./merge";
+import { subscribeProgress } from "./xp";
+
+const CONFIG = {
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY as string | undefined,
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN as string | undefined,
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID as string | undefined,
+  appId: import.meta.env.VITE_FIREBASE_APP_ID as string | undefined,
+};
+const EMULATOR = import.meta.env.VITE_AUTH_EMULATOR as string | undefined;
+export const CLOUD_ON = Boolean(CONFIG.apiKey && CONFIG.projectId);
+
+const EMAIL_KEY = "legio.signinEmail";
+
+export type CloudState = {
+  status: "off" | "loading" | "signed-out" | "link-sent" | "need-email" | "signing-in" | "signed-in";
+  email: string | null;
+  synced: number | null;
+  error: string;
+};
+let state: CloudState = { status: CLOUD_ON ? "loading" : "off", email: null, synced: null, error: "" };
+const listeners = new Set<() => void>();
+const set = (s: Partial<CloudState>) => {
+  state = { ...state, ...s };
+  listeners.forEach((f) => f());
+};
+export const useCloud = () =>
+  useSyncExternalStore(
+    (f) => {
+      listeners.add(f);
+      return () => listeners.delete(f);
+    },
+    () => state,
+  );
+
+let auth: Auth | null = null;
+let fb: typeof import("firebase/auth") | null = null;
+let version = 0;
+let lastPushed: Progress | null = null;
+let timer: ReturnType<typeof setTimeout> | undefined;
+let stopWatch: (() => void) | null = null;
+
+const MESSAGES: Record<string, string> = {
+  "auth/invalid-email": "That email address doesn't look right.",
+  "auth/invalid-action-code": "This sign-in link has expired or was already used. Ask for a new one.",
+  "auth/expired-action-code": "This sign-in link has expired. Ask for a new one.",
+  "auth/too-many-requests": "Too many tries. Please wait a few minutes.",
+  "auth/network-request-failed": "No connection. Try again when you're online.",
+  "auth/requires-recent-login": "For safety, sign in again with a new link, then tap Delete once more.",
+};
+const message = (e: unknown) => MESSAGES[(e as { code?: string })?.code ?? ""] ?? "Something went wrong. Please try again.";
+
+async function load() {
+  if (auth) return auth;
+  const [{ initializeApp }, mod] = await Promise.all([import("firebase/app"), import("firebase/auth")]);
+  fb = mod;
+  auth = mod.getAuth(initializeApp(CONFIG));
+  if (EMULATOR) mod.connectAuthEmulator(auth, EMULATOR, { disableWarnings: true });
+  return auth;
+}
+
+/** Call once at start-up, before the URL is rewritten: it may hold an email sign-in link. */
+export function initCloud() {
+  if (!CLOUD_ON) return;
+  const href = window.location.href;
+  void (async () => {
+    const a = await load();
+    if (fb!.isSignInWithEmailLink(a, href)) {
+      const email = localStorage.getItem(EMAIL_KEY);
+      pendingLink = href;
+      if (email) await completeSignIn(email);
+      else set({ status: "need-email" });
+    }
+    fb!.onAuthStateChanged(a, (u) => {
+      if (u) {
+        set({ status: "signed-in", email: u.email, error: "" });
+        void startSync(u);
+      } else {
+        stopSync();
+        if (state.status !== "need-email" && state.status !== "link-sent" && state.status !== "signing-in")
+          set({ status: "signed-out", email: null, synced: null });
+      }
+    });
+  })().catch(() => set({ status: "signed-out", error: "Sign-in is not available right now." }));
+}
+
+let pendingLink: string | null = null;
+
+export async function sendLink(email: string) {
+  set({ error: "" });
+  try {
+    const a = await load();
+    await fb!.sendSignInLinkToEmail(a, email.trim(), { url: `${window.location.origin}/?signin=1`, handleCodeInApp: true });
+    localStorage.setItem(EMAIL_KEY, email.trim());
+    set({ status: "link-sent", email: email.trim() });
+  } catch (e) {
+    set({ error: message(e) });
+  }
+}
+
+/** Finishes an email link (asks for the address when the link was opened on another device). */
+export async function completeSignIn(email: string) {
+  if (!pendingLink) return;
+  set({ status: "signing-in", error: "" });
+  try {
+    const a = await load();
+    await fb!.signInWithEmailLink(a, email.trim(), pendingLink);
+    localStorage.removeItem(EMAIL_KEY);
+    pendingLink = null;
+  } catch (e) {
+    set({ status: pendingLink && !localStorage.getItem(EMAIL_KEY) ? "need-email" : "signed-out", error: message(e) });
+  }
+}
+
+export async function signOutCloud() {
+  await pushNow().catch(() => undefined);
+  const a = await load();
+  await fb!.signOut(a);
+  set({ status: "signed-out", email: null, synced: null });
+}
+
+/** Deletes the cloud copy and the sign-in. The progress on this device stays. */
+export async function deleteAccount(): Promise<boolean> {
+  set({ error: "" });
+  try {
+    const a = await load();
+    const u = a.currentUser;
+    if (!u) return false;
+    const res = await fetch("/api/me", { method: "DELETE", headers: { authorization: `Bearer ${await u.getIdToken()}` } });
+    if (!res.ok) throw new Error("server");
+    stopSync();
+    await fb!.deleteUser(u);
+    set({ status: "signed-out", email: null, synced: null });
+    return true;
+  } catch (e) {
+    if ((e as { code?: string })?.code === "auth/requires-recent-login" && auth?.currentUser?.email) await sendLink(auth.currentUser.email);
+    set({ error: message(e) });
+    return false;
+  }
+}
+
+async function api(u: User, method: "GET" | "PUT", body?: unknown) {
+  const res = await fetch("/api/me/progress", {
+    method,
+    headers: { authorization: `Bearer ${await u.getIdToken()}`, "content-type": "application/json" },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  return { status: res.status, json: (await res.json()) as { data: Progress | null; version: number } };
+}
+
+/** Pull, merge with this device, write both ways; then save a few seconds after every change. */
+async function startSync(u: User) {
+  try {
+    const { json } = await api(u, "GET");
+    version = json.version;
+    const merged = merge(readLocal(), json.data);
+    if (!same(merged, readLocal())) writeLocal(merged);
+    if (!json.data || !same(merged, json.data)) await push(u, merged);
+    else lastPushed = merged;
+    set({ synced: Date.now(), error: "" });
+  } catch {
+    set({ error: "Couldn't reach the save server. Your progress is safe on this device; we'll try again." });
+  }
+  stopWatch?.();
+  stopWatch = subscribeProgress(() => {
+    clearTimeout(timer);
+    timer = setTimeout(() => void pushNow().catch(() => undefined), 2500);
+  });
+}
+
+function stopSync() {
+  stopWatch?.();
+  stopWatch = null;
+  clearTimeout(timer);
+  lastPushed = null;
+  version = 0;
+}
+
+async function pushNow() {
+  const u = auth?.currentUser;
+  if (!u) return;
+  const p = readLocal();
+  if (lastPushed && same(p, lastPushed)) return;
+  await push(u, p);
+  set({ synced: Date.now() });
+}
+
+async function push(u: User, p: Progress) {
+  for (let i = 0; i < 3; i++) {
+    const r = await api(u, "PUT", { data: p, version });
+    if (r.status === 200) {
+      version = r.json.version;
+      lastPushed = p;
+      return;
+    }
+    if (r.status !== 409) throw new Error(`save ${r.status}`);
+    // Another device saved first: merge its copy in and try again.
+    version = r.json.version;
+    p = merge(p, r.json.data);
+    writeLocal(p);
+  }
+}

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy · Legio Chess</title>
+<meta name="robots" content="index">
+<style>
+  body { margin: 0; background: #120708; color: #ebe0ca; font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 680px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font: 700 28px/1.2 Georgia, serif; color: #f0d27a; margin: 0 0 4px; }
+  h2 { font: 700 19px/1.3 Georgia, serif; color: #f0d27a; margin: 28px 0 6px; }
+  a { color: #f0d27a; }
+  .dim { color: #b5a28c; }
+  table { border-collapse: collapse; width: 100%; font-size: 15px; }
+  td, th { text-align: left; vertical-align: top; padding: 6px 8px; border-bottom: 1px solid #4a2a24; }
+  @media (prefers-color-scheme: light) { body { background: #f4ecdc; color: #1a0a0b; } h1, h2, a { color: #7a1524; } .dim { color: #5f4a3a; } td, th { border-color: #d8c6a6; } }
+</style>
+</head>
+<body>
+<main>
+<h1>Privacy</h1>
+<p class="dim">Legio Chess · legiochess.com · last updated 26 December 2026</p>
+
+<p>Legio Chess is a free chess app. You can use all of it without an account. We do not show ads, we do not use cookies for tracking, and we do not sell or share personal data.</p>
+
+<h2>Without an account</h2>
+<p>Your settings and progress (rank, XP, lamps, stitches, solved puzzles) are stored only in your browser (local storage). They never leave your device unless you choose to save them (see below) or make a backup code yourself.</p>
+<p>We count visits anonymously with Cloudflare Web Analytics: no cookies, no fingerprinting, no personal profile.</p>
+
+<h2>Playing a friend online</h2>
+<p>When you create a game link, the moves of that game pass through our game server (Cloudflare) so both phones see the same board. A random secret on each device keeps your seat. We store no names. The game is deleted automatically 24 hours after the last move.</p>
+
+<h2>"Save my progress" (optional account)</h2>
+<table>
+  <tr><th>What we store</th><td>Your email address and the sign-in id from Firebase Authentication; your progress data (rank and XP, the last 5 XP events, lamps, stitches, solved puzzles); the time of the last save.</td></tr>
+  <tr><th>Why</th><td>Only to keep your progress and bring it to your other devices (contract performance / your request; GDPR art. 6(1)(b), KVKK art. 5(2)(c)).</td></tr>
+  <tr><th>Who processes it</th><td>Google Firebase Authentication (sends the sign-in email and confirms your address); Cloudflare (our servers and the database that holds your progress). Both act as our processors. Data may be processed outside your country, under the providers' standard contractual safeguards.</td></tr>
+  <tr><th>How long</th><td>Until you delete your account. Then it is erased from our database at once and from the providers' backups within their normal cycles.</td></tr>
+</table>
+
+<h2>Deleting your account</h2>
+<p>In the app: Settings › Save my progress › <b>Delete my account</b>. This deletes your saved progress and your sign-in. The copy on your device stays until you clear your browser data.</p>
+
+<h2>Your rights</h2>
+<p>Under the GDPR (EU/EEA/UK) and Turkey's Personal Data Protection Law (KVKK, Law No. 6698) you can ask to see, correct, export or delete your data, object to processing, and complain to your data-protection authority (in Turkey: the Kişisel Verileri Koruma Kurumu). Most of this you can do in the app; for anything else, write to us.</p>
+
+<h2>Children</h2>
+<p>The app has no chat, no public profiles and no ads. The optional account asks only for an email address; children under 16 (13 in some countries) should create one only with a parent's permission.</p>
+
+<h2>Contact</h2>
+<p>Data controller: Legio Chess (Decide in 3). Email: <a href="mailto:CONTACT-EMAIL">CONTACT-EMAIL</a></p>
+<p class="dim">The app's source code is public: <a href="https://github.com/DervisUludag/legio-chess">github.com/DervisUludag/legio-chess</a>.</p>
+</main>
+</body>
+</html>

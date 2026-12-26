@@ -31,7 +31,7 @@ export default function App() {
   );
   const [notice, setNotice] = useState(initial.notFound ? "That battle link is not known. Here is today's battle." : "");
   const [drawer, setDrawer] = useState(false);
-  const [settingsAt, setSettingsAt] = useState<string | null>(null);
+  const [settingsAt, setSettingsAt] = useState<string | null>(initial.signin ? "account" : null);
   const [playFrom, setPlayFrom] = useState<"standard" | "battle">(initial.battle ? "battle" : "standard");
   const [playKey, setPlayKey] = useState(0);
   // A fresh key on every open, so Learn starts on the map and Puzzles on today's puzzle.

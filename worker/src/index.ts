@@ -4,8 +4,9 @@
 // dropped phone reconnects to its own seat. WebSocket hibernation: an idle room costs nothing.
 import { DurableObject } from "cloudflare:workers";
 import { Chess } from "chess.js";
+import { account, type AccountEnv } from "./account";
 
-type Env = { ROOMS: DurableObjectNamespace<Room> };
+type Env = { ROOMS: DurableObjectNamespace<Room> } & AccountEnv;
 type Seat = "w" | "b";
 type Result = { winner: Seat | null; reason: string } | null;
 type State = {
@@ -54,6 +55,7 @@ export default {
       .replace(/^\/api\/?/, "")
       .split("/")
       .filter(Boolean);
+    if (parts[0] === "me") return account(req, env, parts);
     if (parts[0] !== "room") return json({ error: "not found" }, 404);
 
     // POST /api/room {fen, title, color: "w" | "b" | "random"} → {code, secret, seat}

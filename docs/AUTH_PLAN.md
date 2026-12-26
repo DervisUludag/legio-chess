@@ -1,6 +1,6 @@
 # Optional sign-in and cloud save: plan (not built)
 
-Status: plan only, 26 Dec 2026, for Derviş's decision. Sign-in stays **optional**. Without it, everything works as it does today: progress lives in the browser, and "Back up my progress" moves it by code. Prices below were checked on 26 Dec 2026. Check them again on the live pages before building, because providers change them without notice.
+Status (26 Dec 2026): **step 1 built, email link only** (Google later, Apple with the iOS app, no SMS). Setup and go-live steps: `AUTH_SETUP.md`. Sign-in stays **optional**. Without it, everything works as it does today: progress lives in the browser, and "Back up my progress" moves it by code. Prices below were checked on 26 Dec 2026. Check them again on the live pages before building, because providers change them without notice.
 
 ## What sign-in is for
 

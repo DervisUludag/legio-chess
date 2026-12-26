@@ -15,13 +15,17 @@
     "deploy": "node scripts/deploy.mjs",
     "rooms": "cd worker && WRANGLER_HIDE_BANNER=true wrangler dev --local --port 8787 --ip 127.0.0.1",
     "typecheck:rooms": "cd worker && wrangler types >/dev/null && tsc -p tsconfig.json",
-    "test:online": "node scripts/online-e2e.mjs"
+    "test:online": "node scripts/online-e2e.mjs",
+    "rooms:auth": "cd worker && wrangler d1 migrations apply legio --local >/dev/null && WRANGLER_HIDE_BANNER=true wrangler dev --local --port 8787 --ip 127.0.0.1 --var AUTH_EMULATOR:1 --var FIREBASE_PROJECT_ID:demo-legio",
+    "test:cloud": "node scripts/cloud-e2e.mjs",
+    "build:emulator": "VITE_FIREBASE_API_KEY=fake-api-key VITE_FIREBASE_AUTH_DOMAIN=localhost VITE_FIREBASE_PROJECT_ID=demo-legio VITE_FIREBASE_APP_ID=demo VITE_AUTH_EMULATOR=http://127.0.0.1:9099 vite build"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^6.0.0",
     "@fontsource/cinzel": "^6.0.0",
     "@fontsource/cormorant-garamond": "^6.0.0",
     "chess.js": "^1.4.0",
+    "firebase": "^12.19.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "stockfish": "^19.0.2"
