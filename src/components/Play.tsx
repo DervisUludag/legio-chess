@@ -7,11 +7,12 @@ import { DEPTHS, Engine, LEVELS } from "../lib/engine";
 import { fromFen, STANDARD_FEN, toFen } from "../lib/position";
 import { applyUci, endOf } from "../lib/sim";
 import { award } from "../lib/xp";
+import { createRoom } from "../lib/online";
 import type { Battle } from "../state";
 
-type Props = { battle: Battle | null; startFrom: "standard" | "battle"; onBack?: () => void; initialLevel?: number };
+type Props = { battle: Battle | null; startFrom: "standard" | "battle"; onBack?: () => void; initialLevel?: number; onOnline?: (code: string) => void };
 type Outcome = { text: string } | null;
-type Mode = "engine" | "friend";
+type Mode = "engine" | "friend" | "online";
 
 const MODE_KEY = "legio.playMode";
 const FLIP_KEY = "legio.autoFlip";
@@ -21,10 +22,15 @@ const PDEPTH_KEY = "legio.playDepth";
  * Play: against Stockfish (10 levels, or an exact depth under Advanced) or a friend on the same
  * device (pass & play, optional board flip every turn). Board first; settings in a compact panel.
  */
-export function Play({ battle, startFrom: initialStart, onBack, initialLevel }: Props) {
+export function Play({ battle, startFrom: initialStart, onBack, initialLevel, onOnline }: Props) {
   const [startFrom, setStartFrom] = useState<"standard" | "battle">(battle ? initialStart : "standard");
   const startFen = startFrom === "battle" && battle ? toFen(battle.board) : STANDARD_FEN.replace(" - - ", " KQkq - ");
-  const [mode, setModeState] = useState<Mode>(() => (localStorage.getItem(MODE_KEY) === "friend" ? "friend" : "engine"));
+  const [mode, setModeState] = useState<Mode>(() => {
+    const m = localStorage.getItem(MODE_KEY);
+    return m === "friend" || m === "online" ? m : "engine";
+  });
+  const [onlineColor, setOnlineColor] = useState<"w" | "b" | "random">("w");
+  const [creating, setCreating] = useState("");
   const [autoFlip, setAutoFlipState] = useState(() => localStorage.getItem(FLIP_KEY) !== "0");
   const [flipped, setFlipped] = useState(false);
   const [side, setSide] = useState<"w" | "b">("w");
@@ -75,6 +81,7 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel }: 
   const over = Boolean(end || outcome);
   const L = LEVELS.find((l) => l.level === level)!;
   const friend = mode === "friend";
+  const online = mode === "online";
   const myTurn = friend || turn === side;
 
   useEffect(() => {
@@ -135,6 +142,19 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel }: 
     setConfirm(null);
     undos.current = 0;
     paid.current = false;
+  };
+
+  // Online: the server makes a room; the game screen then shows the link to send.
+  const startOnline = async () => {
+    setCreating("Creating the game…");
+    try {
+      const title = startFrom === "battle" && battle ? battle.title : "Normal chess";
+      const { code } = await createRoom(startFen, title, onlineColor);
+      setCreating("");
+      onOnline?.(code);
+    } catch (e) {
+      setCreating(`Could not create the game (${(e as Error).message}). Check the connection and try again.`);
+    }
   };
 
   const start = () => {
@@ -210,7 +230,11 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel }: 
     const winner = end === "checkmate" ? (turn === "w" ? "b" : "w") : null;
     if (friend) status = winner ? `Checkmate. ${winner === "w" ? nameW : nameB} wins!` : `Draw: ${end}.`;
     else status = winner ? (winner === side ? "Checkmate. You win!" : "Checkmate. Stockfish wins.") : `Draw: ${end}.`;
-  } else if (friend) status = startFrom === "battle" && battle ? `${turn === "w" ? nameW : nameB} to move (${turn === "w" ? "White" : "Black"})` : `${turn === "w" ? "White" : "Black"} to move`;
+  } else if (friend)
+    status =
+      startFrom === "battle" && battle
+        ? `${turn === "w" ? nameW : nameB} to move (${turn === "w" ? "White" : "Black"})`
+        : `${turn === "w" ? "White" : "Black"} to move`;
   else status = thinking ? "Stockfish is thinking…" : turn === side ? "Your move." : "…";
 
   const strength = exactDepth ? `depth ${exactDepth}` : `level ${level}/10 · ${L.label}`;
@@ -226,6 +250,7 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel }: 
         options={[
           { id: "engine", label: "Stockfish" },
           { id: "friend", label: "A friend (same device)" },
+          { id: "online", label: "A friend online (link)" },
         ]}
       />
       {battle ? (
@@ -242,7 +267,22 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel }: 
           />
         </>
       ) : null}
-      {friend ? (
+      {online ? (
+        <>
+          <span className="field-label">You play</span>
+          <Seg
+            label="Your colour online"
+            value={onlineColor}
+            onChange={setOnlineColor}
+            options={[
+              { id: "w", label: "White" },
+              { id: "b", label: "Black" },
+              { id: "random", label: "Random" },
+            ]}
+          />
+          <p className="dim">You get a link to send by WhatsApp or any app. Your friend opens it and the game starts. No account needed.</p>
+        </>
+      ) : friend ? (
         <>
           <span className="field-label">Board</span>
           <Seg
@@ -271,10 +311,22 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel }: 
           <span className="field-label">
             Difficulty {level}/10 · {L.label}
           </span>
-          <Standards level={level} onPick={(n) => { setLevel(n); setExactDepth(0); }} label="Difficulty" />
+          <Standards
+            level={level}
+            onPick={(n) => {
+              setLevel(n);
+              setExactDepth(0);
+            }}
+            label="Difficulty"
+          />
           <details className="sheet sheet--inner" open={exactDepth > 0}>
             <summary>Advanced: exact depth {exactDepth ? `(${exactDepth})` : "(off)"} ▾</summary>
-            <Seg label="Exact depth" value={exactDepth} onChange={setExactDepth} options={[{ id: 0, label: "Off" }, ...DEPTHS.map((d) => ({ id: d as number, label: String(d) }))]} />
+            <Seg
+              label="Exact depth"
+              value={exactDepth}
+              onChange={setExactDepth}
+              options={[{ id: 0, label: "Off" }, ...DEPTHS.map((d) => ({ id: d as number, label: String(d) }))]}
+            />
             <p className="dim">Full strength, searching exactly this many plies per move. Overrides the level. 20+ can take seconds per move on a phone.</p>
           </details>
         </>
@@ -315,12 +367,18 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel }: 
 
       {!started ? (
         <>
-          <button type="button" className="btn btn--primary" onClick={start}>
-            <span>{friend ? "Start (2 players)" : "Start the game"}</span> <span aria-hidden="true">→</span>
+          <button type="button" className="btn btn--primary" onClick={online ? startOnline : start} disabled={creating === "Creating the game…"}>
+            <span>{online ? "Create a game link" : friend ? "Start (2 players)" : "Start the game"}</span> <span aria-hidden="true">→</span>
           </button>
+          {creating ? <p className="note-line">{creating}</p> : null}
           <details className="sheet">
             <summary>
-              {friend ? "A friend, same device" : `Computer · you ${side === "w" ? "White" : "Black"} · ${exactDepth ? `depth ${exactDepth}` : `level ${level}`}`} ▾
+              {online
+                ? `A friend online · you ${onlineColor === "random" ? "random colour" : onlineColor === "w" ? "White" : "Black"}`
+                : friend
+                  ? "A friend, same device"
+                  : `Computer · you ${side === "w" ? "White" : "Black"} · ${exactDepth ? `depth ${exactDepth}` : `level ${level}`}`}{" "}
+              ▾
             </summary>
             {settingsPanel}
           </details>
@@ -331,7 +389,14 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel }: 
             <span>New game</span> <span aria-hidden="true">→</span>
           </button>
           <div className="actions">
-            <button type="button" className="btn" onClick={() => { newGame(); setStarted(false); }}>
+            <button
+              type="button"
+              className="btn"
+              onClick={() => {
+                newGame();
+                setStarted(false);
+              }}
+            >
               Change settings
             </button>
             {onBack ? (
@@ -350,7 +415,14 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel }: 
                 <b>{drawOffer === "w" ? nameW : nameB}</b> offers a draw. {drawOffer === "w" ? nameB : nameW}, do you accept?
               </p>
               <div className="actions">
-                <button type="button" className="btn btn--gold" onClick={() => { setDrawOffer(null); setOutcome({ text: "Draw agreed." }); }}>
+                <button
+                  type="button"
+                  className="btn btn--gold"
+                  onClick={() => {
+                    setDrawOffer(null);
+                    setOutcome({ text: "Draw agreed." });
+                  }}
+                >
                   Accept
                 </button>
                 <button type="button" className="btn" onClick={() => setDrawOffer(null)}>
@@ -375,7 +447,17 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel }: 
                 Hint
               </button>
             )}
-            <button type="button" className="btn" onClick={() => { const d = moreOpen.current; if (!d) return; d.open = !d.open; if (d.open) d.scrollIntoView({ block: "nearest", behavior: "smooth" }); }} aria-controls="play-more">
+            <button
+              type="button"
+              className="btn"
+              onClick={() => {
+                const d = moreOpen.current;
+                if (!d) return;
+                d.open = !d.open;
+                if (d.open) d.scrollIntoView({ block: "nearest", behavior: "smooth" });
+              }}
+              aria-controls="play-more"
+            >
               More
             </button>
           </div>
@@ -418,10 +500,17 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel }: 
   );
 }
 
-function MoveList({ san }: { san: string[] }) {
+/** Moves as "1. e4 e5  2. Nf3 …", numbered in the text (flex items drop list markers). */
+export function MoveList({ san }: { san: string[] }) {
   return (
     <ol className="moves">
-      {san.map((m, i) => (i % 2 === 0 ? <li key={i}>{m} {san[i + 1] ?? ""}</li> : null))}
+      {san.map((m, i) =>
+        i % 2 === 0 ? (
+          <li key={i}>
+            <b>{i / 2 + 1}.</b> {m} {san[i + 1] ?? ""}
+          </li>
+        ) : null,
+      )}
     </ol>
   );
 }

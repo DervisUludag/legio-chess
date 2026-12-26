@@ -1,0 +1,12 @@
+// Legio Chess rooms: one Durable Object per 2-phone game (docs/MULTIPLAYER_PLAN.md).
+// Workers Free plan: SQLite-backed Durable Objects + WebSocket hibernation, no billing.
+{
+  "name": "legio-rooms",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-17",
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
+  // Production: served at legiochess.com/api/* (needs Zone › Workers Routes › Edit on the token).
+  "routes": [{ "pattern": "legiochess.com/api/*", "zone_name": "legiochess.com" }],
+  "workers_dev": false
+}

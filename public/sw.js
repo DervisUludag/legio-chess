@@ -2,7 +2,7 @@
 // same URL (hashed /assets/, the versioned engine); everything else (the page, logo, icons,
 // manifest, pieces, game art) is network-first with the cache as the offline fallback, so a new
 // logo or icon shows on the next visit. Bump CACHE on every release that changes such files.
-const CACHE = "legio-v5";
+const CACHE = "legio-v6";
 const IMMUTABLE = (path) => path.startsWith("/assets/") || path.startsWith("/engine/");
 const SHELL = ["/", "/manifest.webmanifest", "/engine/stockfish-19-lite-single.js", "/engine/stockfish-19-lite-single.wasm"];
 
@@ -15,6 +15,8 @@ self.addEventListener("activate", (e) => {
 self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET" || new URL(req.url).origin !== location.origin) return;
+  // The game server (/api) is live data: never cached.
+  if (new URL(req.url).pathname.startsWith("/api/")) return;
   if (req.mode === "navigate") {
     e.respondWith(fetch(req).then((res) => { caches.open(CACHE).then((c) => c.put("/", res.clone())); return res; }).catch(() => caches.match("/")));
     return;

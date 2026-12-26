@@ -93,7 +93,7 @@ for (const theme of THEMES) {
   await page.goto(`${BASE}/?view=play`);
   await shot("05a-play-setup");
   await page.locator("details.sheet > summary").first().click();
-  await page.getByRole("radio", { name: /A friend/ }).click();
+  await page.getByRole("radio", { name: /same device/ }).click();
   await page.getByRole("button", { name: /^Start/ }).click();
   await sq("e2").click();
   await sq("e4").click();

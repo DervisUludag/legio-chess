@@ -1,0 +1,201 @@
+import { useEffect, useRef, useState } from "react";
+import { Chess, type Square } from "chess.js";
+import { Board } from "./Board";
+import { MoveList } from "./Play";
+import { Logo } from "./Ui";
+import { fromFen } from "../lib/position";
+import { joinRoom, type RoomState } from "../lib/online";
+import { roomLink } from "../state";
+
+const COLOR = { w: "White", b: "Black" } as const;
+const REASON: Record<string, string> = {
+  checkmate: "Checkmate",
+  resignation: "Resigned",
+  agreement: "Draw agreed",
+  stalemate: "Draw: stalemate",
+  repetition: "Draw: repetition",
+  "insufficient material": "Draw: insufficient material",
+  "50-move rule": "Draw: 50-move rule",
+  "move limit": "Draw: move limit",
+};
+
+/**
+ * A game between two phones (?room=<code>). The server checks every move; this screen only shows
+ * the position it reports, so both phones always agree.
+ */
+export function Online({ code, onNewGame }: { code: string; onNewGame: () => void }) {
+  const [room, setRoom] = useState<RoomState | null>(null);
+  const [status, setStatus] = useState<"connecting" | "open" | "reconnecting" | "gone">("connecting");
+  const [note, setNote] = useState("");
+  const [sel, setSel] = useState<string | null>(null);
+  const [confirm, setConfirm] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const api = useRef<ReturnType<typeof joinRoom> | null>(null);
+
+  useEffect(() => {
+    const r = joinRoom(code, { state: setRoom, status: setStatus, note: setNote });
+    api.current = r;
+    return () => r.close();
+  }, [code]);
+
+  const link = roomLink(code);
+  const copy = () =>
+    navigator.clipboard?.writeText(link).then(
+      () => setCopied(true),
+      () => undefined,
+    );
+  const share = () =>
+    navigator.share?.({ title: "Legio Chess: play me", text: "Your move! A game of chess on Legio Chess:", url: link }).catch(() => undefined);
+
+  if (status === "gone")
+    return (
+      <section className="view play">
+        <Head />
+        <p className="status status--end">This game has ended or expired.</p>
+        <p className="dim">Games are deleted 24 hours after the last move.</p>
+        <button type="button" className="btn btn--primary" onClick={onNewGame}>
+          <span>Start a new game</span> <span aria-hidden="true">→</span>
+        </button>
+      </section>
+    );
+
+  const game = new Chess(room?.fen);
+  for (const m of room?.moves ?? []) {
+    try {
+      game.move({ from: m.slice(0, 2), to: m.slice(2, 4), promotion: m[4] });
+    } catch {
+      break;
+    }
+  }
+  const you = room?.you ?? null;
+  const other = you === "w" ? "b" : "w";
+  const turn = game.turn();
+  const waiting = Boolean(room && you && !room.seats[other]);
+  const over = Boolean(room?.result);
+  const myTurn = Boolean(room && you && !over && !waiting && turn === you && status === "open");
+  const targets = sel ? game.moves({ square: sel as Square, verbose: true }).map((m) => m.to as string) : [];
+  const history = game.history({ verbose: true });
+  const last = history.length ? ([history[history.length - 1].from, history[history.length - 1].to] as [string, string]) : null;
+  const check = game.inCheck() ? (Object.entries(fromFen(game.fen())).find(([, p]) => p === `${turn}K`)?.[0] ?? null) : null;
+
+  const tap = (sq: string) => {
+    if (!myTurn) return;
+    if (sel && targets.includes(sq)) {
+      const promo = game.moves({ square: sel as Square, verbose: true }).some((m) => m.to === sq && m.promotion);
+      api.current?.move(`${sel}${sq}${promo ? "q" : ""}`);
+      setSel(null);
+      setNote("");
+      setConfirm(false);
+      return;
+    }
+    const p = game.get(sq as Square);
+    setSel(p && p.color === turn ? sq : null);
+  };
+
+  let line: string;
+  if (!room) line = status === "reconnecting" ? "Reconnecting…" : "Connecting to the game…";
+  else if (over) {
+    const r = room.result!;
+    line = r.winner
+      ? `${REASON[r.reason] ?? r.reason}. ${r.winner === you ? "You win!" : you ? `${COLOR[r.winner]} wins.` : `${COLOR[r.winner]} wins.`}`
+      : `${REASON[r.reason] ?? r.reason}.`;
+  } else if (!you) line = `This game already has two players. You are watching · ${COLOR[turn]} to move.`;
+  else if (waiting) line = "Waiting for your friend to open the link.";
+  else if (turn === you) line = `Your move (${COLOR[you]}).`;
+  else line = room.online[other] ? `${COLOR[other]} is thinking…` : `${COLOR[other]} to move · your friend is offline.`;
+
+  return (
+    <section className="view play">
+      <Head conn={status} />
+      {room ? (
+        <p className="dim online-meta">
+          {room.title} · you are {you ? COLOR[you] : "watching"}
+        </p>
+      ) : null}
+      <div className={`board-wrap${!over ? " board-wrap--sticky" : ""}`}>
+        <Board board={fromFen(game.fen())} orientation={you ?? "w"} onSquare={tap} selected={sel} targets={targets} lastMove={last} check={check} />
+      </div>
+      <p className={`status${over ? " status--end" : ""}`} aria-live="polite">
+        {line}
+      </p>
+      {note ? <p className="note-line">{note}</p> : null}
+
+      {waiting ? (
+        <div className="invite">
+          <p>Send this link to your friend. The game starts when they open it.</p>
+          <input className="code" readOnly value={link} aria-label="Game link" onFocus={(e) => e.currentTarget.select()} />
+          {typeof navigator.share === "function" ? (
+            <button type="button" className="btn btn--primary" onClick={share}>
+              <span>Send the link</span> <span aria-hidden="true">→</span>
+            </button>
+          ) : null}
+          <button type="button" className={typeof navigator.share === "function" ? "btn" : "btn btn--primary"} onClick={copy}>
+            <span>{copied ? "Link copied" : "Copy link"}</span>
+          </button>
+          <p className="dim">
+            You play {you ? COLOR[you] : ""}. Code {code}.
+          </p>
+        </div>
+      ) : null}
+
+      {room?.drawOffer && you && !over ? (
+        room.drawOffer === you ? (
+          <p className="dim">You offered a draw. Waiting for an answer…</p>
+        ) : (
+          <div className="offer" role="alertdialog" aria-label="Draw offer">
+            <p>
+              <b>{COLOR[room.drawOffer]}</b> offers a draw. Do you accept?
+            </p>
+            <div className="actions">
+              <button type="button" className="btn btn--gold" onClick={() => api.current?.answerDraw(true)}>
+                Accept
+              </button>
+              <button type="button" className="btn" onClick={() => api.current?.answerDraw(false)}>
+                Decline
+              </button>
+            </div>
+          </div>
+        )
+      ) : null}
+
+      {you && room && !over && !waiting ? (
+        <div className="actions">
+          <button type="button" className="btn" onClick={() => api.current?.offerDraw()} disabled={Boolean(room.drawOffer) || status !== "open"}>
+            Offer a draw
+          </button>
+          <button
+            type="button"
+            className="btn btn--danger"
+            disabled={status !== "open"}
+            onClick={() => {
+              if (!confirm) return setConfirm(true);
+              setConfirm(false);
+              api.current?.resign();
+            }}
+          >
+            {confirm ? "Tap again to resign" : "Resign"}
+          </button>
+        </div>
+      ) : null}
+      {over ? (
+        <button type="button" className="btn btn--primary" onClick={onNewGame}>
+          <span>New game</span> <span aria-hidden="true">→</span>
+        </button>
+      ) : null}
+      {history.length ? (
+        <MoveList san={game.history()} />
+      ) : null}
+      <p className="dim">Promotions become a queen. Moves pass through our game server and are deleted 24 hours after the last move.</p>
+    </section>
+  );
+}
+
+function Head({ conn }: { conn?: string }) {
+  return (
+    <header className="screen-head">
+      <Logo />
+      <h1 className="screen-title">Play online</h1>
+      {conn && conn !== "open" ? <span className="dim">{conn === "reconnecting" ? "Reconnecting…" : "Connecting…"}</span> : null}
+    </header>
+  );
+}

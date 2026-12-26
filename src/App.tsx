@@ -5,6 +5,7 @@ import { Builder } from "./components/Builder";
 import { Home } from "./components/Home";
 import { Learn } from "./components/Learn";
 import { Puzzles } from "./components/Lamps";
+import { Online } from "./components/Online";
 import { RankBadge, RankUp } from "./components/Rank";
 import { Play } from "./components/Play";
 import { Settings } from "./components/Settings";
@@ -35,6 +36,7 @@ export default function App() {
   const [playKey, setPlayKey] = useState(0);
   // A fresh key on every open, so Learn starts on the map and Puzzles on today's puzzle.
   const [viewKey, setViewKey] = useState(0);
+  const [room, setRoom] = useState<string | null>(initial.room ?? null);
   const openFresh = (t: "learn" | "puzzles") => {
     setViewKey((k) => k + 1);
     setDrawer(false);
@@ -42,9 +44,9 @@ export default function App() {
   };
 
   useEffect(() => {
-    writeUrl(battle, tab === "learn" || tab === "puzzles" ? "home" : tab);
+    writeUrl(battle, tab === "learn" || tab === "puzzles" ? "home" : tab, room ?? undefined);
     window.scrollTo(0, 0);
-  }, [battle, tab]);
+  }, [battle, tab, room]);
 
   const go = (t: Tab) => {
     setPrevTab(tab);
@@ -111,7 +113,16 @@ export default function App() {
           />
         )}
         {tab === "play" && (
-          <Play key={`${playFrom}-${playKey}`} battle={battle} startFrom={playFrom} onBack={playFrom === "battle" ? () => go("build") : undefined} />
+          <Play
+            key={`${playFrom}-${playKey}`}
+            battle={battle}
+            startFrom={playFrom}
+            onBack={playFrom === "battle" ? () => go("build") : undefined}
+            onOnline={(code) => {
+              setRoom(code);
+              go("online");
+            }}
+          />
         )}
         {tab === "sim" && (
           <Simulate
@@ -127,13 +138,23 @@ export default function App() {
         )}
         {tab === "learn" && <Learn key={viewKey} />}
         {tab === "puzzles" && <Puzzles key={viewKey} />}
+        {tab === "online" && room ? (
+          <Online
+            key={room}
+            code={room}
+            onNewGame={() => {
+              setRoom(null);
+              openPlay("standard");
+            }}
+          />
+        ) : null}
         {tab === "about" && <Settings key={settingsAt ?? "top"} section={settingsAt} onBack={() => setTab(prevTab === "about" ? "home" : prevTab)} />}
       </main>
 
       <AdSlot />
       <nav className="tabbar" aria-label="Main">
         {nav.map((n) => {
-          const on = tab === n.id || (n.id === "build" && tab === "sim");
+          const on = tab === n.id || (n.id === "build" && tab === "sim") || (n.id === "play" && tab === "online");
           return (
             <button
               key={n.id}
@@ -155,7 +176,7 @@ export default function App() {
       <RankBadge />
       <Drawer
         open={drawer}
-        current={tab === "sim" ? "build" : tab}
+        current={tab === "sim" ? "build" : tab === "online" ? "play" : tab}
         onClose={() => setDrawer(false)}
         onNav={(t) => {
           setDrawer(false);

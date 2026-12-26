@@ -1,7 +1,7 @@
 import { presetBySlug, type Preset } from "./lib/battles";
 import { fromFen, toFen, type Board } from "./lib/position";
 
-export type View = "home" | "build" | "play" | "sim" | "about";
+export type View = "home" | "build" | "play" | "sim" | "about" | "online";
 
 export type Battle = {
   board: Board;
@@ -17,8 +17,11 @@ export const battleFromPreset = (p: Preset): Battle => ({ board: fromFen(p.fen),
 export const customBattle = (board: Board): Battle => ({ board, title: "Custom battle", nameA: "White army", nameB: "Black army" });
 
 /** Reads ?battle=<slug> or ?fen=<board>&view=<view> from the address bar. */
-export function readUrl(): { battle?: Battle; view: View; watch?: boolean; notFound?: boolean } {
+export function readUrl(): { battle?: Battle; view: View; watch?: boolean; notFound?: boolean; room?: string } {
   const q = new URLSearchParams(window.location.search);
+  // A friend's game link: ?room=<6-letter code>
+  const room = (q.get("room") ?? "").toUpperCase();
+  if (/^[A-Z2-9]{6}$/.test(room)) return { view: "online", room };
   const view = (q.get("view") as View) || undefined;
   const preset = presetBySlug(q.get("battle"));
   // One tap from a short: ?battle=<slug>&watch=1 starts 2 fast games at once (the flag is used once:
@@ -45,7 +48,10 @@ export function battleLink(b: Battle, view?: View): string {
   return `${window.location.origin}/?${q.toString()}`;
 }
 
-export function writeUrl(b: Battle | null, view: View) {
+export const roomLink = (code: string) => `${window.location.origin}/?room=${code}`;
+
+export function writeUrl(b: Battle | null, view: View, room?: string) {
+  if (view === "online" && room) return window.history.replaceState(null, "", `/?room=${room}`);
   const url = b && view !== "home" && view !== "about" ? battleLink(b, view) : view === "about" ? "/?view=about" : "/";
   window.history.replaceState(null, "", url.replace(window.location.origin, ""));
 }

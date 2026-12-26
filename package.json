@@ -12,7 +12,10 @@
     "lint": "oxlint",
     "verify-puzzles": "node scripts/verify-puzzles.mjs",
     "screenshots": "node scripts/screenshots.mjs",
-    "deploy": "node scripts/deploy.mjs"
+    "deploy": "node scripts/deploy.mjs",
+    "rooms": "cd worker && WRANGLER_HIDE_BANNER=true wrangler dev --local --port 8787 --ip 127.0.0.1",
+    "typecheck:rooms": "cd worker && wrangler types >/dev/null && tsc -p tsconfig.json",
+    "test:online": "node scripts/online-e2e.mjs"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^6.0.0",
