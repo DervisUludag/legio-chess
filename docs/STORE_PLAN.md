@@ -22,7 +22,7 @@ Status: plan only (26 Dec 2026). The web app at legiochess.com is the product; t
 | Review | Human review, usually 1–3 days; a pure web wrapper can be rejected (guideline 4.2, minimum functionality), so the app should feel native: offline engine, share sheet, haptics | Mostly automated, a few days for a new account |
 | Other | Export compliance (no custom encryption: answer "exempt"), support URL | Target the current Android API level |
 
-A simple privacy page on legiochess.com covers both stores: "No accounts, no tracking, no ads; settings stay on your device."
+A simple privacy page on legiochess.com covers both stores: "No accounts, no ads, no cookies; we only count anonymous visits (Cloudflare Web Analytics); settings and progress stay on your device."
 
 ## 3. Licence: GPL-3 and Stockfish
 

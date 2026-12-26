@@ -12,7 +12,7 @@ A mobile-first chess web app / PWA from the Decide in 3 "Who Wins?" chess shorts
 - **Three themes** (C5 "Aquila Colours"): Dark (default), Light and Steel (preview), picked in Settings and saved on the device.
 - **Daily battle** (a simple rotation), **share card** (PNG) and deep links like `/?battle=queen-vs-3-minors`.
 
-Everything runs in the browser: Stockfish 19 (lite NNUE, single-threaded WebAssembly) in a Web Worker. No server, no account, no ads, no tracking.
+Everything runs in the browser: Stockfish 19 (lite NNUE, single-threaded WebAssembly) in a Web Worker. No account, no ads, no cookies; only anonymous visit counts (Cloudflare Web Analytics).
 
 ## Run it locally
 
