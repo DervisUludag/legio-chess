@@ -144,6 +144,12 @@ export function Settings({ onBack, section = null }: { onBack: () => void; secti
       </h2>
       <ul className="credits">
         <li>
+          <strong>Contact</strong>: <a href="mailto:hello@legiochess.com">hello@legiochess.com</a> ·{" "}
+          <a href="/privacy.html" target="_blank" rel="noreferrer">
+            Privacy
+          </a>
+        </li>
+        <li>
           <strong>Decide in 3</strong>: the chess shorts this app comes from.{" "}
           <a href={CHANNEL.url} target="_blank" rel="noreferrer">
             YouTube
