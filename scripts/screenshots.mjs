@@ -7,7 +7,7 @@ import { chromium } from "playwright-core";
 
 const BASE = process.env.BASE ?? "http://localhost:4173";
 // Metallic is on by default; "<theme>-flat" turns it off (e.g. "dark-flat").
-const THEMES = (process.env.THEMES ?? "dark,light,steel,neon,emerald,ice").split(",");
+const THEMES = (process.env.THEMES ?? "dark,steel,neon,emerald,light,ice,blossom,mint,lilac").split(",");
 const browser = await chromium.launch({ executablePath: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", headless: true });
 const errors = [];
 
@@ -32,6 +32,13 @@ for (const theme of THEMES) {
   await page.waitForSelector(".masthead");
   await fonts();
   await shot("01-home");
+  // 1b. The same Home with the earlier banner mark (header-mark option B), then back to Scutum
+  await page.goto(`${BASE}/?logo=banner`);
+  await page.waitForSelector(".masthead");
+  await fonts();
+  await shot("01b-home-banner-mark");
+  await page.goto(`${BASE}/?logo=scutum`);
+  await page.waitForSelector(".masthead");
 
   // 2. Army editor with a preset from the videos, the queen selected
   await page.goto(`${BASE}/?battle=queen-vs-3-minors`);

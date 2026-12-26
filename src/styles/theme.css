@@ -72,7 +72,7 @@
   --metal-bevel-enamel: inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 2px rgba(0,0,0,.35),0 3px 7px rgba(0,0,0,.5);
   --metal-bevel-active: inset 0 1px 0 #FFFFFF,inset 0 -1px 0 rgba(110,82,8,.6);
 }
-html[data-theme="light"] {
+[data-theme="light"] {
   --bg: #E6D7BA;
   --bg-gradient: linear-gradient(#EBDDC2,#E2D2B3);
   --surface: #DCCBAA;
@@ -143,7 +143,7 @@ html[data-theme="light"] {
   --metal-bevel-enamel: inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 2px rgba(0,0,0,.35),0 3px 7px rgba(74,48,20,.4);
   --metal-bevel-active: inset 0 1px 0 #FFFFFF,inset 0 -1px 0 rgba(110,82,8,.5);
 }
-html[data-theme="steel"] {
+[data-theme="steel"] {
   --bg: #1A1E23;
   --bg-gradient: linear-gradient(#1F242B,#15181C);
   --surface: #111418;
@@ -231,7 +231,7 @@ html[data-theme="steel"] {
 }
 
 /* New vivid themes */
-html[data-theme="neon"] {
+[data-theme="neon"] {
   --bg: #110A2E;
   --bg-gradient: linear-gradient(#150B3A,#0B0620);
   --surface: #0A0520;
@@ -302,7 +302,7 @@ html[data-theme="neon"] {
   --metal-bevel-enamel: inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 2px rgba(0,0,0,.35),0 3px 7px rgba(0,0,0,.5),0 0 20px rgba(192,38,211,.6);
   --metal-bevel-active: inset 0 1px 0 #FFFFFF,inset 0 -1px 0 rgba(8,60,80,.5);
 }
-html[data-theme="emerald"] {
+[data-theme="emerald"] {
   --bg: #052018;
   --bg-gradient: linear-gradient(#06281F,#031510);
   --surface: #02110D;
@@ -373,7 +373,7 @@ html[data-theme="emerald"] {
   --metal-bevel-enamel: inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 2px rgba(0,0,0,.35),0 3px 7px rgba(0,0,0,.5),0 0 16px rgba(23,151,109,.45);
   --metal-bevel-active: inset 0 1px 0 #FFFFFF,inset 0 -1px 0 rgba(110,82,8,.6);
 }
-html[data-theme="ice"] {
+[data-theme="ice"] {
   --bg: #E2EEF8;
   --bg-gradient: linear-gradient(#EAF3FB,#D6E6F4);
   --surface: #CFE0F0;
@@ -445,6 +445,221 @@ html[data-theme="ice"] {
   --metal-bevel-active: inset 0 1px 0 #FFFFFF,inset 0 -1px 0 rgba(110,82,8,.5);
 }
 
+/* Light modern themes */
+[data-theme="blossom"] {
+  --bg: #FBE9EE;
+  --bg-gradient: linear-gradient(#FDF1F4,#F8E1E8);
+  --surface: #F3D5DE;
+  --surface-muted: #EBC9D4;
+  --text: #2A1020;
+  --text-soft: #4A2138;
+  --muted: #6B4458;
+  --muted-on-surface: #5A3248;
+  --ink: #2A1020;
+  --accent: #8E2A62;
+  --accent-text: #7A1F52;
+  --active-bg: #E7C24E;
+  --active-fg: #2A1020;
+  --primary: #8E2A62;
+  --primary-fg: #FFFFFF;
+  --primary-inline: #E7C24E;
+  --level-passed-bg: #8E2A62;
+  --level-passed-fg: #FFFFFF;
+  --frame: #D4A82A;
+  --frame-fg: #1A0A0B;
+  --frame-inline: #FFF8D6;
+  --board-light: #FBEFF3;
+  --board-dark: #CF8FA8;
+  --board-selected: #FFE9A6;
+  --army-white-queen: #FFFFFF;
+  --army-white-rook: #FDF1F5;
+  --army-white-bishop: #F8E2EA;
+  --army-white-knight: #F0CFDB;
+  --army-white-pawn: #E3B6C7;
+  --army-white-fg: #2A1020;
+  --army-black-queen: #7A2456;
+  --army-black-rook: #6A1E4B;
+  --army-black-bishop: #5A1940;
+  --army-black-knight: #4A1435;
+  --army-black-pawn: #3A0F2A;
+  --army-black-fg: #FFFFFF;
+  --flag-unspent: #E0B3C4;
+  --chart-up: #FFFFFF;
+  --chart-down: #5A1940;
+  --chart-down-pattern: #F0CFDB;
+  --chart-line: #7A1F52;
+  --chart-axis: #6B4458;
+  --logo-bg: #8F1C2E;
+  --logo-fg: #FFE9A6;
+  --focus: #7A1F52;
+  --metal-ground: radial-gradient(85% 42% at 50% 46%,#FFFFFF 0%,rgba(255,255,255,0) 72%),linear-gradient(#FDF1F4,#F8E1E8);
+  --metal-frame: linear-gradient(135deg,#FFF8D6 0%,#EBCB6E 14%,#B08A24 32%,#F6DE8A 48%,#FFF8D6 52%,#D4AE44 66%,#B08A24 82%,#E9C860 100%);
+  --metal-brushed: repeating-linear-gradient(90deg,rgba(255,255,255,.10) 0 1px,rgba(0,0,0,.05) 1px 2px,rgba(255,255,255,0) 2px 4px);
+  --metal-hairline: linear-gradient(90deg,#7A5A08 0%,#FFF8D6 22%,#E0B93A 45%,#9A7410 60%,#FBE89A 80%,#7A5A08 100%);
+  --metal-rod: linear-gradient(180deg,#FFFBE6 0%,#F2CE5A 25%,#B08A18 55%,#7A5A08 75%,#D4A82A 100%);
+  --metal-rim: linear-gradient(180deg,#FFF8D6 0%,#F2CE5A 30%,#8A6608 55%,#D4A82A 80%,#FBE89A 100%);
+  --metal-plate: linear-gradient(180deg,#FFFFFF 0%,#FDF3F6 48%,#F5DFE7 52%,#F9E8EE 100%);
+  --metal-active: linear-gradient(180deg,#FFF9DC 0%,#F6DC7E 38%,#D8AE34 52%,#EBC95A 78%,#C99A1E 100%);
+  --metal-passed: linear-gradient(180deg,#A63C74 0%,#8E2A62 46%,#641A44 50%,#72204E 100%);
+  --metal-locked: linear-gradient(180deg,#F3D9E1 0%,#EBC9D4 48%,#DDB5C3 52%,#E5C0CC 100%);
+  --metal-enamel: linear-gradient(180deg,#B8457F 0%,#8E2A62 46%,#641A44 50%,#72204E 78%,#84275B 100%);
+  --metal-enamel-fg: #FFFFFF;
+  --metal-tabbar: linear-gradient(180deg,#FDF1F4 0%,#F8E1E8 60%,#F1D2DC 100%);
+  --metal-sheen-light: linear-gradient(180deg,rgba(255,255,255,.5) 0%,rgba(255,255,255,0) 40%,rgba(0,0,0,.18) 100%);
+  --metal-sheen-dark: linear-gradient(180deg,rgba(255,255,255,.08) 0%,rgba(255,255,255,0) 45%,rgba(0,0,0,.28) 100%);
+  --metal-rim-hi: #FFF8D6;
+  --metal-rim-mid: #C9A23A;
+  --metal-rim-lo: #7A5A08;
+  --metal-chrome: linear-gradient(105deg,rgba(255,255,255,0) 60%,rgba(255,255,255,.12) 69%,rgba(255,255,255,0) 78%);
+  --metal-flag-sheen-light: linear-gradient(115deg,rgba(255,255,255,0) 22%,rgba(255,255,255,.5) 38%,rgba(255,255,255,0) 54%);
+  --metal-flag-sheen-dark: linear-gradient(115deg,rgba(255,255,255,0) 22%,rgba(255,255,255,.1) 38%,rgba(255,255,255,0) 54%);
+  --metal-bevel-plate: inset 0 1px 0 #FFFFFF,inset 0 -1px 0 rgba(90,25,64,.25),0 2px 5px rgba(90,25,64,.2);
+  --metal-bevel-enamel: inset 0 1px 0 rgba(255,255,255,.6),inset 0 -2px 2px rgba(0,0,0,.3),0 3px 7px rgba(90,25,64,.35);
+  --metal-bevel-active: inset 0 1px 0 #FFFFFF,inset 0 -1px 0 rgba(110,82,8,.5);
+}
+[data-theme="mint"] {
+  --bg: #E8F5EF;
+  --bg-gradient: linear-gradient(#F1FAF6,#DDF0E8);
+  --surface: #D2E9DF;
+  --surface-muted: #CBE2D8;
+  --text: #12201C;
+  --text-soft: #243832;
+  --muted: #42584F;
+  --muted-on-surface: #2F463D;
+  --ink: #12201C;
+  --accent: #0F8F85;
+  --accent-text: #09625C;
+  --active-bg: #E7C24E;
+  --active-fg: #12201C;
+  --primary: #0B7A72;
+  --primary-fg: #FFFFFF;
+  --primary-inline: #E7C24E;
+  --level-passed-bg: #38463F;
+  --level-passed-fg: #FFFFFF;
+  --frame: #AEB8C2;
+  --frame-fg: #12201C;
+  --frame-inline: #FFFFFF;
+  --board-light: #F3FAF6;
+  --board-dark: #7FB8A8;
+  --board-selected: #FFE9A6;
+  --army-white-queen: #FFFFFF;
+  --army-white-rook: #F2FAF6;
+  --army-white-bishop: #E2F2EA;
+  --army-white-knight: #CFE6DB;
+  --army-white-pawn: #B6D6C8;
+  --army-white-fg: #12201C;
+  --army-black-queen: #23544F;
+  --army-black-rook: #1E4844;
+  --army-black-bishop: #193C39;
+  --army-black-knight: #14302E;
+  --army-black-pawn: #0F2523;
+  --army-black-fg: #FFFFFF;
+  --flag-unspent: #A9CFC2;
+  --chart-up: #FFFFFF;
+  --chart-down: #193C39;
+  --chart-down-pattern: #CFE6DB;
+  --chart-line: #09625C;
+  --chart-axis: #42584F;
+  --logo-bg: #8F1C2E;
+  --logo-fg: #FFE9A6;
+  --focus: #09625C;
+  --metal-ground: radial-gradient(85% 42% at 50% 46%,#FFFFFF 0%,rgba(255,255,255,0) 72%),linear-gradient(#F1FAF6,#DDF0E8);
+  --metal-frame: linear-gradient(135deg,#FFFFFF 0%,#C9D1D9 14%,#8C97A3 32%,#E9EEF2 48%,#FFFFFF 52%,#AEB8C2 66%,#8C97A3 82%,#D5DBE1 100%);
+  --metal-brushed: repeating-linear-gradient(90deg,rgba(255,255,255,.10) 0 1px,rgba(0,0,0,.05) 1px 2px,rgba(255,255,255,0) 2px 4px);
+  --metal-hairline: linear-gradient(90deg,#6FA79C 0%,#FFFFFF 22%,#9CCBC1 45%,#5E988D 60%,#E6F5F0 80%,#6FA79C 100%);
+  --metal-rod: linear-gradient(180deg,#FFFFFF 0%,#C9D1D9 25%,#6A7480 55%,#3F4750 75%,#8C97A3 100%);
+  --metal-rim: linear-gradient(180deg,#FFFFFF 0%,#B9C2CB 30%,#4A525B 55%,#9AA4AE 80%,#E8ECF0 100%);
+  --metal-plate: linear-gradient(180deg,#FFFFFF 0%,#F4FBF8 48%,#E0F1EA 52%,#EAF6F1 100%);
+  --metal-active: linear-gradient(180deg,#FFF9DC 0%,#F6DC7E 38%,#D8AE34 52%,#EBC95A 78%,#C99A1E 100%);
+  --metal-passed: linear-gradient(180deg,#4A5A55 0%,#38463F 46%,#222D29 50%,#2C3833 100%);
+  --metal-locked: linear-gradient(180deg,#D9ECE4 0%,#CBE2D8 48%,#B9D4C8 52%,#C3DBD0 100%);
+  --metal-enamel: linear-gradient(180deg,#149E93 0%,#0B7A72 46%,#054E49 50%,#075C56 78%,#0A6C65 100%);
+  --metal-enamel-fg: #FFFFFF;
+  --metal-tabbar: linear-gradient(180deg,#F1FAF6 0%,#DDF0E8 60%,#CFE6DC 100%);
+  --metal-sheen-light: linear-gradient(180deg,rgba(255,255,255,.5) 0%,rgba(255,255,255,0) 40%,rgba(0,0,0,.18) 100%);
+  --metal-sheen-dark: linear-gradient(180deg,rgba(255,255,255,.08) 0%,rgba(255,255,255,0) 45%,rgba(0,0,0,.28) 100%);
+  --metal-rim-hi: #FFFFFF;
+  --metal-rim-mid: #9AA4AE;
+  --metal-rim-lo: #5C6670;
+  --metal-chrome: linear-gradient(105deg,rgba(255,255,255,0) 60%,rgba(255,255,255,.12) 69%,rgba(255,255,255,0) 78%);
+  --metal-flag-sheen-light: linear-gradient(115deg,rgba(255,255,255,0) 22%,rgba(255,255,255,.5) 38%,rgba(255,255,255,0) 54%);
+  --metal-flag-sheen-dark: linear-gradient(115deg,rgba(255,255,255,0) 22%,rgba(255,255,255,.1) 38%,rgba(255,255,255,0) 54%);
+  --metal-bevel-plate: inset 0 1px 0 #FFFFFF,inset 0 -1px 0 rgba(20,60,55,.28),0 2px 5px rgba(20,60,55,.22);
+  --metal-bevel-enamel: inset 0 1px 0 rgba(255,255,255,.6),inset 0 -2px 2px rgba(0,0,0,.3),0 3px 7px rgba(20,60,55,.38);
+  --metal-bevel-active: inset 0 1px 0 #FFFFFF,inset 0 -1px 0 rgba(110,82,8,.5);
+}
+[data-theme="lilac"] {
+  --bg: #F0EAFC;
+  --bg-gradient: linear-gradient(#F7F3FE,#E9E1FA);
+  --surface: #DFD4F6;
+  --surface-muted: #DACEF2;
+  --text: #1C1433;
+  --text-soft: #30264F;
+  --muted: #51467A;
+  --muted-on-surface: #40356A;
+  --ink: #1C1433;
+  --accent: #7C4DDB;
+  --accent-text: #5B2FC0;
+  --active-bg: #E7C24E;
+  --active-fg: #1C1433;
+  --primary: #6D3FDB;
+  --primary-fg: #FFFFFF;
+  --primary-inline: #E7C24E;
+  --level-passed-bg: #5F35C4;
+  --level-passed-fg: #FFFFFF;
+  --frame: #AEB8C2;
+  --frame-fg: #1C1433;
+  --frame-inline: #FFFFFF;
+  --board-light: #F5F1FD;
+  --board-dark: #A590DC;
+  --board-selected: #FFE9A6;
+  --army-white-queen: #FFFFFF;
+  --army-white-rook: #F6F2FE;
+  --army-white-bishop: #E8DFFA;
+  --army-white-knight: #D6C9F3;
+  --army-white-pawn: #BEADE8;
+  --army-white-fg: #1C1433;
+  --army-black-queen: #4A2A9E;
+  --army-black-rook: #40248A;
+  --army-black-bishop: #361E76;
+  --army-black-knight: #2C1862;
+  --army-black-pawn: #22124E;
+  --army-black-fg: #FFFFFF;
+  --flag-unspent: #C4B5EA;
+  --chart-up: #FFFFFF;
+  --chart-down: #361E76;
+  --chart-down-pattern: #D6C9F3;
+  --chart-line: #5B2FC0;
+  --chart-axis: #51467A;
+  --logo-bg: #8F1C2E;
+  --logo-fg: #FFE9A6;
+  --focus: #5B2FC0;
+  --metal-ground: radial-gradient(85% 42% at 50% 46%,#FFFFFF 0%,rgba(255,255,255,0) 72%),linear-gradient(#F7F3FE,#E9E1FA);
+  --metal-frame: linear-gradient(135deg,#FFFFFF 0%,#C9D1D9 14%,#8C97A3 32%,#E9EEF2 48%,#FFFFFF 52%,#AEB8C2 66%,#8C97A3 82%,#D5DBE1 100%);
+  --metal-brushed: repeating-linear-gradient(90deg,rgba(255,255,255,.10) 0 1px,rgba(0,0,0,.05) 1px 2px,rgba(255,255,255,0) 2px 4px);
+  --metal-hairline: linear-gradient(90deg,#8A76C8 0%,#FFFFFF 22%,#B6A6E6 45%,#7A64BE 60%,#EEE8FC 80%,#8A76C8 100%);
+  --metal-rod: linear-gradient(180deg,#FFFFFF 0%,#C9D1D9 25%,#6A7480 55%,#3F4750 75%,#8C97A3 100%);
+  --metal-rim: linear-gradient(180deg,#FFFFFF 0%,#B9C2CB 30%,#4A525B 55%,#9AA4AE 80%,#E8ECF0 100%);
+  --metal-plate: linear-gradient(180deg,#FFFFFF 0%,#F8F5FE 48%,#E9E1FA 52%,#F0EAFC 100%);
+  --metal-active: linear-gradient(180deg,#FFF9DC 0%,#F6DC7E 38%,#D8AE34 52%,#EBC95A 78%,#C99A1E 100%);
+  --metal-passed: linear-gradient(180deg,#7446DC 0%,#5F35C4 46%,#40208F 50%,#4B28A4 100%);
+  --metal-locked: linear-gradient(180deg,#E6DCF8 0%,#DACEF2 48%,#C9BAE8 52%,#D2C4EE 100%);
+  --metal-enamel: linear-gradient(180deg,#8B5CF0 0%,#6D3FDB 46%,#4A22A8 50%,#552AB8 78%,#6234CC 100%);
+  --metal-enamel-fg: #FFFFFF;
+  --metal-tabbar: linear-gradient(180deg,#F7F3FE 0%,#E9E1FA 60%,#DCD0F5 100%);
+  --metal-sheen-light: linear-gradient(180deg,rgba(255,255,255,.5) 0%,rgba(255,255,255,0) 40%,rgba(0,0,0,.18) 100%);
+  --metal-sheen-dark: linear-gradient(180deg,rgba(255,255,255,.08) 0%,rgba(255,255,255,0) 45%,rgba(0,0,0,.28) 100%);
+  --metal-rim-hi: #FFFFFF;
+  --metal-rim-mid: #9AA4AE;
+  --metal-rim-lo: #5C6670;
+  --metal-chrome: linear-gradient(105deg,rgba(255,255,255,0) 60%,rgba(255,255,255,.12) 69%,rgba(255,255,255,0) 78%);
+  --metal-flag-sheen-light: linear-gradient(115deg,rgba(255,255,255,0) 22%,rgba(255,255,255,.5) 38%,rgba(255,255,255,0) 54%);
+  --metal-flag-sheen-dark: linear-gradient(115deg,rgba(255,255,255,0) 22%,rgba(255,255,255,.1) 38%,rgba(255,255,255,0) 54%);
+  --metal-bevel-plate: inset 0 1px 0 #FFFFFF,inset 0 -1px 0 rgba(50,30,110,.28),0 2px 5px rgba(50,30,110,.22);
+  --metal-bevel-enamel: inset 0 1px 0 rgba(255,255,255,.6),inset 0 -2px 2px rgba(0,0,0,.3),0 3px 7px rgba(50,30,110,.4);
+  --metal-bevel-active: inset 0 1px 0 #FFFFFF,inset 0 -1px 0 rgba(110,82,8,.5);
+}
+
 :root { --metal-sweep: linear-gradient(105deg, rgba(255,255,255,0) 40%, rgba(255,255,255,.32) 50%, rgba(255,255,255,0) 60%); }
 
 /* App-only extras (states the mockups do not draw), derived from the tokens above. */
@@ -461,7 +676,7 @@ html[data-theme="ice"] {
   --piece-filter: none;
   --tab-gold: #e6c387;
 }
-html[data-theme="light"] {
+[data-theme="light"] {
   color-scheme: light;
   --panel: #ecdfc5;
   --last-light: #f3dca0;
@@ -474,7 +689,7 @@ html[data-theme="light"] {
   --piece-filter: none;
   --tab-gold: #7a5214;
 }
-html[data-theme="steel"] {
+[data-theme="steel"] {
   color-scheme: dark;
   --panel: #20252c;
   --last-light: #e3e0c4;
@@ -490,7 +705,7 @@ html[data-theme="steel"] {
 }
 
 
-html[data-theme="neon"] {
+[data-theme="neon"] {
   color-scheme: dark;
   --panel: #1a1145;
   --last-light: #c8c0f2;
@@ -503,7 +718,7 @@ html[data-theme="neon"] {
   --piece-filter: none;
   --tab-gold: #f0d27a;
 }
-html[data-theme="emerald"] {
+[data-theme="emerald"] {
   color-scheme: dark;
   --panel: #08271f;
   --last-light: #e9e3a8;
@@ -516,7 +731,7 @@ html[data-theme="emerald"] {
   --piece-filter: none;
   --tab-gold: #f0d27a;
 }
-html[data-theme="ice"] {
+[data-theme="ice"] {
   color-scheme: light;
   --panel: #d9e7f4;
   --last-light: #fff2c2;
@@ -531,9 +746,13 @@ html[data-theme="ice"] {
 }
 
 /* Wordmark: "LEGIO" in --gold-text, "CHESS" in the theme colour (THEME_TOKENS.md v4 "Where gold goes"). */
-:root, html[data-theme="dark"] { --word-chess: #ebe0ca; --word-stroke: 0; }
-html[data-theme="light"] { --word-chess: #7a1524; --word-stroke: 0.7px; }
-html[data-theme="steel"] { --word-chess: #d5dbe1; --word-stroke: 0; }
-html[data-theme="neon"] { --word-chess: #f1eeff; --word-stroke: 0; }
-html[data-theme="emerald"] { --word-chess: #ecf7f1; --word-stroke: 0; }
-html[data-theme="ice"] { --word-chess: #0b4494; --word-stroke: 0.7px; }
+:root, [data-theme="dark"] { --word-chess: #ebe0ca; --word-stroke: 0; }
+[data-theme="light"] { --word-chess: #7a1524; --word-stroke: 0.7px; }
+[data-theme="steel"] { --word-chess: #d5dbe1; --word-stroke: 0; }
+[data-theme="neon"] { --word-chess: #f1eeff; --word-stroke: 0; }
+[data-theme="emerald"] { --word-chess: #ecf7f1; --word-stroke: 0; }
+[data-theme="ice"] { --word-chess: #0b4494; --word-stroke: 0.7px; }
+
+[data-theme="blossom"] { color-scheme: light; --panel: #f9e3ea; --last-light: #fbe3a8; --last-dark: #d9a07a; --ok: #166534; --ok-bg: rgba(22, 101, 52, 0.1); --bad: #9f1239; --bad-bg: rgba(159, 18, 57, 0.08); --scrim: rgba(60, 20, 40, 0.55); --piece-filter: none; --tab-gold: #7a5a08; --word-chess: #7a1f52; --word-stroke: 0.7px; }
+[data-theme="mint"] { color-scheme: light; --panel: #ddf0e7; --last-light: #f6e7a8; --last-dark: #b5b46e; --ok: #166534; --ok-bg: rgba(22, 101, 52, 0.1); --bad: #9f1239; --bad-bg: rgba(159, 18, 57, 0.08); --scrim: rgba(10, 50, 45, 0.55); --piece-filter: none; --tab-gold: #7a5a08; --word-chess: #09625c; --word-stroke: 0.7px; }
+[data-theme="lilac"] { color-scheme: light; --panel: #e7def9; --last-light: #f5e3a6; --last-dark: #b89c82; --ok: #166534; --ok-bg: rgba(22, 101, 52, 0.1); --bad: #9f1239; --bad-bg: rgba(159, 18, 57, 0.08); --scrim: rgba(40, 20, 80, 0.55); --piece-filter: none; --tab-gold: #7a5a08; --word-chess: #5b2fc0; --word-stroke: 0.7px; }

@@ -12,8 +12,19 @@ const NAME: Record<Kind, string> = { K: "king", Q: "queen", R: "rook", B: "bisho
 const ORDER: Kind[] = ["Q", "R", "B", "N", "P"];
 const TONE: Record<Kind, string> = { K: "queen", Q: "queen", R: "rook", B: "bishop", N: "knight", P: "pawn" };
 
-/** The swallow-tail banner with a knight over "L". size "lg" on Home, "sm" on the other screens. */
+/**
+ * Header mark. Default: the Scutum shield (Astra C1 final, design-lab/astra-logos/C1_final).
+ * The earlier swallow-tail banner stays available: localStorage legio.logo = "banner" or ?logo=banner.
+ */
+export const logoStyle = (): "scutum" | "banner" => {
+  const q = new URLSearchParams(window.location.search).get("logo");
+  if (q === "banner" || q === "scutum") localStorage.setItem("legio.logo", q);
+  return localStorage.getItem("legio.logo") === "banner" ? "banner" : "scutum";
+};
+
 export function Logo({ size = "sm" }: { size?: "lg" | "sm" }) {
+  if (logoStyle() === "scutum")
+    return <img className={`scutum scutum--${size}`} src="/brand/scutum.svg" alt="" aria-hidden="true" />;
   return (
     <div className={`logo logo--${size}`} aria-hidden="true">
       <span className="logo__knight" />

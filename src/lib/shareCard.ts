@@ -117,16 +117,9 @@ export async function renderCard(input: CardInput): Promise<HTMLCanvasElement> {
   ctx.lineWidth = 3;
   ctx.strokeRect(24, 24, W - 48, H - 48);
 
-  // Logo banner (top right)
-  ctx.fillStyle = themeColor("--logo-bg");
-  banner(ctx, W - 190, 24, 120, 210, 30);
-  ctx.fill();
-  const knight = await loadImage("/pieces/classic/wN.svg");
-  ctx.drawImage(knight, W - 168, 46, 76, 76);
-  ctx.fillStyle = themeColor("--logo-fg");
-  ctx.font = `900 52px ${DISPLAY}`;
-  ctx.textAlign = "center";
-  ctx.fillText("L", W - 130, 176);
+  // Brand mark (top right): the Scutum shield.
+  const mark = await loadImage("/brand/scutum.svg");
+  ctx.drawImage(mark, W - 230, 52, 160, 184);
 
   ctx.textAlign = "left";
   ctx.fillStyle = muted;

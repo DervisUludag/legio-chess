@@ -28,19 +28,39 @@ export function Settings({ onBack }: { onBack: () => void }) {
       </header>
 
       <h2 className="display-h">Theme</h2>
-      <div className="themes" role="radiogroup" aria-label="Theme">
-        {THEMES.map((t) => (
-          <button key={t.id} type="button" role="radio" aria-checked={theme === t.id} className={`theme-card${theme === t.id ? " theme-card--on" : ""}`} onClick={() => pick(t.id)}>
-            <span className="theme-card__sw" aria-hidden="true">
-              {t.swatch.map((c) => (
-                <i key={c} style={{ background: c }} />
-              ))}
-            </span>
-            <b>{t.label}</b>
-            <span>{t.note}</span>
-          </button>
-        ))}
-      </div>
+      {(["dark", "light"] as const).map((g) => (
+        <div key={g} className="theme-group">
+          <h3 className="theme-group__h">{g === "dark" ? "Dark" : "Light"}</h3>
+          <div className="theme-grid" role="radiogroup" aria-label={`${g === "dark" ? "Dark" : "Light"} themes`}>
+            {THEMES.filter((t) => t.group === g).map((t) => (
+              <button key={t.id} type="button" role="radio" aria-checked={theme === t.id} aria-label={`${t.label}: ${t.note}`} className={`tcard${theme === t.id ? " tcard--on" : ""}`} onClick={() => pick(t.id)}>
+                {/* The card carries its own data-theme, so the preview uses that theme's tokens. */}
+                <span className="tcard__preview" data-theme={t.id} aria-hidden="true">
+                  <span className="tcard__board">
+                    {Array.from({ length: 16 }, (_, i) => {
+                      const r = Math.floor(i / 4);
+                      const c = i % 4;
+                      const piece = i === 5 ? "bN" : i === 10 ? "wK" : null;
+                      return (
+                        <i key={i} className={(r + c) % 2 ? "d" : "l"}>
+                          {piece ? <img src={pieceUrl(piece, pieces)} alt="" /> : null}
+                        </i>
+                      );
+                    })}
+                  </span>
+                  <span className="tcard__btn" />
+                </span>
+                <b>{t.label}</b>
+                {theme === t.id ? (
+                  <span className="tcard__check" aria-hidden="true">
+                    ✓
+                  </span>
+                ) : null}
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
       {HAS_METAL[theme] ? (
         <button type="button" role="switch" aria-checked={metal} className={`toggle${metal ? " toggle--on" : ""}`} onClick={toggleMetal}>
           <span className="toggle__text">
