@@ -101,7 +101,7 @@ export function Settings({ onBack, section = null }: { onBack: () => void; secti
       <h2 className="display-h">About</h2>
       <p>
         <strong>Legio Chess</strong> is a free companion app to the Decide in 3 chess shorts. Build armies, let Stockfish play both sides, and try the
-        battles yourself. Everything runs in your browser: no account, no tracking, no ads.
+        battles yourself. Everything runs in your browser. No account, no ads, no cookies. We only count anonymous visits (Cloudflare Web Analytics).
       </p>
 
 
