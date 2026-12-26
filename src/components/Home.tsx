@@ -86,7 +86,7 @@ export function Home({ onOpen, onWatch, onEdit, onPlay, onLearn, onSettings }: P
         </div>
         <p className="dim note">{guess ? `Your guess: ${guess === "A" ? daily.a : daily.b}. ` : "Tap a flag to guess (optional). "}Stockfish plays both sides.</p>
         <button type="button" className="btn btn--primary" onClick={() => onWatch(daily, guess)}>
-          Watch Stockfish fight (2 games) <span aria-hidden="true">→</span>
+          <span>Watch Stockfish fight (2 games)</span> <span aria-hidden="true">→</span>
         </button>
         <button type="button" className="btn" onClick={() => onEdit(daily)}>
           Edit armies

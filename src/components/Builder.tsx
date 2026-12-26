@@ -173,7 +173,7 @@ export function Builder({ battle, setBattle, onPlay, onRun, onSimulate, onShare 
         <Logo />
         <h1 className="screen-title">Edit armies</h1>
         <button type="button" className="btn btn--primary btn--sm" disabled={errors.length > 0} onClick={onRun}>
-          Run 2 games →
+          <span>Run 2 games →</span>
         </button>
       </header>
       <p className="dim">{battle.preset ? `${battle.title} · from our video ${battle.preset.episode}` : battle.title}</p>

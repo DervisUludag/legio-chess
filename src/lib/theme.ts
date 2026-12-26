@@ -6,7 +6,7 @@ export type ThemeId = "dark" | "light" | "steel";
 
 export const THEMES: { id: ThemeId; label: string; note: string; swatch: [string, string, string] }[] = [
   { id: "dark", label: "Dark", note: "Oxblood and bronze on black", swatch: ["#120708", "#8F1C2E", "#B98B4F"] },
-  { id: "light", label: "Light", note: "Ink and oxblood on parchment", swatch: ["#E6D7BA", "#8F1C2E", "#5F3F1C"] },
+  { id: "light", label: "Light", note: "Brass and oxblood on parchment", swatch: ["#E6D7BA", "#8F1C2E", "#5F3F1C"] },
   { id: "steel", label: "Steel", note: "Roman armour metal", swatch: ["#1A1E23", "#8F1C2E", "#9AA4AE"] },
 ];
 
@@ -17,10 +17,10 @@ export function savedTheme(): ThemeId {
   return t === "light" || t === "steel" ? t : "dark";
 }
 
-/** Themes that have metal tokens (Steel v2, Dark metallic bronze). Light has none. */
-export const HAS_METAL: Record<ThemeId, boolean> = { dark: true, light: false, steel: true };
-/** Until Derviş decides: metallic on for Steel, off for Dark. */
-const METAL_DEFAULT: Record<ThemeId, boolean> = { dark: false, light: false, steel: true };
+/** Every theme has metal tokens since Metal v3 (Dark bronze, Light brass, Steel). */
+export const HAS_METAL: Record<ThemeId, boolean> = { dark: true, light: true, steel: true };
+/** Derviş, 25 Dec 2026: metallic is the default look on all three themes; the toggle switches to flat. */
+const METAL_DEFAULT: Record<ThemeId, boolean> = { dark: true, light: true, steel: true };
 const metalKey = (id: ThemeId) => `legio.metal.${id}`;
 
 export function savedMetal(id: ThemeId): boolean {

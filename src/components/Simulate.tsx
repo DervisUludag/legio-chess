@@ -172,7 +172,7 @@ export function Simulate({ battle, onEdit, onShare, guess, autostart, initialCou
 
           <div className="result-acts">
             <button type="button" className="btn btn--primary" onClick={() => onShare(games)}>
-              Share card <span aria-hidden="true">→</span>
+              <span>Share card</span> <span aria-hidden="true">→</span>
             </button>
             <button type="button" className="btn" onClick={run}>
               Rematch
@@ -221,7 +221,7 @@ export function Simulate({ battle, onEdit, onShare, guess, autostart, initialCou
             <span className="field-label">Thinking per move</span>
             <Seg label="Thinking per move" value={speed} onChange={setSpeed} options={SIM_SPEEDS.map((sp) => ({ id: sp.id, label: sp.label }))} />
             <button type="button" className="btn btn--primary" onClick={run}>
-              {games.length ? "Run again" : "Start the simulation"} <span aria-hidden="true">→</span>
+              <span>{games.length ? "Run again" : "Start the simulation"}</span> <span aria-hidden="true">→</span>
             </button>
           </div>
         ) : (

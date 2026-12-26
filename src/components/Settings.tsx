@@ -42,7 +42,7 @@ export function Settings({ onBack }: { onBack: () => void }) {
         <button type="button" role="switch" aria-checked={metal} className={`toggle${metal ? " toggle--on" : ""}`} onClick={toggleMetal}>
           <span className="toggle__text">
             <b>Metallic finish</b>
-            <span className="dim">{theme === "steel" ? "Polished steel: frame, rims, enamel buttons" : "Polished bronze: frame, rims, enamel buttons"}</span>
+            <span className="dim">{theme === "steel" ? "Polished steel" : theme === "light" ? "Polished brass" : "Polished bronze"}: frame, rims, enamel buttons. Off = flat colours.</span>
           </span>
           <span className="toggle__knob" aria-hidden="true" />
         </button>

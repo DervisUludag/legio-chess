@@ -1,10 +1,10 @@
-# Legio Chess — theme tokens (C5)
+# Legio Chess — theme tokens (C5, Metal v3)
 
-Source of truth: `c5.mjs` (objects `DARK`, `LIGHT`, `STEEL2`; metal gradients in `STEEL2.metal` and `DARK_METAL.metal`). Steel is v2 (metallic); the flat v1 values are the `STEEL` object and the renders in `C5S_v1/`. This file is generated from those objects, so the values match the mockups in `C5/`, `C5L/` and `C5S/`.
+Source of truth: `c5.mjs` (objects `DARK_M3`, `LIGHT_M3`, `STEEL_M3`; each is the flat theme plus a `metal` block). This file is generated from those objects, so the values match the mockups in `C5_metal3/dark`, `light` and `steel`. Metallic is the default look; the flat tokens below are the base colours and the fallbacks. Earlier rounds stay in `C5/`, `C5L/`, `C5S/` (Steel v2), `C5S_v1/` and `C5_metal/` (v2 bronze).
 
 ## Colour tokens
 
-| Token | Use | Dark (C5) | Light (C5L) | Steel (C5S) |
+| Token | Use | Dark | Light | Steel |
 |---|---|---|---|---|
 | `--bg` | Page ground (flat) | `#120708` | `#E6D7BA` | `#1A1E23` |
 | `--bg-gradient` | Page ground as rendered (one smooth gradient, optional) | `radial-gradient(120% 55% at 30% 0%,#2E0C12 0%,#120708 70%)` | `linear-gradient(#EBDDC2,#E2D2B3)` | `linear-gradient(#1F242B,#15181C)` |
@@ -17,16 +17,16 @@ Source of truth: `c5.mjs` (objects `DARK`, `LIGHT`, `STEEL2`; metal gradients in
 | `--ink` | Dark text on light fills (flags, chips, selected square marks) | `#1A0A0B` | `#1A0A0B` | `#111418` |
 | `--accent` | Hairlines, outlines, ruler ticks, secondary button border | `#B98B4F` | `#8F1C2E` | `#9AA4AE` |
 | `--accent-text` | Accent text, active tab, chart curve | `#E6C387` | `#7A1524` | `#D5DBE1` |
-| `--active-bg` | Active state fill: switch, current level | `#E6C387` | `#8F1C2E` | `#D5DBE1` |
-| `--active-fg` | Text on the active fill | `#1A0A0B` | `#FBF3E2` | `#111418` |
-| `--primary` | Primary button fill | `#8F1C2E` | `#5F3F1C` | `#8F1C2E` |
-| `--primary-fg` | Primary button text | `#FCEFD6` | `#FBF3E2` | `#F7F1EA` |
-| `--primary-inline` | Primary button inner line | `#E6C387` | `#D9B77E` | `#D5DBE1` |
-| `--level-passed-bg` | Passed level standard, done lesson bar | `#8F1C2E` | `#5F3F1C` | `#5C6670` |
+| `--active-bg` | Active state fill: switch, current level | `#E6C387` | `#DDB872` | `#D5DBE1` |
+| `--active-fg` | Text on the active fill | `#1A0A0B` | `#1A0A0B` | `#111418` |
+| `--primary` | Primary button fill | `#8F1C2E` | `#8F1C2E` | `#8F1C2E` |
+| `--primary-fg` | Primary button text | `#FCEFD6` | `#FFF8F0` | `#F7F1EA` |
+| `--primary-inline` | Primary button inner line | `#E6C387` | `#DDB872` | `#D5DBE1` |
+| `--level-passed-bg` | Passed level standard, done lesson bar | `#8F1C2E` | `#6E4B22` | `#5C6670` |
 | `--level-passed-fg` | Text on passed level | `#F4EBD8` | `#FBF3E2` | `#FFFFFF` |
-| `--frame` | Board frame fill | `#B98B4F` | `#8F1C2E` | `#9AA4AE` |
-| `--frame-fg` | Board coordinates | `#1A0A0B` | `#FBF3E2` | `#111418` |
-| `--frame-inline` | Board frame inner line | `#E6C387` | `#C4788A` | `#D5DBE1` |
+| `--frame` | Board frame fill | `#B98B4F` | `#C79A4E` | `#9AA4AE` |
+| `--frame-fg` | Board coordinates | `#1A0A0B` | `#1A0A0B` | `#111418` |
+| `--frame-inline` | Board frame inner line | `#E6C387` | `#FFF8E1` | `#D5DBE1` |
 | `--board-light` | Light squares | `#E2D6BE` | `#F5EDDB` | `#C9D0D7` |
 | `--board-dark` | Dark squares | `#8C3F45` | `#B28C5C` | `#5E6975` |
 | `--board-selected` | Selected square fill (plus ink corner marks) | `#F3DFA9` | `#F2C7BD` | `#FFFFFF` |
@@ -36,9 +36,9 @@ Source of truth: `c5.mjs` (objects `DARK`, `LIGHT`, `STEEL2`; metal gradients in
 | `--army-white-knight` | White army stripe: knight | `#B9A785` | `#D9C8A7` | `#C3CCD4` |
 | `--army-white-pawn` | White army stripe: pawn | `#9C8A6B` | `#C4B08B` | `#A9B3BD` |
 | `--army-white-fg` | Glyph and count on White stripes | `#1A0A0B` | `#1A0A0B` | `#111418` |
-| `--army-black-queen` | Black army stripe: queen | `#A32238` | `#7A5527` | `#4A5A70` |
-| `--army-black-rook` | Black army stripe: rook | `#8A1C2E` | `#674621` | `#3F4D61` |
-| `--army-black-bishop` | Black army stripe: bishop | `#731726` | `#54381B` | `#354152` |
+| `--army-black-queen` | Black army stripe: queen | `#A32238` | `#6E4C22` | `#4A5A70` |
+| `--army-black-rook` | Black army stripe: rook | `#8A1C2E` | `#5F411D` | `#3F4D61` |
+| `--army-black-bishop` | Black army stripe: bishop | `#731726` | `#503618` | `#354152` |
 | `--army-black-knight` | Black army stripe: knight | `#5C121E` | `#412B15` | `#2B3644` |
 | `--army-black-pawn` | Black army stripe: pawn | `#430D16` | `#2E1E0F` | `#222B37` |
 | `--army-black-fg` | Glyph and count on Black stripes | `#F4EBD8` | `#FBF3E2` | `#FFFFFF` |
@@ -53,7 +53,7 @@ Source of truth: `c5.mjs` (objects `DARK`, `LIGHT`, `STEEL2`; metal gradients in
 | `--focus` | Focus ring (proposed, not drawn in the mockups) | `#E6C387` | `#7A1524` | `#FFFFFF` |
 
 Notes
-- Two hues per theme plus neutrals. Dark: oxblood + bronze. Light: oxblood + deep bronze. Steel: steel + oxblood.
+- Two hues per theme plus neutrals. Dark: oxblood + bronze. Light: oxblood + brass. Steel: steel + oxblood.
 - `--accent` is for lines and borders; use `--accent-text` when the accent colour carries text.
 - `--focus` is a proposal: a 2 px ring with a 2 px gap in `--bg`. The mockups show no focus state.
 - The piece glyphs in the mockups use fixed colours (white `#FCF6E8` with a `#2A1208` edge, black `#170A0A` with a light edge); the app's SVG pieces replace them.
@@ -108,6 +108,30 @@ Notes
   --logo-bg: #8F1C2E;
   --logo-fg: #E6C387;
   --focus: #E6C387;
+  --metal-ground: radial-gradient(85% 42% at 50% 46%,#40131B 0%,rgba(64,19,27,0) 72%),radial-gradient(120% 55% at 30% 0%,#2E0C12 0%,#120708 70%);
+  --metal-frame: linear-gradient(135deg,#FFF6DC 0%,#E2BF82 14%,#A87B40 32%,#F3DCA8 48%,#FFF6DC 52%,#C9A363 66%,#A87B40 82%,#E6C387 100%);
+  --metal-brushed: repeating-linear-gradient(90deg,rgba(255,255,255,.10) 0 1px,rgba(0,0,0,.05) 1px 2px,rgba(255,255,255,0) 2px 4px);
+  --metal-hairline: linear-gradient(90deg,#4A3014 0%,#FFF6DC 22%,#B98B4F 45%,#7A5527 60%,#F0D9A6 80%,#4A3014 100%);
+  --metal-rod: linear-gradient(180deg,#FFF6DC 0%,#E2BF82 25%,#8A6231 55%,#5F411D 75%,#B98B4F 100%);
+  --metal-rim: linear-gradient(180deg,#FFF6DC 0%,#D9B273 30%,#5F411D 55%,#B98B4F 80%,#F0D9A6 100%);
+  --metal-plate: linear-gradient(180deg,#35161B 0%,#240F12 48%,#170809 52%,#1F0C0E 100%);
+  --metal-active: linear-gradient(180deg,#FFFBEA 0%,#F6E2B5 38%,#D9B273 52%,#E9CB92 78%,#C9A363 100%);
+  --metal-passed: linear-gradient(180deg,#B02A40 0%,#9A2136 46%,#6E1322 50%,#7A1727 100%);
+  --metal-locked: linear-gradient(180deg,#3A191E 0%,#2A1114 48%,#1C0A0D 52%,#240E11 100%);
+  --metal-enamel: linear-gradient(180deg,#C63C52 0%,#B02A40 46%,#7E1626 50%,#8A1A2C 78%,#9E2236 100%);
+  --metal-enamel-fg: #FFF8F0;
+  --metal-tabbar: linear-gradient(180deg,#2A1014 0%,#14070A 55%,#0C0405 100%);
+  --metal-sheen-light: linear-gradient(180deg,rgba(255,255,255,.5) 0%,rgba(255,255,255,0) 40%,rgba(0,0,0,.18) 100%);
+  --metal-sheen-dark: linear-gradient(180deg,rgba(255,255,255,.08) 0%,rgba(255,255,255,0) 45%,rgba(0,0,0,.28) 100%);
+  --metal-rim-hi: #FFF6DC;
+  --metal-rim-mid: #B98B4F;
+  --metal-rim-lo: #3A2410;
+  --metal-chrome: linear-gradient(105deg,rgba(255,255,255,0) 60%,rgba(255,255,255,.12) 69%,rgba(255,255,255,0) 78%);
+  --metal-flag-sheen-light: linear-gradient(115deg,rgba(255,255,255,0) 22%,rgba(255,255,255,.5) 38%,rgba(255,255,255,0) 54%);
+  --metal-flag-sheen-dark: linear-gradient(115deg,rgba(255,255,255,0) 22%,rgba(255,255,255,.07) 38%,rgba(255,255,255,0) 54%);
+  --metal-bevel-plate: inset 0 1px 0 rgba(255,236,190,.3),inset 0 -1px 0 rgba(0,0,0,.6),0 2px 5px rgba(0,0,0,.5);
+  --metal-bevel-enamel: inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 2px rgba(0,0,0,.35),0 3px 7px rgba(0,0,0,.5);
+  --metal-bevel-active: inset 0 1px 0 #FFFFFF,inset 0 -1px 0 rgba(74,48,20,.6);
 }
 [data-theme="light"] {
   --bg: #E6D7BA;
@@ -121,16 +145,16 @@ Notes
   --ink: #1A0A0B;
   --accent: #8F1C2E;
   --accent-text: #7A1524;
-  --active-bg: #8F1C2E;
-  --active-fg: #FBF3E2;
-  --primary: #5F3F1C;
-  --primary-fg: #FBF3E2;
-  --primary-inline: #D9B77E;
-  --level-passed-bg: #5F3F1C;
+  --active-bg: #DDB872;
+  --active-fg: #1A0A0B;
+  --primary: #8F1C2E;
+  --primary-fg: #FFF8F0;
+  --primary-inline: #DDB872;
+  --level-passed-bg: #6E4B22;
   --level-passed-fg: #FBF3E2;
-  --frame: #8F1C2E;
-  --frame-fg: #FBF3E2;
-  --frame-inline: #C4788A;
+  --frame: #C79A4E;
+  --frame-fg: #1A0A0B;
+  --frame-inline: #FFF8E1;
   --board-light: #F5EDDB;
   --board-dark: #B28C5C;
   --board-selected: #F2C7BD;
@@ -140,9 +164,9 @@ Notes
   --army-white-knight: #D9C8A7;
   --army-white-pawn: #C4B08B;
   --army-white-fg: #1A0A0B;
-  --army-black-queen: #7A5527;
-  --army-black-rook: #674621;
-  --army-black-bishop: #54381B;
+  --army-black-queen: #6E4C22;
+  --army-black-rook: #5F411D;
+  --army-black-bishop: #503618;
   --army-black-knight: #412B15;
   --army-black-pawn: #2E1E0F;
   --army-black-fg: #FBF3E2;
@@ -155,6 +179,30 @@ Notes
   --logo-bg: #8F1C2E;
   --logo-fg: #FBF3E2;
   --focus: #7A1524;
+  --metal-ground: radial-gradient(85% 42% at 50% 46%,#F6ECD6 0%,rgba(246,236,214,0) 72%),linear-gradient(#EBDDC2,#E2D2B3);
+  --metal-frame: linear-gradient(135deg,#FFF8E1 0%,#E8CB8C 14%,#B08442 32%,#F6E3B4 48%,#FFF8E1 52%,#D2AC68 66%,#B08442 82%,#EACD92 100%);
+  --metal-brushed: repeating-linear-gradient(90deg,rgba(255,255,255,.10) 0 1px,rgba(0,0,0,.05) 1px 2px,rgba(255,255,255,0) 2px 4px);
+  --metal-hairline: linear-gradient(90deg,#8A6231 0%,#FFF8E1 22%,#C79A4E 45%,#8A6231 60%,#F3DFAE 80%,#8A6231 100%);
+  --metal-rod: linear-gradient(180deg,#FFF8E1 0%,#E8CB8C 25%,#9A7238 55%,#6E4B22 75%,#C79A4E 100%);
+  --metal-rim: linear-gradient(180deg,#FFF8E1 0%,#DDB872 30%,#7A5527 55%,#C79A4E 80%,#F3DFAE 100%);
+  --metal-plate: linear-gradient(180deg,#FFFBF0 0%,#F3EAD6 48%,#E4D6BA 52%,#EDE1C8 100%);
+  --metal-active: linear-gradient(180deg,#FFF3CF 0%,#EBCB86 38%,#C79A4E 52%,#DDB872 78%,#B98B4F 100%);
+  --metal-passed: linear-gradient(180deg,#8A6231 0%,#6E4B22 46%,#4A3014 50%,#5F411D 100%);
+  --metal-locked: linear-gradient(180deg,#DCCBAA 0%,#CDBB98 48%,#BDA985 52%,#C8B592 100%);
+  --metal-enamel: linear-gradient(180deg,#C63C52 0%,#B02A40 46%,#7E1626 50%,#8A1A2C 78%,#9E2236 100%);
+  --metal-enamel-fg: #FFF8F0;
+  --metal-tabbar: linear-gradient(180deg,#EFE3CB 0%,#DCCBAA 60%,#D2C09E 100%);
+  --metal-sheen-light: linear-gradient(180deg,rgba(255,255,255,.5) 0%,rgba(255,255,255,0) 40%,rgba(0,0,0,.18) 100%);
+  --metal-sheen-dark: linear-gradient(180deg,rgba(255,255,255,.08) 0%,rgba(255,255,255,0) 45%,rgba(0,0,0,.28) 100%);
+  --metal-rim-hi: #FFF8E1;
+  --metal-rim-mid: #B08442;
+  --metal-rim-lo: #6E4B22;
+  --metal-chrome: linear-gradient(105deg,rgba(255,255,255,0) 60%,rgba(255,255,255,.12) 69%,rgba(255,255,255,0) 78%);
+  --metal-flag-sheen-light: linear-gradient(115deg,rgba(255,255,255,0) 22%,rgba(255,255,255,.5) 38%,rgba(255,255,255,0) 54%);
+  --metal-flag-sheen-dark: linear-gradient(115deg,rgba(255,255,255,0) 22%,rgba(255,255,255,.1) 38%,rgba(255,255,255,0) 54%);
+  --metal-bevel-plate: inset 0 1px 0 #FFFFFF,inset 0 -1px 0 rgba(74,48,20,.3),0 2px 5px rgba(74,48,20,.28);
+  --metal-bevel-enamel: inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 2px rgba(0,0,0,.35),0 3px 7px rgba(74,48,20,.4);
+  --metal-bevel-active: inset 0 1px 0 #FFFFFF,inset 0 -1px 0 rgba(74,48,20,.5);
 }
 [data-theme="steel"] {
   --bg: #1A1E23;
@@ -202,79 +250,103 @@ Notes
   --logo-bg: #8F1C2E;
   --logo-fg: #E8ECF0;
   --focus: #FFFFFF;
-  --metal-ground: radial-gradient(85% 42% at 50% 46%,#303945 0%,rgba(48,57,69,0) 72%),linear-gradient(#1F242B,#15181C);
-  --metal-frame: linear-gradient(135deg,#F4F6F8 0%,#C3CBD3 30%,#9FA9B3 55%,#D8DEE4 80%,#A7B1BB 100%);
+  --metal-ground: radial-gradient(85% 42% at 50% 46%,#343E4A 0%,rgba(52,62,74,0) 72%),linear-gradient(#1F242B,#15181C);
+  --metal-frame: linear-gradient(135deg,#FFFFFF 0%,#C9D1D9 14%,#8C97A3 32%,#E9EEF2 48%,#FFFFFF 52%,#AEB8C2 66%,#8C97A3 82%,#D5DBE1 100%);
   --metal-brushed: repeating-linear-gradient(90deg,rgba(255,255,255,.10) 0 1px,rgba(0,0,0,.05) 1px 2px,rgba(255,255,255,0) 2px 4px);
-  --metal-hairline: linear-gradient(90deg,#4F5861 0%,#F2F5F8 28%,#9AA4AE 55%,#DDE3E9 78%,#4F5861 100%);
-  --metal-rod: linear-gradient(180deg,#F7F9FB 0%,#AEB8C2 40%,#5C6670 100%);
-  --metal-rim: linear-gradient(180deg,#F2F5F8 0%,#9AA4AE 45%,#59626C 100%);
-  --metal-plate: linear-gradient(180deg,#323A43 0%,#22282F 100%);
-  --metal-active: linear-gradient(180deg,#FFFFFF 0%,#DDE3E9 42%,#B4BDC7 100%);
-  --metal-passed: linear-gradient(180deg,#687380 0%,#56606B 50%,#454D56 100%);
-  --metal-locked: linear-gradient(180deg,#2E353E 0%,#20262D 100%);
-  --metal-enamel: linear-gradient(180deg,#BE364B 0%,#A2243A 47%,#86192A 53%,#961F31 100%);
+  --metal-hairline: linear-gradient(90deg,#3A424B 0%,#FFFFFF 22%,#9AA4AE 45%,#5C6670 60%,#E8ECF0 80%,#3A424B 100%);
+  --metal-rod: linear-gradient(180deg,#FFFFFF 0%,#C9D1D9 25%,#6A7480 55%,#3F4750 75%,#8C97A3 100%);
+  --metal-rim: linear-gradient(180deg,#FFFFFF 0%,#B9C2CB 30%,#4A525B 55%,#9AA4AE 80%,#E8ECF0 100%);
+  --metal-plate: linear-gradient(180deg,#353D46 0%,#2A3139 48%,#1C2127 52%,#262C33 100%);
+  --metal-active: linear-gradient(180deg,#FFFFFF 0%,#F1F4F7 38%,#C3CBD3 52%,#D9DFE5 78%,#B4BDC7 100%);
+  --metal-passed: linear-gradient(180deg,#6B7683 0%,#56606B 46%,#3E464F 50%,#4C555F 100%);
+  --metal-locked: linear-gradient(180deg,#343C45 0%,#262C34 48%,#1B2026 52%,#22282F 100%);
+  --metal-enamel: linear-gradient(180deg,#C63C52 0%,#B02A40 46%,#7E1626 50%,#8A1A2C 78%,#9E2236 100%);
   --metal-enamel-fg: #FFF8F0;
-  --metal-tabbar: linear-gradient(180deg,#2A3138 0%,#14181C 100%);
-  --metal-sheen-light: linear-gradient(180deg,rgba(255,255,255,.55) 0%,rgba(255,255,255,0) 40%,rgba(0,0,0,.16) 100%);
-  --metal-sheen-dark: linear-gradient(180deg,rgba(255,255,255,.12) 0%,rgba(255,255,255,0) 45%,rgba(0,0,0,.25) 100%);
-  --metal-rim-hi: #E8ECF0;
+  --metal-tabbar: linear-gradient(180deg,#303841 0%,#1A1F24 55%,#111418 100%);
+  --metal-sheen-light: linear-gradient(180deg,rgba(255,255,255,.5) 0%,rgba(255,255,255,0) 40%,rgba(0,0,0,.18) 100%);
+  --metal-sheen-dark: linear-gradient(180deg,rgba(255,255,255,.08) 0%,rgba(255,255,255,0) 45%,rgba(0,0,0,.28) 100%);
+  --metal-rim-hi: #FFFFFF;
   --metal-rim-mid: #9AA4AE;
-  --metal-rim-lo: #3A424B;
-}
-/* Dark with metallic bronze (C5_metal): the Dark tokens plus these */
-[data-theme="dark"][data-metal] {
-  --metal-ground: radial-gradient(85% 42% at 50% 46%,#3A1118 0%,rgba(58,17,24,0) 72%),radial-gradient(120% 55% at 30% 0%,#2E0C12 0%,#120708 70%);
-  --metal-frame: linear-gradient(135deg,#F6E2B5 0%,#D9B273 30%,#B98B4F 55%,#E9CB92 80%,#C39A5C 100%);
-  --metal-brushed: repeating-linear-gradient(90deg,rgba(255,255,255,.10) 0 1px,rgba(0,0,0,.05) 1px 2px,rgba(255,255,255,0) 2px 4px);
-  --metal-hairline: linear-gradient(90deg,#6E4B22 0%,#F6E2B5 28%,#B98B4F 55%,#E9CB92 78%,#6E4B22 100%);
-  --metal-rod: linear-gradient(180deg,#F6E2B5 0%,#B98B4F 45%,#6E4B22 100%);
-  --metal-rim: linear-gradient(180deg,#F6E2B5 0%,#B98B4F 45%,#6E4B22 100%);
-  --metal-plate: linear-gradient(180deg,#2C1317 0%,#190A0C 100%);
-  --metal-active: linear-gradient(180deg,#FFF1CC 0%,#E6C387 45%,#C9A363 100%);
-  --metal-passed: linear-gradient(180deg,#A82A3E 0%,#8F1C2E 50%,#741524 100%);
-  --metal-locked: linear-gradient(180deg,#32161A 0%,#220D10 100%);
-  --metal-enamel: linear-gradient(180deg,#BE364B 0%,#A2243A 47%,#86192A 53%,#961F31 100%);
-  --metal-enamel-fg: #FFF8F0;
-  --metal-tabbar: linear-gradient(180deg,#220D10 0%,#0C0405 100%);
-  --metal-sheen-light: linear-gradient(180deg,rgba(255,255,255,.55) 0%,rgba(255,255,255,0) 40%,rgba(0,0,0,.16) 100%);
-  --metal-sheen-dark: linear-gradient(180deg,rgba(255,255,255,.12) 0%,rgba(255,255,255,0) 45%,rgba(0,0,0,.25) 100%);
-  --metal-rim-hi: #F6E2B5;
-  --metal-rim-mid: #B98B4F;
-  --metal-rim-lo: #4A3014;
+  --metal-rim-lo: #2E353D;
+  --metal-chrome: linear-gradient(105deg,rgba(255,255,255,0) 60%,rgba(255,255,255,.12) 69%,rgba(255,255,255,0) 78%);
+  --metal-flag-sheen-light: linear-gradient(115deg,rgba(255,255,255,0) 22%,rgba(255,255,255,.5) 38%,rgba(255,255,255,0) 54%);
+  --metal-flag-sheen-dark: linear-gradient(115deg,rgba(255,255,255,0) 22%,rgba(255,255,255,.07) 38%,rgba(255,255,255,0) 54%);
+  --metal-bevel-plate: inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(0,0,0,.55),0 2px 5px rgba(0,0,0,.45);
+  --metal-bevel-enamel: inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 2px rgba(0,0,0,.35),0 3px 7px rgba(0,0,0,.5);
+  --metal-bevel-active: inset 0 1px 0 #FFFFFF,inset 0 -1px 0 rgba(0,0,0,.4);
 }
 ```
 
-## Metal gradients (Steel v2 and Dark-metal)
+## Metal gradients (v3, all three themes)
 
 CSS only: multi-stop linear gradients, one repeating-linear-gradient for the brushed texture, no images and no blur filters. Text never sits on a moving highlight: labels are on the dark plate, the enamel or the light frame, each checked by hand at 4.5:1 or better against the gradient's worst stop.
 
-| Token | Use | Steel (C5S v2) | Dark-metal (C5_metal) |
-|---|---|---|---|
-| `--metal-ground` | Page ground with a soft sheen behind the main card or board | `radial-gradient(85% 42% at 50% 46%,#303945 0%,rgba(48,57,69,0) 72%),linear-gradient(#1F242B,#15181C)` | `radial-gradient(85% 42% at 50% 46%,#3A1118 0%,rgba(58,17,24,0) 72%),radial-gradient(120% 55% at 30% 0%,#2E0C12 0%,#120708 70%)` |
-| `--metal-frame` | Board frame (polished, 135°); coordinates sit on it in --frame-fg | `linear-gradient(135deg,#F4F6F8 0%,#C3CBD3 30%,#9FA9B3 55%,#D8DEE4 80%,#A7B1BB 100%)` | `linear-gradient(135deg,#F6E2B5 0%,#D9B273 30%,#B98B4F 55%,#E9CB92 80%,#C39A5C 100%)` |
-| `--metal-brushed` | Brushed texture, layered over --metal-frame, --metal-rod and the tab rail | `repeating-linear-gradient(90deg,rgba(255,255,255,.10) 0 1px,rgba(0,0,0,.05) 1px 2px,rgba(255,255,255,0) 2px 4px)` | `repeating-linear-gradient(90deg,rgba(255,255,255,.10) 0 1px,rgba(0,0,0,.05) 1px 2px,rgba(255,255,255,0) 2px 4px)` |
-| `--metal-hairline` | Section hairline (2 px) and tab-bar top rail (3 px) | `linear-gradient(90deg,#4F5861 0%,#F2F5F8 28%,#9AA4AE 55%,#DDE3E9 78%,#4F5861 100%)` | `linear-gradient(90deg,#6E4B22 0%,#F6E2B5 28%,#B98B4F 55%,#E9CB92 78%,#6E4B22 100%)` |
-| `--metal-rod` | Banner rod (6 px) and the logo banner cap (7 px) | `linear-gradient(180deg,#F7F9FB 0%,#AEB8C2 40%,#5C6670 100%)` | `linear-gradient(180deg,#F6E2B5 0%,#B98B4F 45%,#6E4B22 100%)` |
-| `--metal-rim` | Button and switch rim, used as the border-box layer | `linear-gradient(180deg,#F2F5F8 0%,#9AA4AE 45%,#59626C 100%)` | `linear-gradient(180deg,#F6E2B5 0%,#B98B4F 45%,#6E4B22 100%)` |
-| `--metal-plate` | Secondary button and switch body, "vs" disc | `linear-gradient(180deg,#323A43 0%,#22282F 100%)` | `linear-gradient(180deg,#2C1317 0%,#190A0C 100%)` |
-| `--metal-active` | Active fill: selected switch side, current level, active tab marker | `linear-gradient(180deg,#FFFFFF 0%,#DDE3E9 42%,#B4BDC7 100%)` | `linear-gradient(180deg,#FFF1CC 0%,#E6C387 45%,#C9A363 100%)` |
-| `--metal-passed` | Passed level standard, done lesson bar | `linear-gradient(180deg,#687380 0%,#56606B 50%,#454D56 100%)` | `linear-gradient(180deg,#A82A3E 0%,#8F1C2E 50%,#741524 100%)` |
-| `--metal-locked` | Locked level standard | `linear-gradient(180deg,#2E353E 0%,#20262D 100%)` | `linear-gradient(180deg,#32161A 0%,#220D10 100%)` |
-| `--metal-enamel` | Primary button: polished oxblood enamel with a gloss band | `linear-gradient(180deg,#BE364B 0%,#A2243A 47%,#86192A 53%,#961F31 100%)` | `linear-gradient(180deg,#BE364B 0%,#A2243A 47%,#86192A 53%,#961F31 100%)` |
-| `--metal-enamel-fg` | Primary button text | `#FFF8F0` | `#FFF8F0` |
-| `--metal-tabbar` | Tab bar body | `linear-gradient(180deg,#2A3138 0%,#14181C 100%)` | `linear-gradient(180deg,#220D10 0%,#0C0405 100%)` |
-| `--metal-sheen-light` | Highlight layer over White army stripes and tray chips | `linear-gradient(180deg,rgba(255,255,255,.55) 0%,rgba(255,255,255,0) 40%,rgba(0,0,0,.16) 100%)` | `linear-gradient(180deg,rgba(255,255,255,.55) 0%,rgba(255,255,255,0) 40%,rgba(0,0,0,.16) 100%)` |
-| `--metal-sheen-dark` | Highlight layer over Black army stripes | `linear-gradient(180deg,rgba(255,255,255,.12) 0%,rgba(255,255,255,0) 45%,rgba(0,0,0,.25) 100%)` | `linear-gradient(180deg,rgba(255,255,255,.12) 0%,rgba(255,255,255,0) 45%,rgba(0,0,0,.25) 100%)` |
-| `--metal-rim-hi` | Bright edge: stripe dividers | `#E8ECF0` | `#F6E2B5` |
-| `--metal-rim-mid` | Mid edge: flag outline, chip outline | `#9AA4AE` | `#B98B4F` |
-| `--metal-rim-lo` | Dark edge: board frame outer line, bevel bottom | `#3A424B` | `#4A3014` |
+| Token | Use | Dark (bronze) | Light (brass) | Steel |
+|---|---|---|---|---|
+| `--metal-ground` | Page ground with a soft sheen behind the main card or board | `radial-gradient(85% 42% at 50% 46%,#40131B 0%,rgba(64,19,27,0) 72%),radial-gradient(120% 55% at 30% 0%,#2E0C12 0%,#120708 70%)` | `radial-gradient(85% 42% at 50% 46%,#F6ECD6 0%,rgba(246,236,214,0) 72%),linear-gradient(#EBDDC2,#E2D2B3)` | `radial-gradient(85% 42% at 50% 46%,#343E4A 0%,rgba(52,62,74,0) 72%),linear-gradient(#1F242B,#15181C)` |
+| `--metal-frame` | Board frame (polished, 135°); coordinates sit on it in --frame-fg | `linear-gradient(135deg,#FFF6DC 0%,#E2BF82 14%,#A87B40 32%,#F3DCA8 48%,#FFF6DC 52%,#C9A363 66%,#A87B40 82%,#E6C387 100%)` | `linear-gradient(135deg,#FFF8E1 0%,#E8CB8C 14%,#B08442 32%,#F6E3B4 48%,#FFF8E1 52%,#D2AC68 66%,#B08442 82%,#EACD92 100%)` | `linear-gradient(135deg,#FFFFFF 0%,#C9D1D9 14%,#8C97A3 32%,#E9EEF2 48%,#FFFFFF 52%,#AEB8C2 66%,#8C97A3 82%,#D5DBE1 100%)` |
+| `--metal-brushed` | Brushed texture, layered over --metal-frame, --metal-rod and the tab rail | `repeating-linear-gradient(90deg,rgba(255,255,255,.10) 0 1px,rgba(0,0,0,.05) 1px 2px,rgba(255,255,255,0) 2px 4px)` | `repeating-linear-gradient(90deg,rgba(255,255,255,.10) 0 1px,rgba(0,0,0,.05) 1px 2px,rgba(255,255,255,0) 2px 4px)` | `repeating-linear-gradient(90deg,rgba(255,255,255,.10) 0 1px,rgba(0,0,0,.05) 1px 2px,rgba(255,255,255,0) 2px 4px)` |
+| `--metal-hairline` | Section hairline (2 px) and tab-bar top rail (3 px) | `linear-gradient(90deg,#4A3014 0%,#FFF6DC 22%,#B98B4F 45%,#7A5527 60%,#F0D9A6 80%,#4A3014 100%)` | `linear-gradient(90deg,#8A6231 0%,#FFF8E1 22%,#C79A4E 45%,#8A6231 60%,#F3DFAE 80%,#8A6231 100%)` | `linear-gradient(90deg,#3A424B 0%,#FFFFFF 22%,#9AA4AE 45%,#5C6670 60%,#E8ECF0 80%,#3A424B 100%)` |
+| `--metal-rod` | Banner rod (6 px) and the logo banner cap (7 px) | `linear-gradient(180deg,#FFF6DC 0%,#E2BF82 25%,#8A6231 55%,#5F411D 75%,#B98B4F 100%)` | `linear-gradient(180deg,#FFF8E1 0%,#E8CB8C 25%,#9A7238 55%,#6E4B22 75%,#C79A4E 100%)` | `linear-gradient(180deg,#FFFFFF 0%,#C9D1D9 25%,#6A7480 55%,#3F4750 75%,#8C97A3 100%)` |
+| `--metal-rim` | Button and switch rim, used as the border-box layer | `linear-gradient(180deg,#FFF6DC 0%,#D9B273 30%,#5F411D 55%,#B98B4F 80%,#F0D9A6 100%)` | `linear-gradient(180deg,#FFF8E1 0%,#DDB872 30%,#7A5527 55%,#C79A4E 80%,#F3DFAE 100%)` | `linear-gradient(180deg,#FFFFFF 0%,#B9C2CB 30%,#4A525B 55%,#9AA4AE 80%,#E8ECF0 100%)` |
+| `--metal-plate` | Secondary button and switch body, "vs" disc | `linear-gradient(180deg,#35161B 0%,#240F12 48%,#170809 52%,#1F0C0E 100%)` | `linear-gradient(180deg,#FFFBF0 0%,#F3EAD6 48%,#E4D6BA 52%,#EDE1C8 100%)` | `linear-gradient(180deg,#353D46 0%,#2A3139 48%,#1C2127 52%,#262C33 100%)` |
+| `--metal-active` | Active fill: selected switch side, current level, active tab marker | `linear-gradient(180deg,#FFFBEA 0%,#F6E2B5 38%,#D9B273 52%,#E9CB92 78%,#C9A363 100%)` | `linear-gradient(180deg,#FFF3CF 0%,#EBCB86 38%,#C79A4E 52%,#DDB872 78%,#B98B4F 100%)` | `linear-gradient(180deg,#FFFFFF 0%,#F1F4F7 38%,#C3CBD3 52%,#D9DFE5 78%,#B4BDC7 100%)` |
+| `--metal-passed` | Passed level standard, done lesson bar | `linear-gradient(180deg,#B02A40 0%,#9A2136 46%,#6E1322 50%,#7A1727 100%)` | `linear-gradient(180deg,#8A6231 0%,#6E4B22 46%,#4A3014 50%,#5F411D 100%)` | `linear-gradient(180deg,#6B7683 0%,#56606B 46%,#3E464F 50%,#4C555F 100%)` |
+| `--metal-locked` | Locked level standard | `linear-gradient(180deg,#3A191E 0%,#2A1114 48%,#1C0A0D 52%,#240E11 100%)` | `linear-gradient(180deg,#DCCBAA 0%,#CDBB98 48%,#BDA985 52%,#C8B592 100%)` | `linear-gradient(180deg,#343C45 0%,#262C34 48%,#1B2026 52%,#22282F 100%)` |
+| `--metal-enamel` | Primary button: polished oxblood enamel with a gloss band | `linear-gradient(180deg,#C63C52 0%,#B02A40 46%,#7E1626 50%,#8A1A2C 78%,#9E2236 100%)` | `linear-gradient(180deg,#C63C52 0%,#B02A40 46%,#7E1626 50%,#8A1A2C 78%,#9E2236 100%)` | `linear-gradient(180deg,#C63C52 0%,#B02A40 46%,#7E1626 50%,#8A1A2C 78%,#9E2236 100%)` |
+| `--metal-enamel-fg` | Primary button text | `#FFF8F0` | `#FFF8F0` | `#FFF8F0` |
+| `--metal-tabbar` | Tab bar body | `linear-gradient(180deg,#2A1014 0%,#14070A 55%,#0C0405 100%)` | `linear-gradient(180deg,#EFE3CB 0%,#DCCBAA 60%,#D2C09E 100%)` | `linear-gradient(180deg,#303841 0%,#1A1F24 55%,#111418 100%)` |
+| `--metal-sheen-light` | Highlight layer over White army stripes and tray chips | `linear-gradient(180deg,rgba(255,255,255,.5) 0%,rgba(255,255,255,0) 40%,rgba(0,0,0,.18) 100%)` | `linear-gradient(180deg,rgba(255,255,255,.5) 0%,rgba(255,255,255,0) 40%,rgba(0,0,0,.18) 100%)` | `linear-gradient(180deg,rgba(255,255,255,.5) 0%,rgba(255,255,255,0) 40%,rgba(0,0,0,.18) 100%)` |
+| `--metal-sheen-dark` | Highlight layer over Black army stripes | `linear-gradient(180deg,rgba(255,255,255,.08) 0%,rgba(255,255,255,0) 45%,rgba(0,0,0,.28) 100%)` | `linear-gradient(180deg,rgba(255,255,255,.08) 0%,rgba(255,255,255,0) 45%,rgba(0,0,0,.28) 100%)` | `linear-gradient(180deg,rgba(255,255,255,.08) 0%,rgba(255,255,255,0) 45%,rgba(0,0,0,.28) 100%)` |
+| `--metal-rim-hi` | Bright edge: stripe dividers | `#FFF6DC` | `#FFF8E1` | `#FFFFFF` |
+| `--metal-rim-mid` | Mid edge: flag outline, chip outline | `#B98B4F` | `#B08442` | `#9AA4AE` |
+| `--metal-rim-lo` | Dark edge: board frame outer line, bevel bottom | `#3A2410` | `#6E4B22` | `#2E353D` |
+| `--metal-chrome` | Chrome reflection: first background layer of the primary button | `linear-gradient(105deg,rgba(255,255,255,0) 60%,rgba(255,255,255,.12) 69%,rgba(255,255,255,0) 78%)` | `linear-gradient(105deg,rgba(255,255,255,0) 60%,rgba(255,255,255,.12) 69%,rgba(255,255,255,0) 78%)` | `linear-gradient(105deg,rgba(255,255,255,0) 60%,rgba(255,255,255,.12) 69%,rgba(255,255,255,0) 78%)` |
+| `--metal-flag-sheen-light` | Diagonal sheen across the whole White flag (overlay under the text) | `linear-gradient(115deg,rgba(255,255,255,0) 22%,rgba(255,255,255,.5) 38%,rgba(255,255,255,0) 54%)` | `linear-gradient(115deg,rgba(255,255,255,0) 22%,rgba(255,255,255,.5) 38%,rgba(255,255,255,0) 54%)` | `linear-gradient(115deg,rgba(255,255,255,0) 22%,rgba(255,255,255,.5) 38%,rgba(255,255,255,0) 54%)` |
+| `--metal-flag-sheen-dark` | Diagonal sheen across the whole Black flag (overlay under the text) | `linear-gradient(115deg,rgba(255,255,255,0) 22%,rgba(255,255,255,.07) 38%,rgba(255,255,255,0) 54%)` | `linear-gradient(115deg,rgba(255,255,255,0) 22%,rgba(255,255,255,.1) 38%,rgba(255,255,255,0) 54%)` | `linear-gradient(115deg,rgba(255,255,255,0) 22%,rgba(255,255,255,.07) 38%,rgba(255,255,255,0) 54%)` |
+| `--metal-bevel-plate` | box-shadow for secondary buttons and switches: bright top edge, dark bottom edge, soft drop | `inset 0 1px 0 rgba(255,236,190,.3),inset 0 -1px 0 rgba(0,0,0,.6),0 2px 5px rgba(0,0,0,.5)` | `inset 0 1px 0 #FFFFFF,inset 0 -1px 0 rgba(74,48,20,.3),0 2px 5px rgba(74,48,20,.28)` | `inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(0,0,0,.55),0 2px 5px rgba(0,0,0,.45)` |
+| `--metal-bevel-enamel` | box-shadow for primary buttons | `inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 2px rgba(0,0,0,.35),0 3px 7px rgba(0,0,0,.5)` | `inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 2px rgba(0,0,0,.35),0 3px 7px rgba(74,48,20,.4)` | `inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 2px rgba(0,0,0,.35),0 3px 7px rgba(0,0,0,.5)` |
+| `--metal-bevel-active` | box-shadow for the selected switch side | `inset 0 1px 0 #FFFFFF,inset 0 -1px 0 rgba(74,48,20,.6)` | `inset 0 1px 0 #FFFFFF,inset 0 -1px 0 rgba(74,48,20,.5)` | `inset 0 1px 0 #FFFFFF,inset 0 -1px 0 rgba(0,0,0,.4)` |
 
 How they are applied (see the `MCSS` block in `c5.mjs`)
-- Rimmed button: `border: 1.5px solid transparent; background: var(--metal-plate) padding-box, var(--metal-rim) border-box;` plus the bevel `box-shadow: inset 0 1px 0 rgba(255,255,255,.16), inset 0 -1px 0 rgba(0,0,0,.4)`.
-- Primary button: the same with `var(--metal-enamel)`, a 2 px rim and `box-shadow: inset 0 1px 0 rgba(255,255,255,.45), inset 0 -2px 2px rgba(0,0,0,.28), 0 2px 6px rgba(0,0,0,.45)`.
+- Rimmed button: `border: 1.5px solid transparent; background: var(--metal-plate) padding-box, var(--metal-rim) border-box;` plus `box-shadow: var(--metal-bevel-plate)`.
+- Primary button: `border: 2px solid transparent; background: var(--metal-chrome) padding-box, var(--metal-enamel) padding-box, var(--metal-rim) border-box; box-shadow: var(--metal-bevel-enamel); color: var(--metal-enamel-fg)`.
 - Board frame: `background: var(--metal-brushed), var(--metal-frame)` with `box-shadow: inset 0 1px 0 rgba(255,255,255,.9), inset 0 -1px 0 var(--metal-rim-lo), 0 0 0 1px var(--metal-rim-lo), 0 8px 22px rgba(0,0,0,.5)`. Squares stay flat.
-- Army stripes: flat tone as `background-color`, sheen as `background-image`; dividers `inset 1px 0 0 var(--metal-rim-hi), inset 2px 0 0 rgba(0,0,0,.28)`.
+- Army stripes: flat tone as `background-color`, sheen as `background-image`; dividers `inset 1px 0 0 var(--metal-rim-hi), inset 2px 0 0 rgba(0,0,0,.4)`. The diagonal sheen is one `::after` overlay per flag with `z-index: 1`; counts and glyphs sit at `z-index: 2` so the sheen never washes the text.
 - Level standards: a 1 px top highlight layer over `--metal-passed` / `--metal-active` / `--metal-locked`.
+
+## Motion: light sweep (spec, not in the static mockups)
+
+A narrow highlight slides once across primary buttons and the logo banner about every 6 s, and once on press. It is an overlay above the fill and below the label, so the text never changes contrast for more than a moment; it is off for users who ask for reduced motion.
+
+```css
+:root { --metal-sweep: linear-gradient(105deg, rgba(255,255,255,0) 40%, rgba(255,255,255,.32) 50%, rgba(255,255,255,0) 60%); }
+
+.btn-primary, .logo-banner { position: relative; overflow: hidden; isolation: isolate; }
+.btn-primary > *, .logo-banner > * { position: relative; z-index: 2; }
+.btn-primary::after, .logo-banner::after {
+  content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: var(--metal-sweep); background-size: 220% 100%; background-repeat: no-repeat;
+  background-position: 160% 0; animation: legio-sweep 6s ease-in-out infinite;
+}
+.logo-banner::after { animation-delay: 3s; }                 /* never sweep both at once */
+.btn-primary:active::after { animation: legio-sweep-once .5s ease-out; }
+
+@keyframes legio-sweep {            /* moves during the first ~14 % of the cycle, then rests */
+  0%   { background-position: 160% 0; }
+  14%  { background-position: -60% 0; }
+  100% { background-position: -60% 0; }
+}
+@keyframes legio-sweep-once {
+  from { background-position: 160% 0; }
+  to   { background-position: -60% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn-primary::after, .logo-banner::after { animation: none; background: none; }
+}
+```
+
+Notes: wrap the button label in a `<span>` so it sits above the sweep. Only `background-position` animates (no layout, no blur). Use one primary button per screen so only one sweep is visible. The logo banner needs its clip-path on the same element so the sweep is clipped to the swallow-tail.
 
 ## Font roles
 

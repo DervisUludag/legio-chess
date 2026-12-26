@@ -169,7 +169,7 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel }: 
           </span>
           <Standards level={level} onPick={setLevel} label="Difficulty" />
           <button type="button" className="btn btn--primary" onClick={() => { newGame(); setStarted(true); }}>
-            Start the game <span aria-hidden="true">→</span>
+            <span>Start the game</span> <span aria-hidden="true">→</span>
           </button>
         </div>
       ) : null}

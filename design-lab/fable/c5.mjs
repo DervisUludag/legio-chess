@@ -76,6 +76,72 @@ export const DARK_METAL={...DARK,name:'C5_metal',
   sheenB:'linear-gradient(180deg,rgba(255,255,255,.12) 0%,rgba(255,255,255,0) 45%,rgba(0,0,0,.25) 100%)',
   rimHi:'#F6E2B5',rimMid:'#B98B4F',rimLo:'#4A3014'}};
 
+// ---- Metal v3: shinier, on all three themes (the default look). Higher-contrast polish, second reflection, crisper bevel. ----
+const ENAMEL3='linear-gradient(180deg,#C63C52 0%,#B02A40 46%,#7E1626 50%,#8A1A2C 78%,#9E2236 100%)';
+const CHROME='linear-gradient(105deg,rgba(255,255,255,0) 60%,rgba(255,255,255,.12) 69%,rgba(255,255,255,0) 78%)';
+const SHEEN_W='linear-gradient(180deg,rgba(255,255,255,.5) 0%,rgba(255,255,255,0) 40%,rgba(0,0,0,.18) 100%)';
+const SHEEN_B='linear-gradient(180deg,rgba(255,255,255,.08) 0%,rgba(255,255,255,0) 45%,rgba(0,0,0,.28) 100%)';
+const DIAG_W='linear-gradient(115deg,rgba(255,255,255,0) 22%,rgba(255,255,255,.5) 38%,rgba(255,255,255,0) 54%)';
+const DIAG_B='linear-gradient(115deg,rgba(255,255,255,0) 22%,rgba(255,255,255,.07) 38%,rgba(255,255,255,0) 54%)';
+const STEEL_METAL3={v3:true,
+  ground:'radial-gradient(85% 42% at 50% 46%,#343E4A 0%,rgba(52,62,74,0) 72%),linear-gradient(#1F242B,#15181C)',
+  frame:'linear-gradient(135deg,#FFFFFF 0%,#C9D1D9 14%,#8C97A3 32%,#E9EEF2 48%,#FFFFFF 52%,#AEB8C2 66%,#8C97A3 82%,#D5DBE1 100%)',
+  rim:'linear-gradient(180deg,#FFFFFF 0%,#B9C2CB 30%,#4A525B 55%,#9AA4AE 80%,#E8ECF0 100%)',
+  hair:'linear-gradient(90deg,#3A424B 0%,#FFFFFF 22%,#9AA4AE 45%,#5C6670 60%,#E8ECF0 80%,#3A424B 100%)',
+  rod:'linear-gradient(180deg,#FFFFFF 0%,#C9D1D9 25%,#6A7480 55%,#3F4750 75%,#8C97A3 100%)',brushed:BRUSH,
+  active:'linear-gradient(180deg,#FFFFFF 0%,#F1F4F7 38%,#C3CBD3 52%,#D9DFE5 78%,#B4BDC7 100%)',
+  passed:'linear-gradient(180deg,#6B7683 0%,#56606B 46%,#3E464F 50%,#4C555F 100%)',
+  locked:'linear-gradient(180deg,#343C45 0%,#262C34 48%,#1B2026 52%,#22282F 100%)',
+  plate:'linear-gradient(180deg,#353D46 0%,#2A3139 48%,#1C2127 52%,#262C33 100%)',
+  enamel:ENAMEL3,enamelFg:'#FFF8F0',chrome:CHROME,
+  tabBg:'linear-gradient(180deg,#303841 0%,#1A1F24 55%,#111418 100%)',
+  sheenW:SHEEN_W,sheenB:SHEEN_B,diagW:DIAG_W,diagB:DIAG_B,
+  bevelPlate:'inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(0,0,0,.55),0 2px 5px rgba(0,0,0,.45)',
+  bevelEnamel:'inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 2px rgba(0,0,0,.35),0 3px 7px rgba(0,0,0,.5)',
+  bevelActive:'inset 0 1px 0 #FFFFFF,inset 0 -1px 0 rgba(0,0,0,.4)',
+  rimHi:'#FFFFFF',rimMid:'#9AA4AE',rimLo:'#2E353D'};
+const BRONZE_METAL3={v3:true,
+  ground:'radial-gradient(85% 42% at 50% 46%,#40131B 0%,rgba(64,19,27,0) 72%),radial-gradient(120% 55% at 30% 0%,#2E0C12 0%,#120708 70%)',
+  frame:'linear-gradient(135deg,#FFF6DC 0%,#E2BF82 14%,#A87B40 32%,#F3DCA8 48%,#FFF6DC 52%,#C9A363 66%,#A87B40 82%,#E6C387 100%)',
+  rim:'linear-gradient(180deg,#FFF6DC 0%,#D9B273 30%,#5F411D 55%,#B98B4F 80%,#F0D9A6 100%)',
+  hair:'linear-gradient(90deg,#4A3014 0%,#FFF6DC 22%,#B98B4F 45%,#7A5527 60%,#F0D9A6 80%,#4A3014 100%)',
+  rod:'linear-gradient(180deg,#FFF6DC 0%,#E2BF82 25%,#8A6231 55%,#5F411D 75%,#B98B4F 100%)',brushed:BRUSH,
+  active:'linear-gradient(180deg,#FFFBEA 0%,#F6E2B5 38%,#D9B273 52%,#E9CB92 78%,#C9A363 100%)',
+  passed:'linear-gradient(180deg,#B02A40 0%,#9A2136 46%,#6E1322 50%,#7A1727 100%)',
+  locked:'linear-gradient(180deg,#3A191E 0%,#2A1114 48%,#1C0A0D 52%,#240E11 100%)',
+  plate:'linear-gradient(180deg,#35161B 0%,#240F12 48%,#170809 52%,#1F0C0E 100%)',
+  enamel:ENAMEL3,enamelFg:'#FFF8F0',chrome:CHROME,
+  tabBg:'linear-gradient(180deg,#2A1014 0%,#14070A 55%,#0C0405 100%)',
+  sheenW:SHEEN_W,sheenB:SHEEN_B,diagW:DIAG_W,diagB:DIAG_B,
+  bevelPlate:'inset 0 1px 0 rgba(255,236,190,.3),inset 0 -1px 0 rgba(0,0,0,.6),0 2px 5px rgba(0,0,0,.5)',
+  bevelEnamel:'inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 2px rgba(0,0,0,.35),0 3px 7px rgba(0,0,0,.5)',
+  bevelActive:'inset 0 1px 0 #FFFFFF,inset 0 -1px 0 rgba(74,48,20,.6)',
+  rimHi:'#FFF6DC',rimMid:'#B98B4F',rimLo:'#3A2410'};
+const BRASS_METAL3={v3:true,
+  ground:'radial-gradient(85% 42% at 50% 46%,#F6ECD6 0%,rgba(246,236,214,0) 72%),linear-gradient(#EBDDC2,#E2D2B3)',
+  frame:'linear-gradient(135deg,#FFF8E1 0%,#E8CB8C 14%,#B08442 32%,#F6E3B4 48%,#FFF8E1 52%,#D2AC68 66%,#B08442 82%,#EACD92 100%)',
+  rim:'linear-gradient(180deg,#FFF8E1 0%,#DDB872 30%,#7A5527 55%,#C79A4E 80%,#F3DFAE 100%)',
+  hair:'linear-gradient(90deg,#8A6231 0%,#FFF8E1 22%,#C79A4E 45%,#8A6231 60%,#F3DFAE 80%,#8A6231 100%)',
+  rod:'linear-gradient(180deg,#FFF8E1 0%,#E8CB8C 25%,#9A7238 55%,#6E4B22 75%,#C79A4E 100%)',brushed:BRUSH,
+  active:'linear-gradient(180deg,#FFF3CF 0%,#EBCB86 38%,#C79A4E 52%,#DDB872 78%,#B98B4F 100%)',
+  passed:'linear-gradient(180deg,#8A6231 0%,#6E4B22 46%,#4A3014 50%,#5F411D 100%)',
+  locked:'linear-gradient(180deg,#DCCBAA 0%,#CDBB98 48%,#BDA985 52%,#C8B592 100%)',
+  plate:'linear-gradient(180deg,#FFFBF0 0%,#F3EAD6 48%,#E4D6BA 52%,#EDE1C8 100%)',
+  enamel:ENAMEL3,enamelFg:'#FFF8F0',chrome:CHROME,
+  tabBg:'linear-gradient(180deg,#EFE3CB 0%,#DCCBAA 60%,#D2C09E 100%)',
+  sheenW:SHEEN_W,sheenB:SHEEN_B,diagW:DIAG_W,diagB:'linear-gradient(115deg,rgba(255,255,255,0) 22%,rgba(255,255,255,.1) 38%,rgba(255,255,255,0) 54%)',
+  bevelPlate:'inset 0 1px 0 #FFFFFF,inset 0 -1px 0 rgba(74,48,20,.3),0 2px 5px rgba(74,48,20,.28)',
+  bevelEnamel:'inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 2px rgba(0,0,0,.35),0 3px 7px rgba(74,48,20,.4)',
+  bevelActive:'inset 0 1px 0 #FFFFFF,inset 0 -1px 0 rgba(74,48,20,.5)',
+  rimHi:'#FFF8E1',rimMid:'#B08442',rimLo:'#6E4B22'};
+export const DARK_M3={...DARK,name:'metal3-dark',metal:BRONZE_METAL3};
+export const STEEL_M3={...STEEL2,name:'metal3-steel',metal:STEEL_METAL3};
+// Light: brass takes the frame and active roles, oxblood enamel is the primary; flat fallbacks updated to match
+export const LIGHT_M3={...LIGHT,name:'metal3-light',metal:BRASS_METAL3,
+ actBg:'#DDB872',actFg:'#1A0A0B',prim:'#8F1C2E',primFg:'#FFF8F0',primIn:'#DDB872',passBg:'#6E4B22',
+ frameBg:'#C79A4E',frameFg:'#1A0A0B',frameIn:'inset 0 0 0 1px #FFF8E1',rodHi:'#FFF8E1',
+ toneB:{Q:'#6E4C22',R:'#5F411D',B:'#503618',N:'#412B15',P:'#2E1E0F',ink:'#FBF3E2'}};
+
 export function make(T){
 const tone=s=>s==='w'?T.toneW:T.toneB;
 // stripe = points; each stripe carries "count + glyph" so one icon never stands for two pieces
@@ -127,15 +193,16 @@ body{background:${M.ground}}
 .flag{box-shadow:0 0 0 1px ${M.rimMid},0 2px 4px rgba(0,0,0,.4)}
 .flag.ban{box-shadow:none}
 .flag.fw i{background-image:${M.sheenW}}.flag.fb i{background-image:${M.sheenB}}
-.flag i+i{box-shadow:inset 1px 0 0 ${M.rimHi},inset 2px 0 0 rgba(0,0,0,.28)}
+.flag i+i{box-shadow:inset 1px 0 0 ${M.rimHi},inset 2px 0 0 rgba(0,0,0,${M.v3?.4:.28})}
+${M.v3?`.flag{position:relative}.flag i>*{position:relative;z-index:2}.flag.fw:after,.flag.fb:after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:${M.diagW}}.flag.fb:after{background:${M.diagB}}`:''}
 .logo{background:${M.rod} top/100% 7px no-repeat,linear-gradient(90deg,rgba(0,0,0,.28),rgba(0,0,0,0) 28%,rgba(255,255,255,.12) 50%,rgba(0,0,0,0) 72%,rgba(0,0,0,.28)),${T.logoBg}}
 .tabs{background:${M.tabBg};border-top:0}
 .tabs:after{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:${M.brushed},${M.hair}}
 .tabs a.on:before{top:-3px;background:${M.active};box-shadow:0 0 0 1px ${M.rimLo}}
-.btn{border:1.5px solid transparent;background:${M.plate} padding-box,${M.rim} border-box;box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 -1px 0 rgba(0,0,0,.4)}
-.btn.p{border-width:2px;color:${M.enamelFg};background:${M.enamel} padding-box,${M.rim} border-box;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -2px 2px rgba(0,0,0,.28),0 2px 6px rgba(0,0,0,.45)}
-.seg{border:1.5px solid transparent;background:${M.plate} padding-box,${M.rim} border-box;box-shadow:none}
-.seg a.on{background:${M.active};box-shadow:inset 0 1px 0 #fff,inset 0 -1px 0 rgba(0,0,0,.35)}
+.btn{border:1.5px solid transparent;background:${M.plate} padding-box,${M.rim} border-box;box-shadow:${M.bevelPlate||'inset 0 1px 0 rgba(255,255,255,.16),inset 0 -1px 0 rgba(0,0,0,.4)'}}
+.btn.p{border-width:2px;color:${M.enamelFg};background:${M.chrome?M.chrome+' padding-box,':''}${M.enamel} padding-box,${M.rim} border-box;box-shadow:${M.bevelEnamel||'inset 0 1px 0 rgba(255,255,255,.45),inset 0 -2px 2px rgba(0,0,0,.28),0 2px 6px rgba(0,0,0,.45)'}}
+.seg{border:1.5px solid transparent;background:${M.plate} padding-box,${M.rim} border-box;box-shadow:${M.v3?M.bevelPlate.split(',').pop():'none'}}
+.seg a.on{background:${M.active};box-shadow:${M.bevelActive||'inset 0 1px 0 #fff,inset 0 -1px 0 rgba(0,0,0,.35)'}}
 .stds i{background:linear-gradient(rgba(255,255,255,.22),rgba(255,255,255,.22)) top/100% 1px no-repeat,${M.locked}}
 .stds i.f{background:linear-gradient(rgba(255,255,255,.5),rgba(255,255,255,.5)) top/100% 1px no-repeat,${M.passed}}
 .stds i.c{background:linear-gradient(#fff,#fff) top/100% 1px no-repeat,${M.active}}
@@ -143,7 +210,8 @@ body{background:${M.ground}}
 .bw{background:${M.brushed},${M.frame};box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 -1px 0 ${M.rimLo},0 0 0 1px ${M.rimLo},0 8px 22px rgba(0,0,0,.5)}
 .bw .bd{box-shadow:0 0 0 1px ${M.rimLo}}
 .ch{background-image:${M.sheenW};box-shadow:0 0 0 1px ${M.rimMid},inset 0 1px 0 rgba(255,255,255,.8)}
-.duel .vs{background:${M.plate};box-shadow:0 0 0 1.5px ${M.rimMid}}
+.duel .vs{${M.v3?`border:1.5px solid transparent;background:${M.plate} padding-box,${M.rim} border-box;box-shadow:0 2px 4px rgba(0,0,0,.4)`:`background:${M.plate};box-shadow:0 0 0 1.5px ${M.rimMid}`}}
+${M.v3?`.rod{height:7px}.tabs:after{height:4px}.ch{box-shadow:0 0 0 1px ${M.rimMid},inset 0 1px 0 #fff,inset 0 -1px 0 rgba(0,0,0,.25),0 2px 4px rgba(0,0,0,.3)}`:''}
 `;
 const pg=(t,css,body)=>page(t,FONTS,CSS+css+MCSS,body);
 const TABS=[['Home','Start'],['Battle','Watch'],['Play','Challenge'],['Learn','Lessons']];

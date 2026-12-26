@@ -290,26 +290,30 @@ html[data-theme="steel"] .piece--w { filter: var(--piece-filter) drop-shadow(0 1
 .tabbar__item--on b { color: var(--accent-text); }
 .tabbar__item--on::before { content: ""; position: absolute; top: -5px; left: 50%; width: 9px; height: 9px; margin-left: -4.5px; background: var(--accent-text); transform: rotate(45deg); }
 
-/* Metallic finish (Settings toggle; html[data-metal]). Applies Fable's --metal-* tokens the way
-   c5.mjs (MCSS) does: Steel v2 always has them, Dark gets its bronze set, Light has none. */
+/* Metallic finish (Metal v3; Settings toggle; html[data-metal], on by default in every theme).
+   Applies Fable's --metal-* tokens the way c5.mjs (MCSS, v3) does. */
 html[data-metal] body { background: var(--metal-ground) fixed, var(--bg); }
 html[data-metal] .hair { height: 2px; opacity: 1; background: var(--metal-hairline); }
-html[data-metal] .rod { height: 6px; background: var(--metal-brushed), var(--metal-rod); box-shadow: 0 2px 3px rgba(0, 0, 0, 0.5); }
-html[data-metal] .flag { box-shadow: 0 0 0 1px var(--metal-rim-mid), 0 2px 4px rgba(0, 0, 0, 0.4); }
+html[data-metal] .rod { height: 7px; background: var(--metal-brushed), var(--metal-rod); box-shadow: 0 2px 3px rgba(0, 0, 0, 0.5); }
+html[data-metal] .flag { position: relative; box-shadow: 0 0 0 1px var(--metal-rim-mid), 0 2px 4px rgba(0, 0, 0, 0.4); }
 html[data-metal] .flag--banner { box-shadow: none; }
 html[data-metal] .flag--w i { background-image: var(--metal-sheen-light); }
 html[data-metal] .flag--b i { background-image: var(--metal-sheen-dark); }
-html[data-metal] .flag i + i { box-shadow: inset 1px 0 0 var(--metal-rim-hi), inset 2px 0 0 rgba(0, 0, 0, 0.28); }
+html[data-metal] .flag i + i { box-shadow: inset 1px 0 0 var(--metal-rim-hi), inset 2px 0 0 rgba(0, 0, 0, 0.4); }
+html[data-metal] .flag i > * { position: relative; z-index: 2; }
+html[data-metal] .flag::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+html[data-metal] .flag.flag--w::after { background: var(--metal-flag-sheen-light); }
+html[data-metal] .flag.flag--b::after { background: var(--metal-flag-sheen-dark); }
 html[data-metal] .logo { background: var(--metal-rod) top / 100% 7px no-repeat, linear-gradient(90deg, rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0) 28%, rgba(255, 255, 255, 0.12) 50%, rgba(0, 0, 0, 0) 72%, rgba(0, 0, 0, 0.28)), var(--logo-bg); }
 html[data-metal] .tabbar { background: var(--metal-tabbar); border-top: 0; }
-html[data-metal] .tabbar::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--metal-brushed), var(--metal-hairline); }
+html[data-metal] .tabbar::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--metal-brushed), var(--metal-hairline); }
 html[data-metal] .tabbar__item--on::before { top: -3px; z-index: 1; background: var(--metal-active); box-shadow: 0 0 0 1px var(--metal-rim-lo); }
-html[data-metal] .btn { border: 1.5px solid transparent; background: var(--metal-plate) padding-box, var(--metal-rim) border-box; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -1px 0 rgba(0, 0, 0, 0.4); }
-html[data-metal] .btn--primary { border-width: 2px; color: var(--metal-enamel-fg); background: var(--metal-enamel) padding-box, var(--metal-rim) border-box; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), inset 0 -2px 2px rgba(0, 0, 0, 0.28), 0 2px 6px rgba(0, 0, 0, 0.45); }
+html[data-metal] .btn { border: 1.5px solid transparent; background: var(--metal-plate) padding-box, var(--metal-rim) border-box; box-shadow: var(--metal-bevel-plate); }
+html[data-metal] .btn--primary { border-width: 2px; color: var(--metal-enamel-fg); background: var(--metal-chrome) padding-box, var(--metal-enamel) padding-box, var(--metal-rim) border-box; box-shadow: var(--metal-bevel-enamel); }
 html[data-metal] .btn--danger { color: var(--bad); }
-html[data-metal] .btn--on, html[data-metal] .pill--on, html[data-metal] .san__move--on { background: var(--metal-active); color: var(--active-fg); }
-html[data-metal] .segc, html[data-metal] .game-switch { border: 1.5px solid transparent; background: var(--metal-plate) padding-box, var(--metal-rim) border-box; box-shadow: none; }
-html[data-metal] .segc button.on, html[data-metal] .game-switch button.on, html[data-metal] .seg .seg__on { background: var(--metal-active); color: var(--active-fg); box-shadow: inset 0 1px 0 #fff, inset 0 -1px 0 rgba(0, 0, 0, 0.35); }
+html[data-metal] .btn--on, html[data-metal] .pill--on, html[data-metal] .san__move--on { background: var(--metal-active); color: var(--active-fg); box-shadow: var(--metal-bevel-active); }
+html[data-metal] .segc, html[data-metal] .game-switch { border: 1.5px solid transparent; background: var(--metal-plate) padding-box, var(--metal-rim) border-box; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.35); }
+html[data-metal] .segc button.on, html[data-metal] .game-switch button.on, html[data-metal] .seg .seg__on { background: var(--metal-active); color: var(--active-fg); box-shadow: var(--metal-bevel-active); }
 html[data-metal] .std { background: linear-gradient(rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.22)) top / 100% 1px no-repeat, var(--metal-locked); }
 html[data-metal] .std--done, html[data-metal] .lesson-card__n--done { background: linear-gradient(rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.5)) top / 100% 1px no-repeat, var(--metal-passed); }
 html[data-metal] .std--on { background: linear-gradient(#fff, #fff) top / 100% 1px no-repeat, var(--metal-active); }
@@ -320,9 +324,34 @@ html[data-metal] .progress i.on { background: var(--metal-active); }
 html[data-metal] .frame { background: var(--metal-brushed), var(--metal-frame); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 -1px 0 var(--metal-rim-lo), 0 0 0 1px var(--metal-rim-lo), 0 8px 22px rgba(0, 0, 0, 0.5); }
 html[data-metal] .frame .board { box-shadow: 0 0 0 1px var(--metal-rim-lo); }
 html[data-metal] .frame--small { box-shadow: 0 0 0 1px var(--metal-rim-lo); }
-html[data-metal] .chip-piece { background-image: var(--metal-sheen-light); box-shadow: 0 0 0 1px var(--metal-rim-mid), inset 0 1px 0 rgba(255, 255, 255, 0.8); }
+html[data-metal] .chip-piece { background-image: var(--metal-sheen-light); box-shadow: 0 0 0 1px var(--metal-rim-mid), inset 0 1px 0 #fff, inset 0 -1px 0 rgba(0, 0, 0, 0.25), 0 2px 4px rgba(0, 0, 0, 0.3); }
 html[data-metal] .tray--b .chip-piece { background-image: var(--metal-sheen-dark); }
 html[data-metal] .chip-piece--on { box-shadow: 0 0 0 3px var(--accent-text); }
-html[data-metal] .vs { background: var(--metal-plate); box-shadow: 0 0 0 1.5px var(--metal-rim-mid); }
-html[data-metal] .panel, html[data-metal] .preset, html[data-metal] .lesson-card, html[data-metal] .theme-card { background: var(--metal-plate); }
+html[data-metal] .vs { border: 1.5px solid transparent; background: var(--metal-plate) padding-box, var(--metal-rim) border-box; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4); }
+html[data-metal] .panel, html[data-metal] .preset, html[data-metal] .lesson-card, html[data-metal] .theme-card, html[data-metal] .toggle { background: var(--metal-plate); }
 html[data-metal] .theme-card--on { box-shadow: inset 0 0 0 2px var(--accent-text); }
+
+/* Light sweep (THEME_TOKENS.md "Motion"): a highlight slides across the primary buttons and the
+   logo banner about every 6 s, and once on press. Labels are wrapped in spans so they sit above it. */
+html[data-metal] .btn--primary, html[data-metal] .logo { overflow: hidden; isolation: isolate; }
+html[data-metal] .btn--primary { position: relative; }
+html[data-metal] .btn--primary > *, html[data-metal] .logo > * { position: relative; z-index: 2; }
+html[data-metal] .btn--primary::after, html[data-metal] .logo::after {
+  content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: var(--metal-sweep); background-size: 220% 100%; background-repeat: no-repeat;
+  background-position: 160% 0; animation: legio-sweep 6s ease-in-out infinite;
+}
+html[data-metal] .logo::after { animation-delay: 3s; }
+html[data-metal] .btn--primary:active::after { animation: legio-sweep-once 0.5s ease-out; }
+@keyframes legio-sweep {
+  0% { background-position: 160% 0; }
+  14% { background-position: -60% 0; }
+  100% { background-position: -60% 0; }
+}
+@keyframes legio-sweep-once {
+  from { background-position: 160% 0; }
+  to { background-position: -60% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-metal] .btn--primary::after, html[data-metal] .logo::after { animation: none; background: none; }
+}
