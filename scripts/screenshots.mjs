@@ -32,6 +32,8 @@ for (const theme of THEMES) {
   await page.waitForSelector(".masthead");
   await fonts();
   await shot("01-home");
+  await page.locator(".watchlist").scrollIntoViewIfNeeded();
+  await shot("01c-home-watchlist");
   // 1b. The same Home with the earlier banner mark (header-mark option B), then back to Scutum
   await page.goto(`${BASE}/?logo=banner`);
   await page.waitForSelector(".masthead");
@@ -76,9 +78,12 @@ for (const theme of THEMES) {
   await sq("e4").click();
   await page.waitForFunction(() => document.querySelector(".moves li")?.textContent?.trim().split(/\s+/).length === 2, null, { timeout: 30000 });
   await page.getByRole("button", { name: "Hint" }).click();
-  await page.waitForSelector("text=Above 0 = White side better", { timeout: 10000 });
+  await page.waitForSelector("text=Hint: move the highlighted piece", { timeout: 10000 });
   await page.evaluate(() => window.scrollTo(0, 0));
   await shot("05-play-vs-engine");
+  await page.getByRole("button", { name: "More", exact: true }).click();
+  await page.waitForTimeout(400);
+  await shot("05c-play-more");
 
   // 5b. Play a friend on the same device (pass & play)
   await page.goto(`${BASE}/?view=play`);
@@ -90,6 +95,11 @@ for (const theme of THEMES) {
   await sq("e4").click();
   await page.waitForTimeout(300);
   await shot("05b-play-friend");
+  await page.getByRole("button", { name: "More", exact: true }).click();
+  await page.getByRole("button", { name: /Offer a draw/ }).click();
+  await page.waitForSelector(".offer");
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await shot("05d-friend-draw-offer");
   await page.getByRole("radio", { name: "Stockfish" }).click().catch(() => undefined);
 
   // 5c. Battle setup (board first, engine strength vs watch speed) and the engine info panel

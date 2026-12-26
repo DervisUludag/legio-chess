@@ -34,34 +34,46 @@ export function ShareModal({ battle, games, onClose }: Props) {
 
   const file = blob ? new File([blob], "legio-chess.png", { type: "image/png" }) : null;
   const canShareFile = Boolean(file && navigator.canShare?.({ files: [file] }));
+  const canShareLink = typeof navigator.share === "function";
+  const copy = () => navigator.clipboard?.writeText(link).then(() => setCopied(true)).catch(() => undefined);
+  // One main action: the image and the playable link together; the link alone where files can't be shared.
+  const share = () => {
+    const data: ShareData = canShareFile && file ? { files: [file], title: battle.title, text: battle.title, url: link } : { title: battle.title, url: link };
+    navigator.share(data).catch(() => undefined);
+  };
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
 
   return (
-    <div className="modal" role="dialog" aria-modal="true" aria-label="Share card">
+    <div className="modal" role="dialog" aria-modal="true" aria-labelledby="share-title">
       <div className="modal__body">
-        <h2>Share this battle</h2>
-        {url ? <img className="card-preview" src={url} alt="Share card" /> : <p className="status">Drawing the card…</p>}
-        <div className="actions">
-          {canShareFile && file ? (
-            <button type="button" className="btn btn--gold" onClick={() => navigator.share({ files: [file], title: battle.title, url: link }).catch(() => undefined)}>
-              Share
-            </button>
-          ) : null}
-          {url ? (
-            <a className="btn" href={url} download="legio-chess.png">
-              Download PNG
-            </a>
-          ) : null}
-          <button
-            type="button"
-            className="btn btn--ghost"
-            onClick={() => navigator.clipboard?.writeText(link).then(() => setCopied(true)).catch(() => undefined)}
-          >
-            {copied ? "Link copied" : "Copy link"}
-          </button>
-          <button type="button" className="btn btn--ghost" onClick={onClose}>
-            Close
+        <div className="modal__head">
+          <h2 id="share-title">Share this battle</h2>
+          <button type="button" className="iconbtn" onClick={onClose} aria-label="Close">
+            ×
           </button>
         </div>
+        {url ? <img className="card-preview" src={url} alt={`Share card: ${battle.title}`} /> : <p className="status">Drawing the card…</p>}
+        {canShareLink ? (
+          <button type="button" className="btn btn--primary" onClick={share} disabled={!blob && canShareFile}>
+            <span>Share</span> <span aria-hidden="true">→</span>
+          </button>
+        ) : null}
+        <button type="button" className={canShareLink ? "btn" : "btn btn--primary"} onClick={copy}>
+          <span>{copied ? "Link copied" : "Copy link"}</span>
+        </button>
+        {url ? (
+          <details className="sheet">
+            <summary>More ▾</summary>
+            <a className="btn" href={url} download="legio-chess.png">
+              Save the image
+            </a>
+          </details>
+        ) : null}
       </div>
     </div>
   );

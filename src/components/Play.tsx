@@ -37,6 +37,8 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel }: 
   const [hint, setHint] = useState<[string, string] | null>(null);
   const [outcome, setOutcome] = useState<Outcome>(null);
   const [note, setNote] = useState("");
+  const [drawOffer, setDrawOffer] = useState<"w" | "b" | null>(null);
+  const [confirm, setConfirm] = useState<"resign" | "restart" | null>(null);
   const engine = useRef<Engine | null>(null);
 
   const setMode = (m: Mode) => {
@@ -99,6 +101,8 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel }: 
       setHint(null);
       setNote("");
       setEvalText("");
+      setDrawOffer(null);
+      setConfirm(null);
       return;
     }
     const piece = game.get(sq as Square);
@@ -112,6 +116,8 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel }: 
     setOutcome(null);
     setNote("");
     setEvalText("");
+    setDrawOffer(null);
+    setConfirm(null);
   };
 
   const start = () => {
@@ -143,7 +149,8 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel }: 
 
   const offerDraw = async () => {
     if (over) return;
-    if (friend) return setOutcome({ text: "Draw agreed." });
+    // A friend's draw needs the other player's yes.
+    if (friend) return setDrawOffer(turn);
     if (!engine.current || thinking) return;
     setThinking(true);
     const { cp } = await engine.current.analyse(startFen, uci, 500);
@@ -154,10 +161,19 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel }: 
     else setNote("Stockfish declines the draw. It thinks it's better.");
   };
 
+  // Destructive actions take a second tap.
   const resign = () => {
     if (over) return;
+    if (confirm !== "resign") return setConfirm("resign");
+    setConfirm(null);
     if (friend) setOutcome({ text: `${turn === "w" ? nameW : nameB} resigned. ${turn === "w" ? nameB : nameW} wins.` });
     else setOutcome({ text: "You resigned. Stockfish wins." });
+  };
+
+  const restart = () => {
+    if (uci.length && confirm !== "restart") return setConfirm("restart");
+    newGame();
+    setStarted(false);
   };
 
   const history = game.history({ verbose: true });
@@ -176,7 +192,7 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel }: 
     const winner = end === "checkmate" ? (turn === "w" ? "b" : "w") : null;
     if (friend) status = winner ? `Checkmate. ${winner === "w" ? nameW : nameB} wins!` : `Draw: ${end}.`;
     else status = winner ? (winner === side ? "Checkmate. You win!" : "Checkmate. Stockfish wins.") : `Draw: ${end}.`;
-  } else if (friend) status = `${turn === "w" ? nameW : nameB} to move${turn === "w" ? " (White)" : " (Black)"}.`;
+  } else if (friend) status = startFrom === "battle" && battle ? `${turn === "w" ? nameW : nameB} to move (${turn === "w" ? "White" : "Black"})` : `${turn === "w" ? "White" : "Black"} to move`;
   else status = thinking ? "Stockfish is thinking…" : turn === side ? "Your move." : "…";
 
   const strength = exactDepth ? `depth ${exactDepth}` : `level ${level}/10 · ${L.label}`;
@@ -249,6 +265,11 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel }: 
     </div>
   );
 
+  // Promotion is explained only when the side to move can promote right now.
+  const canPromote = started && !over && game.moves({ verbose: true }).some((m) => m.promotion);
+  const turnName = turn === "w" ? nameW : nameB;
+  const moreOpen = useRef<HTMLDetailsElement>(null);
+
   return (
     <section className="view play">
       <header className="screen-head">
@@ -286,43 +307,14 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel }: 
             {settingsPanel}
           </details>
         </>
-      ) : (
+      ) : over ? (
         <>
-          {note ? <p className="note-line">{note}</p> : null}
-          {hint && !selected ? <p className="dim">Hint: move the highlighted piece to the marked square.</p> : null}
-          {evalText ? (
-            <p className="dim">
-              Engine: <b className="lab">{evalText}</b> · Above 0 = White side better
-            </p>
-          ) : null}
-          <div className={`toolbar toolbar--${friend ? 5 : 4}`}>
-            <button type="button" className="btn" onClick={undo} disabled={thinking || !uci.length}>
-              Undo
-            </button>
-            <button type="button" className="btn" onClick={askHint} disabled={thinking || over || !myTurn}>
-              Hint
-            </button>
-            <button type="button" className="btn" onClick={offerDraw} disabled={thinking || over}>
-              Draw?
-            </button>
-            <button type="button" className="btn btn--danger" onClick={resign} disabled={over}>
-              Resign
-            </button>
-            {friend ? (
-              <button type="button" className="btn" onClick={() => setFlipped((f) => !f)} aria-label="Flip the board">
-                ⇅
-              </button>
-            ) : null}
-          </div>
-          {sanList.length ? (
-            <ol className="moves">
-              {sanList.map((m, i) => (i % 2 === 0 ? <li key={i}>{m} {sanList[i + 1] ?? ""}</li> : null))}
-            </ol>
-          ) : null}
-          <p className="dim">Promotions always become a queen.</p>
+          <button type="button" className="btn btn--primary" onClick={start}>
+            <span>New game</span> <span aria-hidden="true">→</span>
+          </button>
           <div className="actions">
             <button type="button" className="btn" onClick={() => { newGame(); setStarted(false); }}>
-              New game
+              Change settings
             </button>
             {onBack ? (
               <button type="button" className="btn" onClick={onBack}>
@@ -330,13 +322,89 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel }: 
               </button>
             ) : null}
           </div>
-          <div className="dim summary-line">
-            <span>{summary}</span>
-            <EngineInfo label="About the engine" />
+          {sanList.length ? <MoveList san={sanList} /> : null}
+        </>
+      ) : (
+        <>
+          {drawOffer ? (
+            <div className="offer" role="alertdialog" aria-label="Draw offer">
+              <p>
+                <b>{drawOffer === "w" ? nameW : nameB}</b> offers a draw. {drawOffer === "w" ? nameB : nameW}, do you accept?
+              </p>
+              <div className="actions">
+                <button type="button" className="btn btn--gold" onClick={() => { setDrawOffer(null); setOutcome({ text: "Draw agreed." }); }}>
+                  Accept
+                </button>
+                <button type="button" className="btn" onClick={() => setDrawOffer(null)}>
+                  Decline
+                </button>
+              </div>
+            </div>
+          ) : null}
+          {note ? <p className="note-line">{note}</p> : null}
+          {hint && !selected ? <p className="dim">Hint: move the highlighted piece to the marked square.</p> : null}
+          {canPromote ? <p className="dim">A pawn can promote: it always becomes a queen.</p> : null}
+          <div className="toolbar toolbar--3">
+            <button type="button" className="btn" onClick={undo} disabled={thinking || !uci.length}>
+              Undo
+            </button>
+            {friend ? (
+              <button type="button" className="btn" onClick={() => setFlipped((f) => !f)} aria-label="Flip the board">
+                Flip ⇅
+              </button>
+            ) : (
+              <button type="button" className="btn" onClick={askHint} disabled={thinking || !myTurn}>
+                Hint
+              </button>
+            )}
+            <button type="button" className="btn" onClick={() => { const d = moreOpen.current; if (!d) return; d.open = !d.open; if (d.open) d.scrollIntoView({ block: "nearest", behavior: "smooth" }); }} aria-controls="play-more">
+              More
+            </button>
           </div>
+          <details className="sheet" id="play-more" ref={moreOpen}>
+            <summary>More: moves, draw, resign ▾</summary>
+            <div className="panel">
+              {evalText ? (
+                <p className="dim">
+                  Engine: <b className="lab">{evalText}</b> · Above 0 = White side better
+                </p>
+              ) : null}
+              {sanList.length ? <MoveList san={sanList} /> : <p className="dim">No moves yet.</p>}
+              <div className="actions">
+                <button type="button" className="btn" onClick={offerDraw} disabled={thinking || Boolean(drawOffer)}>
+                  {friend ? `Offer a draw (${turnName})` : "Offer a draw"}
+                </button>
+                <button type="button" className="btn btn--danger" onClick={resign}>
+                  {confirm === "resign" ? "Tap again to resign" : friend ? `Resign (${turnName})` : "Resign"}
+                </button>
+              </div>
+              <div className="actions">
+                <button type="button" className="btn btn--ghost" onClick={restart}>
+                  {confirm === "restart" ? "Tap again: end this game" : "New game"}
+                </button>
+                {onBack ? (
+                  <button type="button" className="btn btn--ghost" onClick={onBack}>
+                    Back to the battle
+                  </button>
+                ) : null}
+              </div>
+              <div className="dim summary-line">
+                <span>{summary}</span>
+                {friend ? null : <EngineInfo label="About the engine" />}
+              </div>
+            </div>
+          </details>
         </>
       )}
     </section>
+  );
+}
+
+function MoveList({ san }: { san: string[] }) {
+  return (
+    <ol className="moves">
+      {san.map((m, i) => (i % 2 === 0 ? <li key={i}>{m} {san[i + 1] ?? ""}</li> : null))}
+    </ol>
   );
 }
 

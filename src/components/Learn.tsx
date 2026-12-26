@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Chess, type Square } from "chess.js";
 import { Board } from "./Board";
 import { Logo, ROMAN, ShortChip } from "./Ui";
-import { LESSONS, lessonState, markLesson, markPuzzle, type LessonId } from "../lib/progress";
+import { LESSONS, lessonState, markLesson, markPuzzle, puzzlesSolved, type LessonId } from "../lib/progress";
 import { PUZZLES } from "../lib/puzzles";
 import { FILES, fromFen, KIND_NAME, square, type Kind } from "../lib/position";
 
@@ -305,7 +305,12 @@ function EngineLesson() {
 }
 
 function TacticsLesson() {
-  const [i, setI] = useState(0);
+  // Resume at the first puzzle not solved yet.
+  const [i, setI] = useState(() => {
+    const solved = puzzlesSolved();
+    const n = PUZZLES.findIndex((p) => !solved.includes(p.id));
+    return n < 0 ? 0 : n;
+  });
   const [result, setResult] = useState<"right" | "wrong" | null>(null);
   const [solvedFen, setSolvedFen] = useState<string | null>(null);
   const [reveal, setReveal] = useState(false);

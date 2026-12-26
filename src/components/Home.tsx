@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Flag, Logo, budgetOf, fmtPts, pointsOf } from "./Ui";
 import { usePointsSystem } from "../lib/values";
-import { dailyPreset, type Preset } from "../lib/battles";
+import { dailyPreset, PRESETS, type Preset } from "../lib/battles";
 import { fromFen } from "../lib/position";
 
 type Props = {
@@ -10,7 +10,7 @@ type Props = {
   onEdit: (p: Preset) => void;
 };
 
-/** Home has one job: today's battle. Levels live in Play, progress in Learn, presets in Battle. */
+/** Home: today's battle first; the other battles from the shorts below it, one tap each. */
 export function Home({ onWatch, onEdit }: Props) {
   const { preset: daily, day } = dailyPreset();
   const board = fromFen(daily.fen);
@@ -75,6 +75,27 @@ export function Home({ onWatch, onEdit }: Props) {
           Edit armies
         </button>
       </article>
+
+      <section className="watchlist" aria-labelledby="watchlist-title">
+        <h2 id="watchlist-title" className="lab">
+          All battles
+        </h2>
+        <ul>
+          {PRESETS.filter((p) => p.slug !== daily.slug).map((p) => (
+            <li key={p.slug}>
+              <button type="button" className="watchlist__go" onClick={() => onWatch(p, null)} aria-label={`Watch ${p.title}`}>
+                <span className="watchlist__title">{p.title}</span>
+                <span className="watchlist__play" aria-hidden="true">
+                  ▶
+                </span>
+              </button>
+              <button type="button" className="link link--inline watchlist__edit" onClick={() => onEdit(p)} aria-label={`Edit ${p.title}`}>
+                Edit
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
     </section>
   );
 }
