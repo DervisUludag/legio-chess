@@ -18,5 +18,14 @@ createRoot(document.getElementById("root")!).render(
 
 // PWA: offline support in production builds only (the dev server must not be cached).
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
-  window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => undefined));
+  // Check sw.js itself without the HTTP cache; when a new worker takes over a page that already
+  // had one, reload once so the new shell, logo and icons show at once.
+  const hadController = Boolean(navigator.serviceWorker.controller);
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!hadController || reloaded) return;
+    reloaded = true;
+    window.location.reload();
+  });
+  window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).catch(() => undefined));
 }

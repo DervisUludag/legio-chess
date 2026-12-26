@@ -1,6 +1,9 @@
-// Offline cache for the PWA: the app shell is fetched network-first, everything else
-// (hashed assets, the engine, pieces) cache-first.
-const CACHE = "legio-v4";
+// Offline cache for the PWA. Cache-first only for files whose content never changes under the
+// same URL (hashed /assets/, the versioned engine); everything else (the page, logo, icons,
+// manifest, pieces, game art) is network-first with the cache as the offline fallback, so a new
+// logo or icon shows on the next visit. Bump CACHE on every release that changes such files.
+const CACHE = "legio-v5";
+const IMMUTABLE = (path) => path.startsWith("/assets/") || path.startsWith("/engine/");
 const SHELL = ["/", "/manifest.webmanifest", "/engine/stockfish-19-lite-single.js", "/engine/stockfish-19-lite-single.wasm"];
 
 self.addEventListener("install", (e) => {
@@ -16,5 +19,7 @@ self.addEventListener("fetch", (e) => {
     e.respondWith(fetch(req).then((res) => { caches.open(CACHE).then((c) => c.put("/", res.clone())); return res; }).catch(() => caches.match("/")));
     return;
   }
-  e.respondWith(caches.match(req).then((hit) => hit || fetch(req).then((res) => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); } return res; })));
+  const keep = (res) => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); } return res; };
+  if (IMMUTABLE(new URL(req.url).pathname)) e.respondWith(caches.match(req).then((hit) => hit || fetch(req).then(keep)));
+  else e.respondWith(fetch(req).then(keep).catch(() => caches.match(req)));
 });
