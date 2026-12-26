@@ -13,3 +13,15 @@
 The board component is our own (no third-party board library). The Stockfish engine runs as a separate program in a Web Worker and talks to the app over UCI.
 
 Lesson sources: FIDE Laws of Chess (2023), art. 3.8.2; L. Kaufman, "The Evaluation of Material Imbalances", Chess Life, March 1999; Stockfish FAQ / UCI docs. Battle positions come from the Decide in 3 shorts (Stockfish 19 games).
+
+## Fonts
+
+- Cinzel by Natanael Gama, SIL Open Font License 1.1.
+- Cormorant Garamond by Christian Thalmann, SIL Open Font License 1.1.
+- Inter by Rasmus Andersson, SIL Open Font License 1.1.
+
+Bundled through Fontsource (`@fontsource/cinzel`, `@fontsource/cormorant-garamond`, `@fontsource-variable/inter`).
+
+## Design
+
+- C5 "Aquila Colours" themes (Dark, Light, Steel) and logo, made for this app (`design-lab/`).

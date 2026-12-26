@@ -1,11 +1,11 @@
 {
-  "name": "Decide in 3: Who Wins?",
-  "short_name": "Who Wins?",
-  "description": "Build chess armies, let Stockfish decide who wins, play the engine and learn.",
+  "name": "Legio Chess",
+  "short_name": "Legio Chess",
+  "description": "Raise two chess armies, let Stockfish judge who wins, play the engine and learn.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0f0b08",
-  "theme_color": "#0f0b08",
+  "background_color": "#120708",
+  "theme_color": "#120708",
   "icons": [
     { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },

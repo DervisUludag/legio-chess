@@ -16,6 +16,8 @@ export type GameRecord = {
   /** "A", "B" or "draw". */
   winner: "A" | "B" | "draw";
   end: GameEnd;
+  /** Engine score before each move, from White's side, in centipawns (mate = ±100000). */
+  evals: number[];
 };
 
 export function endOf(game: Chess, plies: number): GameEnd | null {
@@ -48,26 +50,28 @@ export async function playGame(
   nodes: number,
   onMove: (game: Chess, san: string[]) => void,
   cancelled: () => boolean,
-): Promise<{ san: string[]; uci: string[]; end: GameEnd; winnerColor: "w" | "b" | null } | null> {
+): Promise<{ san: string[]; uci: string[]; evals: number[]; end: GameEnd; winnerColor: "w" | "b" | null } | null> {
   const game = new Chess(startFen);
   const san: string[] = [];
   const uci: string[] = [];
+  const evals: number[] = [];
   await engine.newGame();
   for (;;) {
     const end = endOf(game, uci.length);
     if (end) {
       const winnerColor = end === "checkmate" ? (game.turn() === "w" ? "b" : "w") : null;
-      return { san, uci, end, winnerColor };
+      return { san, uci, evals, end, winnerColor };
     }
     if (cancelled()) return null;
     // Stockfish with one thread and a fixed node count plays the same game every time.
     // A random ±25 % budget per move makes every game in a series its own game.
     const budget = Math.round(nodes * (0.75 + Math.random() * 0.5));
-    const move = await engine.bestMove(startFen, uci, { nodes: budget });
+    const { move, cp } = await engine.search(startFen, uci, { nodes: budget });
     if (!move) {
       // The engine found no move although chess.js did: treat as stalemate.
-      return { san, uci, end: "stalemate", winnerColor: null };
+      return { san, uci, evals, end: "stalemate", winnerColor: null };
     }
+    evals.push(game.turn() === "w" ? cp : -cp);
     const s = applyUci(game, move);
     if (!s) throw new Error(`illegal engine move ${move}`);
     san.push(s);

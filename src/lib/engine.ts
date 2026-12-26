@@ -70,7 +70,15 @@ export class Engine {
   }
 
   /** Best move in UCI notation (e.g. "e2e4", "e7e8q"), or null when there is none. */
-  bestMove(startFen: string, moves: string[], limit: SearchLimit): Promise<string | null> {
+  async bestMove(startFen: string, moves: string[], limit: SearchLimit): Promise<string | null> {
+    return (await this.search(startFen, moves, limit)).move;
+  }
+
+  /**
+   * Best move plus the engine's last score for the side to move
+   * (centipawns; a mate is ±100000). Used for the "who was ahead" graph.
+   */
+  search(startFen: string, moves: string[], limit: SearchLimit): Promise<{ move: string | null; cp: number }> {
     return this.serial(async () => {
       await this.ready;
       const skill = limit.skill ?? 20;
@@ -78,11 +86,21 @@ export class Engine {
         this.send(`setoption name Skill Level value ${skill}`);
         this.skill = skill;
       }
+      let cp = 0;
+      const onInfo = (l: string) => {
+        const m = l.match(/score (cp|mate) (-?\d+)/);
+        if (m) cp = m[1] === "mate" ? Math.sign(Number(m[2]) || -1) * 100000 : Number(m[2]);
+      };
+      this.listeners.add(onInfo);
       this.send(`position fen ${startFen}${moves.length ? ` moves ${moves.join(" ")}` : ""}`);
       this.send(limit.nodes ? `go nodes ${limit.nodes}` : `go movetime ${limit.movetime ?? 300}`);
-      const line = await this.waitFor((l) => l.startsWith("bestmove"));
-      const move = line.split(" ")[1];
-      return !move || move === "(none)" ? null : move;
+      try {
+        const line = await this.waitFor((l) => l.startsWith("bestmove"));
+        const move = line.split(" ")[1];
+        return { move: !move || move === "(none)" ? null : move, cp };
+      } finally {
+        this.listeners.delete(onInfo);
+      }
     });
   }
 

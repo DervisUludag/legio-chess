@@ -1,21 +1,52 @@
-export function About() {
+import { useState } from "react";
+import { Logo } from "./Ui";
+import { setTheme, savedTheme, THEMES, type ThemeId } from "../lib/theme";
+
+export function Settings({ onBack }: { onBack: () => void }) {
+  const [theme, setThemeState] = useState<ThemeId>(savedTheme);
+  const pick = (id: ThemeId) => {
+    setTheme(id);
+    setThemeState(id);
+  };
   return (
     <section className="view about">
-      <div className="titlebar">
-        <h1>About and credits</h1>
+      <header className="screen-head">
+        <Logo />
+        <h1 className="screen-title">Settings</h1>
+        <button type="button" className="btn btn--sm" onClick={onBack}>
+          Done
+        </button>
+      </header>
+
+      <h2 className="display-h">Theme</h2>
+      <div className="themes" role="radiogroup" aria-label="Theme">
+        {THEMES.map((t) => (
+          <button key={t.id} type="button" role="radio" aria-checked={theme === t.id} className={`theme-card${theme === t.id ? " theme-card--on" : ""}`} onClick={() => pick(t.id)}>
+            <span className="theme-card__sw" aria-hidden="true">
+              {t.swatch.map((c) => (
+                <i key={c} style={{ background: c }} />
+              ))}
+            </span>
+            <b>{t.label}</b>
+            <span>{t.note}</span>
+          </button>
+        ))}
       </div>
+      <p className="dim">Saved on this device. Dark is the default.</p>
+
+      <h2 className="display-h">About</h2>
       <p>
-        <strong>Decide in 3: Who Wins?</strong> is a free companion app to the Decide in 3 chess shorts. Build armies, let Stockfish play both sides, and try the
+        <strong>Legio Chess</strong> is a free companion app to the Decide in 3 chess shorts. Build armies, let Stockfish play both sides, and try the
         battles yourself. Everything runs in your browser: no account, no tracking, no ads.
       </p>
 
-      <h2 className="section-title">Open source</h2>
+      <h2 className="display-h">Open source</h2>
       <p>
         This app is free software under the <strong>GNU General Public License v3</strong>. The full source code is published with the app (see LICENSE and the
         README in the repository).
       </p>
 
-      <h2 className="section-title">Credits</h2>
+      <h2 className="display-h">Credits</h2>
       <ul className="credits">
         <li>
           <strong>Stockfish 19</strong>: chess engine, © the Stockfish developers, GPL-3.0. Runs as a separate program (a Web Worker) and talks to the app over UCI.{" "}
@@ -40,17 +71,23 @@ export function About() {
           <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noreferrer">licence</a>
         </li>
         <li>
+          <strong>Fonts</strong>: Cinzel (Natanael Gama), Cormorant Garamond (Christian Thalmann) and Inter (Rasmus Andersson), SIL Open Font License 1.1, bundled through Fontsource.
+        </li>
+        <li>
+          <strong>Design</strong>: "Aquila Colours" (C5) themes Dark, Light and Steel, made for this app.
+        </li>
+        <li>
           <strong>React</strong> (MIT) and <strong>Vite</strong> (MIT).
         </li>
       </ul>
 
-      <h2 className="section-title">Sources for the lessons</h2>
+      <h2 className="display-h">Sources for the lessons</h2>
       <ul className="credits">
         <li>FIDE Laws of Chess (from 1 January 2023), art. 3.8.2 (castling).</li>
         <li>Larry Kaufman, "The Evaluation of Material Imbalances", Chess Life, March 1999.</li>
         <li>Stockfish FAQ and UCI documentation, official-stockfish.github.io.</li>
       </ul>
-      <p className="hint">Engine games here are fast and run on your device. They are a fun test, not a proof.</p>
+      <p className="dim">Engine games here are fast and run on your device. They are a fun test, not a proof.</p>
     </section>
   );
 }

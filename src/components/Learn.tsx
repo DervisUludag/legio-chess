@@ -1,50 +1,54 @@
 import { useMemo, useState } from "react";
 import { Chess, type Square } from "chess.js";
 import { Board } from "./Board";
+import { Logo } from "./Ui";
+import { LESSONS, lessonsDone, markLesson, type LessonId } from "../lib/progress";
 import { PUZZLES } from "../lib/puzzles";
 import { CHANNEL, SHORTS } from "../lib/links";
 import { FILES, fromFen, KIND_NAME, square, type Kind } from "../lib/position";
 
-type LessonId = "moves" | "castling" | "notation" | "values" | "engine" | "tactics";
-
-const LESSONS: { id: LessonId; title: string; blurb: string; short: string }[] = [
-  { id: "moves", title: "How the pieces move", blurb: "Tap a piece and see every square it reaches.", short: "CAR-01" },
-  { id: "castling", title: "Castling", blurb: "The one move with two pieces. Try both sides.", short: "EXP-03" },
-  { id: "notation", title: "Chess notation", blurb: "Read moves like Nf3, exd5 and O-O.", short: "CAR-01" },
-  { id: "values", title: "Piece values: classic vs Kaufman", blurb: "Why 9 vs 9 isn't always equal.", short: "CHS-016" },
-  { id: "engine", title: "Stockfish: depth and eval", blurb: "What depth 12 and +2.7 really mean.", short: "EXP-02" },
-  { id: "tactics", title: "Tactics: fork, pin, skewer, discovery", blurb: "Five puzzles, checked by Stockfish.", short: "CHS-015" },
-];
-
-export function Learn() {
-  const [open, setOpen] = useState<LessonId | null>(null);
+export function Learn({ onSettings }: { onSettings?: () => void }) {
+  const [open, setOpenState] = useState<LessonId | null>(null);
+  const setOpen = (id: LessonId | null) => {
+    if (id) markLesson(id);
+    setOpenState(id);
+    window.scrollTo(0, 0);
+  };
+  const done = lessonsDone();
   const lesson = LESSONS.find((l) => l.id === open);
   if (!lesson) {
     return (
       <section className="view learn">
-        <div className="titlebar">
-          <h1>Learn</h1>
-        </div>
+        <header className="screen-head">
+          <Logo />
+          <h1 className="screen-title">Learn</h1>
+          <span className="dim">
+            {done.length} of {LESSONS.length} opened
+          </span>
+        </header>
         <div className="lessons">
           {LESSONS.map((l, i) => (
             <button key={l.id} type="button" className="lesson-card" onClick={() => setOpen(l.id)}>
-              <span className="lesson-card__n">{String(i + 1).padStart(2, "0")}</span>
+              <span className={`lesson-card__n${done.includes(l.id) ? " lesson-card__n--done" : ""}`}>{["I", "II", "III", "IV", "V", "VI"][i]}</span>
               <strong>{l.title}</strong>
               <span>{l.blurb}</span>
             </button>
           ))}
         </div>
+        {onSettings ? (
+          <button type="button" className="btn" onClick={onSettings}>
+            Settings, theme and credits
+          </button>
+        ) : null}
       </section>
     );
   }
   return (
     <section className="view learn">
-      <button type="button" className="link back" onClick={() => setOpen(null)}>
+      <button type="button" className="btn btn--back" onClick={() => setOpen(null)}>
         ← All lessons
       </button>
-      <div className="titlebar">
-        <h1>{lesson.title}</h1>
-      </div>
+      <h1 className="display-h">{lesson.title}</h1>
       {lesson.id === "moves" && <MovesLesson />}
       {lesson.id === "castling" && <CastlingLesson />}
       {lesson.id === "notation" && <NotationLesson />}
@@ -254,7 +258,7 @@ function EngineLesson() {
       <p className="hint">* Stockfish 19, normal start position, 1 thread, Hash 64 (our measurement, 25 Dec 2026). Some lines go deeper than the nominal depth; depth is a guide, not a wall.</p>
       <h3>Evaluation</h3>
       <ul>
-        <li>+ means White is better, − means Black is better.</li>
+        <li>Above 0 = White side better, below 0 = Black side better.</li>
         <li>Since Stockfish 15.1 (2022), +1.0 means about a 50 % chance to win, Stockfish against Stockfish.</li>
         <li>0.0 usually means a draw.</li>
       </ul>

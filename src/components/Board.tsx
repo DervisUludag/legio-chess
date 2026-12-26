@@ -10,15 +10,18 @@ type Props = {
   lastMove?: [string, string] | null;
   check?: string | null;
   small?: boolean;
+  /** Squares drawn with the soft "you can place here" marker (army editor). */
+  marks?: string[];
 };
 
-export function Board({ board, orientation = "w", onSquare, selected, targets = [], lastMove, check, small }: Props) {
+/** Board in the C5 style: flat frame with the coordinates on it (1–8, a–h), named squares. */
+export function Board({ board, orientation = "w", onSquare, selected, targets = [], lastMove, check, small, marks = [] }: Props) {
   const ranks = orientation === "w" ? [7, 6, 5, 4, 3, 2, 1, 0] : [0, 1, 2, 3, 4, 5, 6, 7];
   const files = orientation === "w" ? [0, 1, 2, 3, 4, 5, 6, 7] : [7, 6, 5, 4, 3, 2, 1, 0];
-  return (
-    <div className={`board${small ? " board--small" : ""}${onSquare ? " board--interactive" : ""}`} role="grid" aria-label="Chess board">
-      {ranks.map((rank, ri) =>
-        files.map((file, fi) => {
+  const grid = (
+    <div className={`board${onSquare ? " board--interactive" : ""}`} role="grid" aria-label="Chess board">
+      {ranks.map((rank) =>
+        files.map((file) => {
           const sq = square(file, rank);
           const piece = board[sq];
           const dark = (file + rank) % 2 === 0;
@@ -30,15 +33,38 @@ export function Board({ board, orientation = "w", onSquare, selected, targets = 
             check === sq ? "sq--check" : "",
           ].join(" ");
           return (
-            <button key={sq} type="button" className={cls} onClick={onSquare ? () => onSquare(sq) : undefined} aria-label={`${sq}${piece ? ` ${piece}` : ""}`} tabIndex={onSquare ? 0 : -1}>
-              {piece ? <img className="piece" src={`/pieces/${piece}.svg`} alt={piece} draggable={false} /> : null}
+            <button
+              key={sq}
+              type="button"
+              className={cls}
+              onClick={onSquare ? () => onSquare(sq) : undefined}
+              aria-label={`${sq}${piece ? ` ${piece}` : ""}`}
+              aria-pressed={onSquare ? selected === sq : undefined}
+              tabIndex={onSquare ? 0 : -1}
+            >
+              {piece ? <img className={`piece piece--${piece[0]}`} src={`/pieces/${piece}.svg`} alt={piece} draggable={false} /> : null}
               {targets.includes(sq) ? <span className={piece ? "target target--capture" : "target"} /> : null}
-              {fi === 0 && !small ? <span className="coord coord--rank">{rank + 1}</span> : null}
-              {ri === 7 && !small ? <span className="coord coord--file">{FILES[file]}</span> : null}
+              {!targets.includes(sq) && marks.includes(sq) ? <span className="target target--mark" /> : null}
             </button>
           );
         }),
       )}
+    </div>
+  );
+  if (small) return <div className="frame frame--small">{grid}</div>;
+  return (
+    <div className="frame">
+      <div className="frame__ranks" aria-hidden="true">
+        {ranks.map((r) => (
+          <i key={r}>{r + 1}</i>
+        ))}
+      </div>
+      {grid}
+      <div className="frame__files" aria-hidden="true">
+        {files.map((f) => (
+          <i key={f}>{FILES[f]}</i>
+        ))}
+      </div>
     </div>
   );
 }

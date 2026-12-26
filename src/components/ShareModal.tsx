@@ -32,7 +32,7 @@ export function ShareModal({ battle, games, onClose }: Props) {
     };
   }, [battle, games, link]);
 
-  const file = blob ? new File([blob], "who-wins.png", { type: "image/png" }) : null;
+  const file = blob ? new File([blob], "legio-chess.png", { type: "image/png" }) : null;
   const canShareFile = Boolean(file && navigator.canShare?.({ files: [file] }));
 
   return (
@@ -47,7 +47,7 @@ export function ShareModal({ battle, games, onClose }: Props) {
             </button>
           ) : null}
           {url ? (
-            <a className="btn" href={url} download="who-wins.png">
+            <a className="btn" href={url} download="legio-chess.png">
               Download PNG
             </a>
           ) : null}

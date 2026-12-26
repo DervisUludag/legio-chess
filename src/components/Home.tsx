@@ -1,90 +1,146 @@
 import { useState } from "react";
 import { Board } from "./Board";
+import { Flag, Logo, Standards, armyInWords, budgetOf, pointsOf, savedLevel } from "./Ui";
 import { dailyPreset, PRESETS, type Preset } from "../lib/battles";
-import { describe, fromFen, points } from "../lib/position";
+import { fromFen } from "../lib/position";
+import { LESSON_COUNT, lessonsDone, nextLesson } from "../lib/progress";
 
 type Props = {
   onOpen: (p: Preset) => void;
-  onDaily: (p: Preset, guess: "A" | "B") => void;
-  onBuild: () => void;
-  onPlay: () => void;
+  /** Runs the featured battle at once (2 fast games). guess: the viewer's pick, if any. */
+  onWatch: (p: Preset, guess: "A" | "B" | null) => void;
+  onEdit: (p: Preset) => void;
+  onPlay: (level: number) => void;
   onLearn: () => void;
+  onSettings: () => void;
 };
 
-export function Home({ onOpen, onDaily, onBuild, onPlay, onLearn }: Props) {
+export function Home({ onOpen, onWatch, onEdit, onPlay, onLearn, onSettings }: Props) {
   const { preset: daily, day } = dailyPreset();
   const board = fromFen(daily.fen);
+  const budget = budgetOf(board);
   const key = `dwi3.daily.${day}`;
   const [guess, setGuess] = useState<"A" | "B" | null>(() => (localStorage.getItem(key) as "A" | "B" | null) ?? null);
-
   const pick = (g: "A" | "B") => {
-    localStorage.setItem(key, g);
-    setGuess(g);
-    onDaily(daily, g);
+    const next = guess === g ? null : g;
+    if (next) localStorage.setItem(key, next);
+    else localStorage.removeItem(key);
+    setGuess(next);
   };
+  const level = savedLevel();
+  const done = lessonsDone();
+  const next = nextLesson();
+  const pw = pointsOf(board, "w");
+  const pb = pointsOf(board, "b");
 
   return (
     <section className="view home">
-      <header className="hero">
-        <p className="kicker">Decide in 3</p>
-        <h1>Who Wins?</h1>
-        <p className="lead">Build two armies. Let Stockfish fight it out. Then try to beat it yourself.</p>
+      <header className="masthead">
+        <span className="masthead__kicker">Decide in 3</span>
+        <h1 className="masthead__title">
+          Legio
+          <br />
+          <span>Chess</span>
+        </h1>
+        <Logo size="lg" />
+        <button type="button" className="iconbtn masthead__settings" onClick={onSettings} aria-label="Settings and theme">
+          ⚙
+        </button>
       </header>
+      <p className="tagline">Raise two armies. Let the engine judge.</p>
+      <div className="hair" />
 
-      <article className="daily">
-        <div className="daily__head">
-          <span className="chip">Daily battle</span>
-          <span className="daily__date">{new Date().toLocaleDateString(undefined, { day: "numeric", month: "short" })}</span>
+      <article className="featured" aria-labelledby="featured-title">
+        <div className="row-between">
+          <span className="lab">Daily battle · {daily.episode}</span>
+          <span className="dim">{pw === pb ? `${pw} pts a side` : `${pw} vs ${pb} pts`}</span>
         </div>
-        <h2>{daily.title}</h2>
-        <Board board={board} small />
-        <p className="daily__q">Who wins? Make your guess, then watch the engine decide.</p>
-        <div className="daily__choices">
-          <button type="button" className={`btn${guess === "A" ? " btn--gold" : ""}`} onClick={() => pick("A")}>
-            {daily.a}
-            <small>
-              {describe(board, "w")} · {points(board, "w")} pts
-            </small>
+        <h2 id="featured-title" className="display-h">
+          {daily.title}
+        </h2>
+        <p className="dim">
+          {cap(armyInWords(board, "w"))} against {armyInWords(board, "b")}.
+        </p>
+
+        <div className="duel">
+          <div className="rod" />
+          <button type="button" className={`duel__side${guess === "A" ? " duel__side--guess" : ""}`} onClick={() => pick("A")} aria-pressed={guess === "A"} aria-label={`Guess ${daily.a} wins`}>
+            <div className="duel__flag">
+              <Flag board={board} side="w" budget={budget} banner />
+            </div>
+            <span className="duel__name">
+              <span>{daily.a}</span>
+              <b>{pw} pts</b>
+            </span>
           </button>
-          <button type="button" className={`btn${guess === "B" ? " btn--gold" : ""}`} onClick={() => pick("B")}>
-            {daily.b}
-            <small>
-              {describe(board, "b")} · {points(board, "b")} pts
-            </small>
+          <button type="button" className={`duel__side${guess === "B" ? " duel__side--guess" : ""}`} onClick={() => pick("B")} aria-pressed={guess === "B"} aria-label={`Guess ${daily.b} wins`}>
+            <div className="duel__flag">
+              <Flag board={board} side="b" budget={budget} banner />
+            </div>
+            <span className="duel__name">
+              <span>{daily.b}</span>
+              <b>{pb} pts</b>
+            </span>
           </button>
+          <span className="vs">vs</span>
         </div>
+        <p className="dim note">{guess ? `Your guess: ${guess === "A" ? daily.a : daily.b}. ` : "Tap a flag to guess (optional). "}Stockfish plays both sides.</p>
+        <button type="button" className="btn btn--primary" onClick={() => onWatch(daily, guess)}>
+          Watch Stockfish fight (2 games) <span aria-hidden="true">→</span>
+        </button>
+        <button type="button" className="btn" onClick={() => onEdit(daily)}>
+          Edit armies
+        </button>
       </article>
 
-      <div className="quick">
-        <button type="button" className="quick__card" onClick={onBuild}>
-          <strong>Build an army</strong>
-          <span>Any pieces, live points counter</span>
+      <section className="block">
+        <div className="hair" />
+        <button type="button" className="block__head" onClick={() => onPlay(level)}>
+          <h3>Play</h3>
+          <span className="chev">Difficulty {level}/10</span>
         </button>
-        <button type="button" className="quick__card" onClick={onPlay}>
-          <strong>Play Stockfish</strong>
-          <span>Normal chess, 10 levels</span>
-        </button>
-        <button type="button" className="quick__card" onClick={onLearn}>
-          <strong>Learn</strong>
-          <span>Rules, values, tactics</span>
-        </button>
-      </div>
+        <Standards level={level} onPick={onPlay} />
+      </section>
 
-      <h2 className="section-title">Battles from our videos</h2>
-      <div className="presets">
-        {PRESETS.map((p) => {
-          const b = fromFen(p.fen);
-          return (
-            <button key={p.slug} type="button" className="preset" onClick={() => onOpen(p)}>
-              <Board board={b} small />
-              <span className="preset__title">{p.title}</span>
-              <span className="preset__meta">
-                {points(b, "w")} vs {points(b, "b")} pts · {p.episode}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+      <section className="block">
+        <div className="hair" />
+        <button type="button" className="block__head" onClick={onLearn}>
+          <h3>Learn</h3>
+          <span className="chev">
+            {done.length >= LESSON_COUNT ? "All lessons done" : `Lesson ${done.length + 1} of ${LESSON_COUNT}`}
+          </span>
+        </button>
+        <div className="progress" aria-hidden="true">
+          {Array.from({ length: LESSON_COUNT }, (_, i) => (
+            <i key={i} className={i < done.length ? "done" : i === done.length ? "on" : ""} />
+          ))}
+        </div>
+        {next ? <p className="dim">Next: {next}</p> : null}
+      </section>
+
+      <section className="block">
+        <div className="hair" />
+        <div className="block__head block__head--static">
+          <h3>Battles</h3>
+          <span className="dim">From our videos</span>
+        </div>
+        <div className="presets">
+          {PRESETS.map((p) => {
+            const b = fromFen(p.fen);
+            return (
+              <button key={p.slug} type="button" className="preset" onClick={() => onOpen(p)}>
+                <Board board={b} small />
+                <span className="preset__title">{p.title}</span>
+                <span className="preset__meta">
+                  {pointsOf(b, "w")} vs {pointsOf(b, "b")} pts · {p.episode}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
     </section>
   );
 }
+
+const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);

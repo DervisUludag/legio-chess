@@ -1,69 +1,86 @@
-// Phone-size screenshots of the main screens (and an end-to-end smoke test of the engine flows).
-// Needs a running preview server: npm run build && npm run preview -- --port 4173
-// Uses the locally installed Google Chrome through playwright-core. Output: screenshots/*.png
+// Phone-size screenshots of the main screens in every theme, and an end-to-end smoke test of
+// the engine flows. Needs a running preview server: npm run build && npm run preview -- --port 4173
+// Uses the locally installed Google Chrome through playwright-core. Output: screenshots/<theme>/*.png
+// THEMES=dark,light to limit the run.
 import { mkdirSync } from "node:fs";
 import { chromium } from "playwright-core";
 
 const BASE = process.env.BASE ?? "http://localhost:4173";
-const OUT = new URL("../screenshots/", import.meta.url).pathname;
-mkdirSync(OUT, { recursive: true });
-
+const THEMES = (process.env.THEMES ?? "dark,light,steel").split(",");
 const browser = await chromium.launch({ executablePath: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", headless: true });
-const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
-const page = await ctx.newPage();
 const errors = [];
-page.on("pageerror", (e) => errors.push(e.message));
-page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
-const shot = (name, fullPage = false) => page.screenshot({ path: `${OUT}${name}.png`, fullPage });
-const sq = (s) => page.locator(`button.sq[aria-label^="${s}"]`).first();
 
-// 1. Home
-await page.goto(`${BASE}/`);
-await page.waitForSelector(".daily");
-await shot("01-home");
+for (const theme of THEMES) {
+  const OUT = new URL(`../screenshots/${theme}/`, import.meta.url).pathname;
+  mkdirSync(OUT, { recursive: true });
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  await ctx.addInitScript((t) => localStorage.setItem("legio.theme", t), theme);
+  const page = await ctx.newPage();
+  page.on("pageerror", (e) => errors.push(`${theme}: ${e.message}`));
+  page.on("console", (m) => m.type() === "error" && errors.push(`${theme}: ${m.text()}`));
+  const shot = (name) => page.screenshot({ path: `${OUT}${name}.png` });
+  const sq = (s) => page.locator(`button.sq[aria-label^="${s}"]`).first();
+  const fonts = () => page.evaluate(() => document.fonts.ready);
 
-// 2. Army builder with a preset from the videos
-await page.goto(`${BASE}/?battle=queen-vs-3-minors`);
-await page.waitForSelector(".palette");
-await shot("02-army-builder");
+  // 1. Home
+  await page.goto(`${BASE}/`);
+  await page.waitForSelector(".masthead");
+  await fonts();
+  await shot("01-home");
 
-// 3. Simulation: 2 fast games
-await page.goto(`${BASE}/?battle=queen-vs-3-minors&view=sim`);
-await page.getByRole("button", { name: "2", exact: true }).click();
-await page.getByRole("button", { name: /^Fast/ }).click();
-await page.getByRole("button", { name: "Start the simulation" }).click();
-await page.waitForSelector(".status", { timeout: 20000 });
-await page.waitForTimeout(4000);
-await shot("03a-simulation-live");
-await page.waitForSelector(".verdict", { timeout: 300000 });
-await page.evaluate(() => window.scrollTo(0, 0));
-await shot("03-simulation-result");
+  // 2. Army editor with a preset from the videos, the queen selected
+  await page.goto(`${BASE}/?battle=queen-vs-3-minors`);
+  await page.waitForSelector(".tray");
+  await fonts();
+  await sq("d1").click();
+  await shot("02-army-editor");
 
-// 4. Share card from the result
-await page.getByRole("button", { name: "Share the result" }).click();
-await page.waitForSelector(".card-preview", { timeout: 20000 });
-await page.waitForTimeout(500);
-await shot("04-share-card");
-await page.getByRole("button", { name: "Close" }).click();
+  // 3. Result: the featured battle with one tap (2 fast games)
+  await page.goto(`${BASE}/`);
+  await page.getByRole("button", { name: /Watch Stockfish fight/ }).click();
+  await page.waitForSelector(".status", { timeout: 20000 });
+  await page.waitForTimeout(2500);
+  await shot("03a-simulation-live");
+  await page.waitForSelector(".big-score", { timeout: 300000 });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await shot("03-result");
+  await page.locator(".graph-block").scrollIntoViewIfNeeded();
+  await page.evaluate(() => window.scrollBy(0, 120));
+  await shot("03b-result-graph");
 
-// 5. Play normal chess vs Stockfish
-await page.goto(`${BASE}/?view=play`);
-await page.getByRole("button", { name: "Start the game" }).click();
-await sq("e2").click();
-await sq("e4").click();
-await page.waitForFunction(() => document.querySelectorAll(".moves li").length >= 1 && document.querySelector(".moves li")?.textContent?.trim().split(/\s+/).length === 2, null, { timeout: 30000 });
-await sq("g1").click();
-await page.waitForTimeout(300);
-await shot("05-play-vs-engine");
+  // 4. Share card from the result
+  await page.getByRole("button", { name: /Share card/ }).click();
+  await page.waitForSelector(".card-preview", { timeout: 20000 });
+  await page.waitForTimeout(500);
+  await shot("04-share-card");
+  await page.getByRole("button", { name: "Close" }).click();
 
-// 6. Learn: tactics puzzle
-await page.goto(`${BASE}/`);
-await page.getByRole("button", { name: /Learn/ }).first().click();
-await page.getByRole("button", { name: /Tactics/ }).click();
-await sq("b5").click();
-await sq("c7").click();
-await page.waitForSelector(".verdict--ok", { timeout: 5000 });
-await shot("06-learn-tactics");
+  // 5. Play normal chess vs Stockfish
+  await page.goto(`${BASE}/?view=play`);
+  await page.getByRole("button", { name: /Start the game/ }).click();
+  await sq("e2").click();
+  await sq("e4").click();
+  await page.waitForFunction(() => document.querySelector(".moves li")?.textContent?.trim().split(/\s+/).length === 2, null, { timeout: 30000 });
+  await page.getByRole("button", { name: "Hint" }).click();
+  await page.waitForSelector("text=Above 0 = White side better", { timeout: 10000 });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await shot("05-play-vs-engine");
+
+  // 6. Learn: tactics puzzle
+  await page.goto(`${BASE}/`);
+  await page.getByRole("button", { name: /Learn/ }).first().click();
+  await page.getByRole("button", { name: /Tactics/ }).click();
+  await sq("b5").click();
+  await sq("c7").click();
+  await page.waitForSelector(".verdict--ok", { timeout: 5000 });
+  await shot("06-learn-tactics");
+
+  // 7. Settings with the theme picker
+  await page.goto(`${BASE}/?view=about`);
+  await page.waitForSelector(".themes");
+  await shot("07-settings");
+  await ctx.close();
+}
 
 await browser.close();
 console.log(errors.length ? `console errors:\n${errors.join("\n")}` : "no console errors");

@@ -1,20 +1,26 @@
 import { useEffect, useRef, useState } from "react";
 import { Chess, type Square } from "chess.js";
 import { Board } from "./Board";
+import { Logo, Seg, Standards, saveLevel, savedLevel } from "./Ui";
 import { Engine, LEVELS } from "../lib/engine";
 import { fromFen, STANDARD_FEN, toFen } from "../lib/position";
 import { applyUci, endOf } from "../lib/sim";
 import type { Battle } from "../state";
 
-type Props = { battle: Battle | null; startFrom: "standard" | "battle"; onBack?: () => void };
+type Props = { battle: Battle | null; startFrom: "standard" | "battle"; onBack?: () => void; initialLevel?: number };
 
 type Outcome = { text: string } | null;
 
-export function Play({ battle, startFrom: initialStart, onBack }: Props) {
+export function Play({ battle, startFrom: initialStart, onBack, initialLevel }: Props) {
   const [startFrom, setStartFrom] = useState<"standard" | "battle">(battle ? initialStart : "standard");
   const startFen = startFrom === "battle" && battle ? toFen(battle.board) : STANDARD_FEN.replace(" - - ", " KQkq - ");
   const [side, setSide] = useState<"w" | "b">("w");
-  const [level, setLevel] = useState(4);
+  const [level, setLevelState] = useState(initialLevel ?? savedLevel());
+  const setLevel = (n: number) => {
+    setLevelState(n);
+    saveLevel(n);
+  };
+  const [evalText, setEvalText] = useState("");
   const [started, setStarted] = useState(false);
   const [uci, setUci] = useState<string[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
@@ -63,6 +69,7 @@ export function Play({ battle, startFrom: initialStart, onBack }: Props) {
       setSelected(null);
       setHint(null);
       setNote("");
+      setEvalText("");
       return;
     }
     const piece = game.get(sq as Square);
@@ -90,9 +97,10 @@ export function Play({ battle, startFrom: initialStart, onBack }: Props) {
   const askHint = async () => {
     if (!engine.current || thinking || over || turn !== side) return;
     setThinking(true);
-    const { best } = await engine.current.analyse(startFen, uci, 500);
+    const { best, cp } = await engine.current.analyse(startFen, uci, 500);
     setThinking(false);
     if (best) setHint([best.slice(0, 2), best.slice(2, 4)]);
+    setEvalText(evalLabel(turn === "w" ? cp : -cp));
   };
 
   const offerDraw = async () => {
@@ -123,54 +131,52 @@ export function Play({ battle, startFrom: initialStart, onBack }: Props) {
 
   return (
     <section className="view play">
-      <div className="titlebar">
-        <h1>{startFrom === "battle" && battle ? battle.title : "Play Stockfish"}</h1>
-        {started ? <span className="chip">Level {level} · {L.label}</span> : null}
-      </div>
+      <header className="screen-head">
+        <Logo />
+        <h1 className="screen-title">{startFrom === "battle" && battle ? "Play the battle" : "Play"}</h1>
+        {started ? <span className="dim">Level {level}/10</span> : null}
+      </header>
+      <p className="dim">{startFrom === "battle" && battle ? battle.title : "Normal chess against Stockfish."}</p>
 
       {!started ? (
         <div className="panel">
           {battle ? (
-            <div className="field">
-              <span className="field__label">Start from</span>
-              <div className="seg">
-                <button type="button" className={startFrom === "standard" ? "seg__on" : ""} onClick={() => setStartFrom("standard")}>
-                  Normal chess
-                </button>
-                <button type="button" className={startFrom === "battle" ? "seg__on" : ""} onClick={() => setStartFrom("battle")}>
-                  {battle.title}
-                </button>
-              </div>
-            </div>
+            <>
+              <span className="field-label">Start from</span>
+              <Seg
+                label="Start from"
+                value={startFrom}
+                onChange={setStartFrom}
+                options={[
+                  { id: "standard", label: "Normal chess" },
+                  { id: "battle", label: "This battle" },
+                ]}
+              />
+            </>
           ) : null}
-          <div className="field">
-            <span className="field__label">You play</span>
-            <div className="seg">
-              <button type="button" className={side === "w" ? "seg__on" : ""} onClick={() => setSide("w")}>
-                {nameW} <small>(White)</small>
-              </button>
-              <button type="button" className={side === "b" ? "seg__on" : ""} onClick={() => setSide("b")}>
-                {nameB} <small>(Black)</small>
-              </button>
-            </div>
-          </div>
-          <div className="field">
-            <span className="field__label">
-              Stockfish level: <strong>{level}</strong> · {L.label}
-            </span>
-            <input className="slider" type="range" min={1} max={10} value={level} onChange={(e) => setLevel(Number(e.target.value))} aria-label="Stockfish level" />
-            <div className="slider__ends">
-              <span>1 · easy</span>
-              <span>10 · full strength</span>
-            </div>
-          </div>
-          <button type="button" className="btn btn--gold" onClick={() => { newGame(); setStarted(true); }}>
-            Start the game
+          <span className="field-label">You play</span>
+          <Seg
+            label="Your colour"
+            value={side}
+            onChange={setSide}
+            options={[
+              { id: "w", label: `${nameW === "White" ? "White" : `${nameW} (White)`}` },
+              { id: "b", label: `${nameB === "Black" ? "Black" : `${nameB} (Black)`}` },
+            ]}
+          />
+          <span className="field-label">
+            Difficulty {level}/10 · {L.label}
+          </span>
+          <Standards level={level} onPick={setLevel} label="Difficulty" />
+          <button type="button" className="btn btn--primary" onClick={() => { newGame(); setStarted(true); }}>
+            Start the game <span aria-hidden="true">→</span>
           </button>
         </div>
       ) : null}
 
-      <p className={`status${over ? " status--end" : ""}`}>{status}</p>
+      <p className={`status${over ? " status--end" : ""}`} aria-live="polite">
+        {status}
+      </p>
       <Board
         board={fromFen(game.fen())}
         orientation={side}
@@ -180,30 +186,37 @@ export function Play({ battle, startFrom: initialStart, onBack }: Props) {
         lastMove={last}
         check={check}
       />
-      {note ? <p className="hint hint--note">{note}</p> : null}
-      {hint && !selected ? <p className="hint">Hint: the highlighted piece to the marked square.</p> : null}
+      {note ? <p className="note-line">{note}</p> : null}
+      {hint && !selected ? <p className="dim">Hint: move the highlighted piece to the marked square.</p> : null}
+      {evalText ? (
+        <p className="dim">
+          Engine: <b className="lab">{evalText}</b> · Above 0 = White side better
+        </p>
+      ) : null}
 
       {started ? (
-        <div className="toolbar">
-          <button type="button" className="btn btn--small" onClick={undo} disabled={thinking || !uci.length}>
+        <div className="toolbar toolbar--4">
+          <button type="button" className="btn" onClick={undo} disabled={thinking || !uci.length}>
             Undo
           </button>
-          <button type="button" className="btn btn--small" onClick={askHint} disabled={thinking || over || turn !== side}>
+          <button type="button" className="btn" onClick={askHint} disabled={thinking || over || turn !== side}>
             Hint
           </button>
-          <button type="button" className="btn btn--small" onClick={offerDraw} disabled={thinking || over}>
-            Offer draw
+          <button type="button" className="btn" onClick={offerDraw} disabled={thinking || over}>
+            Draw?
           </button>
-          <button type="button" className="btn btn--small btn--danger" onClick={() => setOutcome({ text: "You resigned. Stockfish wins." })} disabled={over}>
+          <button type="button" className="btn btn--danger" onClick={() => setOutcome({ text: "You resigned. Stockfish wins." })} disabled={over}>
             Resign
           </button>
         </div>
       ) : null}
 
-      <ol className="moves">
-        {sanList.map((m, i) => (i % 2 === 0 ? <li key={i}>{m} {sanList[i + 1] ?? ""}</li> : null))}
-      </ol>
-      {started ? <p className="hint">Promotions always become a queen.</p> : null}
+      {sanList.length ? (
+        <ol className="moves">
+          {sanList.map((m, i) => (i % 2 === 0 ? <li key={i}>{m} {sanList[i + 1] ?? ""}</li> : null))}
+        </ol>
+      ) : null}
+      {started ? <p className="dim">Promotions always become a queen.</p> : null}
 
       <div className="actions">
         {started ? (
@@ -212,11 +225,18 @@ export function Play({ battle, startFrom: initialStart, onBack }: Props) {
           </button>
         ) : null}
         {onBack ? (
-          <button type="button" className="btn btn--ghost" onClick={onBack}>
+          <button type="button" className="btn" onClick={onBack}>
             Back to the battle
           </button>
         ) : null}
       </div>
     </section>
   );
+}
+
+/** "+0.4", "−1.2", "mate" — for the side shown (White). */
+function evalLabel(cpWhite: number) {
+  if (Math.abs(cpWhite) >= 100000) return cpWhite > 0 ? "White mates" : "Black mates";
+  const v = cpWhite / 100;
+  return `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(1)}`;
 }
