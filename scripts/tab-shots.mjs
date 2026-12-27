@@ -1,5 +1,5 @@
 // Bottom navigation icons (Astra, design-lab/astra-tabs): each tab active on Dark, Light, a wood theme (metal on),
-// Dark and Light flat (metal off), 360 px, and one bar per theme (all 12). Checks: 62 px bar, ≥ 44 px targets,
+// Dark and Light flat (metal off), 360 px, and one bar per theme (all 13). Checks: 62 px bar, ≥ 44 px targets,
 // icons aria-hidden, aria-current on the active tab only, no console errors, no overflow.
 //   BASE=http://localhost:4173 OUT=… node scripts/tab-shots.mjs
 import { mkdirSync } from "node:fs";
@@ -12,7 +12,7 @@ const browser = await chromium.launch({ executablePath: "/Applications/Google Ch
 const errors = [];
 const expect = (c, m) => c || errors.push(m);
 const TABS = ["Home", "Battle", "Play", "Learn"];
-const ALL = ["dark", "light", "steel", "neon", "emerald", "ice", "blossom", "mint", "lilac", "walnut", "ebony", "greenwood"];
+const ALL = ["dark", "light", "steel", "neon", "emerald", "ice", "blossom", "mint", "lilac", "legionwood", "walnut", "ebony", "greenwood"];
 
 async function bar(theme, metal, width, tab, name) {
   const ctx = await browser.newContext({ viewport: { width, height: 700 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });

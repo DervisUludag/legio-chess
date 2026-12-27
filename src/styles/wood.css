@@ -1,9 +1,45 @@
-/* Wood boards (Astra, design-lab/astra-wood; Derviş approved W1 Walnut, W2 Ebony and W3 Greenwood, 27 Dec 2026).
+/* Wood boards (Astra, design-lab/astra-wood; Derviş approved W1 Walnut, W2 Ebony, W3 Greenwood and W4 Legion wood, 27 Dec 2026).
    Loaded after index.css. Each wood = one token block below (UI colours + its three images); everything after the
    blocks applies to any html[data-wood] (set by src/lib/theme.ts), so a new wood (W3) needs only a token block.
    The images load only when their theme is active (CSS backgrounds); the board image is one 8 × 8 picture drawn
    at 100% × 100%, so every square is an exact eighth at any size, with a CSS checkerboard under it while it loads.
    1024 px board (128 px squares) and a 1120 px 9-slice frame (48 px border): about 130 KB per wood. */
+
+/* W4 · Legion wood: Dark's UI on maple and oxblood-stained mahogany (the brand look) */
+[data-theme="legionwood"] {
+  color-scheme: dark;
+  --bg: #120708;
+  --bg-gradient: radial-gradient(120% 55% at 30% 0%,#2E0C12 0%,#120708 70%);
+  --surface: #0C0405;
+  --surface-muted: #2A1114;
+  --panel: #1C0B0E;
+  --text: #EBE0CA;
+  --text-soft: #D9CCB4;
+  --muted: #B5A28C;
+  --muted-on-surface: #B5A28C;
+  --ink: #1A0A0B;
+  --accent: #C9A24A;
+  --accent-text: #F0D27A;
+  --active-bg: #F0D27A;
+  --active-fg: #1A0A0B;
+  --primary: #8F1C2E;
+  --primary-fg: #FCEFD6;
+  --primary-inline: #E7C24E;
+  --tab-gold: #E6C387;
+  --word-chess: #EBE0CA;
+  --focus: #F0D27A;
+  --frame: #4D191D;
+  --frame-fg: #FFE2A0;
+  --frame-inline: #C9A24A;
+  --board-light: #E2D6BE;
+  --board-dark: #8C3F45;
+  --last-light: rgba(255,177,0,.55);
+  --last-dark: rgba(255,221,79,.62);
+  --board-selected: rgba(128,221,246,.84);
+  --wood-grid: url("/wood/legionwood/board.webp");
+  --wood-frame: url("/wood/legionwood/frame.webp");
+  --wood-thumb: url("/wood/legionwood/thumb.webp");
+}
 
 /* W1 · Walnut & Maple */
 [data-theme="walnut"] {
@@ -176,19 +212,20 @@ html[data-wood] .sq--dark :is(.piece--classic.piece--b, .piece--vexilla) {
   filter: drop-shadow(.8px 0 #FFF4D5) drop-shadow(-.8px 0 #FFF4D5) drop-shadow(0 .8px #FFF4D5) drop-shadow(0 -.8px #FFF4D5) drop-shadow(0 1px 1px #0006);
 }
 
-/* W3: a lighter pink check edge on green (Astra: 2.97 → 3.30:1); after the shared defaults */
-html[data-wood="greenwood"] { --wood-check-dark: #FFD1C5; }
+/* W3 and W4: a lighter pink check edge on green / mahogany (Astra: 2.97 → 3.30:1 on W3); after the shared defaults */
+html:is([data-wood="greenwood"], [data-wood="legionwood"]) { --wood-check-dark: #FFD1C5; }
 
 /* metal finish: the mitred wood frame replaces the metal frame (same specificity, this file loads later) */
 html[data-wood][data-metal] .frame { background: var(--frame); }
 html[data-wood][data-metal] .frame .board { box-shadow: none; }
 
-/* Ebony: the dark Legion army's body is close to the ebony squares (1.37:1, measured), so on dark squares it gets
-   the same fine ivory edge the other sets have. Walnut keeps the plain Legion pieces (2.46:1 plus their own edge). */
-html[data-wood="ebony"] .sq--dark .piece--legion.piece--b {
+/* Ebony and Legion wood: the dark Legion army's body is close to the dark squares (ebony 1.37:1, measured; on
+   mahogany Astra found the thin stock line vanishing along the crown and the pawn base), so on dark squares it gets a
+   fine ivory edge (0.7 px). Walnut and Greenwood keep the plain Legion pieces (2.46:1 and 3.07:1 plus their edge). */
+html:is([data-wood="ebony"], [data-wood="legionwood"]) .sq--dark .piece--legion.piece--b {
   filter: drop-shadow(.7px 0 #FFF4D5) drop-shadow(-.7px 0 #FFF4D5) drop-shadow(0 .7px #FFF4D5) drop-shadow(0 -.7px #FFF4D5) drop-shadow(0 1px 1px #0006);
 }
 
 /* theme picker: a 128 px thumbnail (the board's top-left 4 × 4 squares, so the card's 4 × 4 grid lines up; a few KB) */
-[data-theme="walnut"] .tcard__board, [data-theme="ebony"] .tcard__board, [data-theme="greenwood"] .tcard__board { background: var(--wood-thumb) center / 100% 100%; }
-[data-theme="walnut"] .tcard__board i, [data-theme="ebony"] .tcard__board i, [data-theme="greenwood"] .tcard__board i { background: transparent; }
+[data-theme="legionwood"] .tcard__board, [data-theme="walnut"] .tcard__board, [data-theme="ebony"] .tcard__board, [data-theme="greenwood"] .tcard__board { background: var(--wood-thumb) center / 100% 100%; }
+[data-theme="legionwood"] .tcard__board i, [data-theme="walnut"] .tcard__board i, [data-theme="ebony"] .tcard__board i, [data-theme="greenwood"] .tcard__board i { background: transparent; }

@@ -18,12 +18,13 @@ function noise(x,y){
 const data=[
   [[231,202,161],[131,81,55],[76,38,23]],
   [[225,196,147],[67,53,46],[40,30,26]],
-  [[239,220,185],[76,117,100],[28,62,51]]
+  [[239,220,185],[76,117,100],[28,62,51]],
+  [[226,214,191],[144,66,72],[77,25,29]]
 ];
 // u follows the fibres, v goes across them. A tangential slice crosses
 // successively older annual rings as it approaches the pith.
 function cut(w,kind){
-  const pale=kind===0,rail=kind===2, ebony=w===1&&!pale,stained=w===2&&!pale;
+  const pale=kind===0,rail=kind===2, ebony=w===1&&!pale,stained=w===2&&!pale,mahogany=w===3&&!pale;
   const a=700*rnd(),b=700*rnd(),q=rnd(),straight=rail||q<.62,
         theta=(rnd()-.5)*(rail?.056:.31)+(rail?0:tau*.25*(rnd()<.26?1:0)+(rnd()<.5?PI:0)),
         ca=cos(theta),sa=sin(theta),
@@ -31,7 +32,7 @@ function cut(w,kind){
         bow=straight?.02+.10*rnd():.51+.42*rnd(),
         centre=straight?1.4+rnd()*2:(rnd()-.5)*.85,
         tilt=(rnd()>.5?1:-1)*(straight?.05:.1+.13*rnd()),
-        tone=(rnd()-.5)*(pale?9:ebony?10:stained?6:13),warm=5*(rnd()-.5),
+        tone=(rnd()-.5)*(pale?9:ebony?10:stained?6:mahogany?8:13),warm=5*(rnd()-.5),
         strength=(.8+.35*rnd())*(pale?.71:ebony?.91:1),
         ripple=.3+rnd(),burl=rnd()>.80, bx=rnd()-.5,by=rnd()-.5,
         rgb=data[w][kind];
@@ -55,6 +56,17 @@ function cut(w,kind){
     const ray=max(0,noise(s*79+.6*curl,t*24)-.56)*max(0,1+noise(s*8,t*12))*(pale?14:9);
     const sheen=light+ripple*(noise(5*s,t*1.7)*2.4+curl*2.1)+ray+2.7*(rnd()+rnd()-1);
     const grade=strength*(strip+fibres+figure*(straight?1.18:1.63)+cloud*7+broad*7-pore);
+    // Interlocked mahogany grain catches the light in alternating ribbons.
+    // Let amber fibres show through the stain while the open pores stay burgundy.
+    if(mahogany){
+      const ribbon=sin(tau*(3.9*z+.22*broad+.1*cloud)+a)*(straight?7:3);
+      const value=grade+ribbon+2*noise(s*.7,f*80);
+      const amber=warm+3*broad+.21*value;
+      out[i]=byte(rgb[0]+1.20*value+sheen+tone+amber);
+      out[i+1]=byte(rgb[1]+.99*value+sheen+tone);
+      out[i+2]=byte(rgb[2]+.87*value+sheen+tone-amber);
+      return;
+    }
     // The stain pools in the pores. Warm maple shows through the raised figure.
     if(stained){
       const wash=grade*.39+4*broad+warm;
@@ -78,7 +90,7 @@ async function board(w,dir){
     let surface=cut(w,dark);
     for(let j=0;j<sq;j++)for(let k=0;k<sq;k++){
       let x=file*sq+k,y=row*sq+j,i=(y*N+x)*3;
-      let l=(dark?(w===2?7:11):8)*glint(x/N,y/N)-4*y/N-1.6*x/N;
+      let l=(dark?(w>=2?7:11):8)*glint(x/N,y/N)-4*y/N-1.6*x/N;
       surface((k+.5)/sq-.5,(j+.5)/sq-.5,l,pixels,i);
       // Flush hairline of stained pearwood, an adjacent thread of reflected light.
       let edge=min(k,j,255-k,255-j);
@@ -87,6 +99,12 @@ async function board(w,dir){
     }
   }
   await raster(pixels,N,3).png({compressionLevel:9}).toFile(dir+'/board.png');
+  if(w===3){
+    const encode={quality:85,effort:5,smartSubsample:true};
+    await raster(pixels,N,3).resize(1024).webp(encode).toFile(dir+'/board-1024.webp');
+    await raster(pixels,N,3).extract({left:0,top:0,width:1024,height:1024})
+      .resize(128).webp(encode).toFile(dir+'/thumb.webp');
+  }
   for(let quality=90;quality>=60;quality-=2){
     const web=await raster(pixels,N,3).webp({quality,effort:5,smartSubsample:true}).toBuffer();
     if(web.length<398000){writeFileSync(dir+'/board.webp',web); console.log(dir,quality,web.length);break}
@@ -125,6 +143,13 @@ async function frame(w,dir){
     }
   }
   await raster(rails,F,4).webp({quality:87,effort:5,smartSubsample:true}).toFile(dir+'/frame.webp')
+  if(w===3){
+    // Restore the hard alpha cut after filtering the rail grain at half size.
+    const half=F/2,small=await raster(rails,F,4).resize(half).raw().toBuffer();
+    for(let y=0;y<half;y++)for(let x=0;x<half;x++)
+      small[4*(y*half+x)+3]=min(x,y,half-1-x,half-1-y)<B/2?255:0;
+    await raster(small,half,4).webp({quality:85,effort:5,smartSubsample:true}).toFile(dir+'/frame-1120.webp');
+  }
 }
 for(let w=0;w<data.length;w++){
   const dir='W'+(w+1);

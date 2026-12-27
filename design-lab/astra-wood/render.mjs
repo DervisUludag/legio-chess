@@ -1,10 +1,13 @@
-import {bar,glyph} from '../astra-tabs/bar.mjs';
+import {bar,glyph,palette,gradient} from '../astra-tabs/bar.mjs';
 import sharp from 'sharp';
 import {Chess} from 'chess.js';
 import {fileURLToPath} from 'node:url';
 
 process.chdir(fileURLToPath(new URL('.',import.meta.url)));
 const pub='../../public/';
+const darkUI=palette('dark');
+const isLegionUI=dir=>dir==='W4'||dir==='Dark';
+const gridPath=dir=>dir==='W4'?'W4/board-1024.webp':dir+'/board.webp';
 const cut=(x,y,w,h,d=6)=>`M${x+d},${y} h${w-2*d} l${d},${d} v${h-2*d} l-${d},${d} h-${w-2*d} l-${d},-${d} v-${h-2*d} Z`;
 const shape=(p,c,s='none',w=1)=>`<path d="${p}" fill="${c}" stroke="${s}" stroke-width="${w}"/>`;
 const box=(x,y,w,h,f,s='none',b=1)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" stroke="${s}" stroke-width="${b}"/>`;
@@ -14,19 +17,22 @@ const cream='#fff1d9',gold='#f8d590',muted='#d4bea3',serif='Georgia',sans='Aveni
 const txt=(x,y,t,z,c=cream,w=600,f=sans,s=0,a='middle')=>`<text x="${x}" y="${y}" text-anchor="${a}" font-size="${z}" fill="${c}" font-weight="${w}" font-family="${f}" letter-spacing="${s}">${t}</text>`;
 const grad=(id,list,dir='x2="0" y2="1"')=>`<linearGradient id="${id}" ${dir}>${list.split(' ').map((v,i,l)=>`<stop offset="${i/(l.length-1)}" stop-color="#${v}"/>`).join('')}</linearGradient>`;
 const defs=(dir)=>{
-const night=dir==='W2',green=dir==='W3';
+const night=dir==='W2',green=dir==='W3',legion=isLegionUI(dir);
 return `<defs>
 ${grad('gold','ffefad fff5c1 f0c677 ad631f e29e40 f9d882 bc8234')}
 ${grad('type','fff1bd fff7cc e6aa51 fff0ac c78937')}
 ${grad('wire','744720 e6b05a fff2a6 ca893d 8f531e ffc869 fff0a2 cc9139 815325','x2="1" y2=".1"')}
 ${grad('enamel','e45059 b31a35 911329 74091d 550717 790e20')}
 ${grad('blue','4672a7 204a7e 113463 0b2247 091d39 15375d')}
-${grad('slab',green?'284a40 19352c 10251f 162f27':night?'313035 1c1b20 18171c 111116':'502f21 392117 301b13 22120e')}
-${grad('top',green?'1e3e35 091c16':night?'222126 0d0d12':'392218 1d100c')}
-${grad('base',green?'1b372f 06100d':night?'1d1d22 0a0a0d':'2e1c14 150c09')}
-${grad('check','ff8972 d71d38 ae0e27').replace('linearGradient','radialGradient').replace('x2="0" y2="1"','r="70%"').replace('</linear','</radial')}
+${legion?gradient('slab',darkUI['metal-plate']):grad('slab',green?'284a40 19352c 10251f 162f27':night?'313035 1c1b20 18171c 111116':'502f21 392117 301b13 22120e')}
+${grad('top',legion?'2e0c12 120708':green?'1e3e35 091c16':night?'222126 0d0d12':'392218 1d100c')}
+${legion?gradient('base',darkUI['metal-tabbar']):grad('base',green?'1b372f 06100d':night?'1d1d22 0a0a0d':'2e1c14 150c09')}
+<radialGradient id="check" r="70.71%"><stop stop-color="#FF8972"/><stop offset=".63" stop-color="#D71D38"/><stop offset="1" stop-color="#AE0E27"/></radialGradient>
+${legion?`${gradient('metalFrame',darkUI['metal-frame']).replace('x2="0"','x2="1"')}
+<radialGradient id="bg" cx=".30" cy="0" r=".84" gradientTransform="scale(1 .4583)"><stop stop-color="#2E0C12"/><stop offset="1" stop-color="#120708"/></radialGradient>
+<radialGradient id="bloom" cx=".5" cy=".46" r=".612" gradientTransform="translate(0 .46) scale(1 .4941) translate(0 -.46)"><stop stop-color="#40131B"/><stop offset="1" stop-color="#40131B" stop-opacity="0"/></radialGradient>`:`
 <radialGradient id="bg" cx="34%" cy="25%" r="77%">
-<stop stop-color="${green?'#20453a':night?'#29282c':'#462719'}"/><stop offset=".58" stop-color="${green?'#0f261f':night?'#111115':'#24140e'}"/><stop offset="1" stop-color="${green?'#071410':night?'#09090c':'#190f0b'}"/></radialGradient>
+<stop stop-color="${green?'#20453a':night?'#29282c':'#462719'}"/><stop offset=".58" stop-color="${green?'#0f261f':night?'#111115':'#24140e'}"/><stop offset="1" stop-color="${green?'#071410':night?'#09090c':'#190f0b'}"/></radialGradient>`}
 <linearGradient id="fade"><stop stop-color="#d9a454" stop-opacity="0"/><stop offset=".5" stop-color="#ffe5a4"/><stop offset="1" stop-color="#d9a454" stop-opacity="0"/></linearGradient>
 <filter id="shadow" x="-60%" y="-60%" width="220%" height="220%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="1"/><feOffset dy="1"/><feComponentTransfer><feFuncA type="linear" slope=".4"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
 <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter>
@@ -54,7 +60,10 @@ async function asset(path,x,y,w,h=w,outline=false,attr=''){
   }
   return img(cache.get(key),x,y,w,h,attr)
 }
-const piece=(set,code,x,y,s,dark=false)=>asset('pieces/'+set+'/'+code+'.svg',x+.05*s,y+.05*s,s*.9,s*.9,dark&&(set==='vexilla'||(set==='classic'&&code[0]==='b')),'filter="url(#shadow)"');
+function piece(set,code,x,y,s,dark,dir){
+  const outline=dark && (set==='vexilla'||(code[0]==='b'&&(set==='classic'||dir==='W4')));
+  return asset('pieces/'+set+'/'+code+'.svg',x+.05*s,y+.05*s,s*.9,s*.9,outline,'filter="url(#shadow)"');
+}
 const mid=new Chess();
 mid.loadPgn('1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 6. Re1 b5 7. Bb3 d6 8. c3 O-O 9. h3 Na5 10. Bc2 c5 11. d4 Qc7 12. Nbd2 cxd4 13. cxd4 Nc6');
 const selected='f3',targets=mid.moves({square:selected,verbose:true}).map(m=>m.to),last=mid.history({verbose:true}).at(-1);
@@ -66,33 +75,52 @@ function mark(type,d,s,dir){
  case 'corners':return [0,90,180,270].map(a=>`<path transform="rotate(${a} ${s/2} ${s/2})" d="M0 0h12v3H3v9H0Z" fill="${ink}"/>`).join('');
  case 'dot':return dot(s/2,s/2,.16*s+2,op)+dot(s/2,s/2,.16*s,dotCol);
  case 'capture':return dot(s/2,s/2,.48*s-1.5,'none',op,5)+dot(s/2,s/2,.48*s-1.5,'none',dotCol,3);
- case 'check':return box(1.5,1.5,s-3,s-3,'url(#check)',d?(dir==='W3'?'#ffd1c5':'#ffc2b7'):'#87071b',3);
+ case 'check':return box(0,0,s,s,'url(#check)')+box(1.5,1.5,s-3,s-3,'none',d?(['W3','W4'].includes(dir)?'#ffd1c5':'#ffc2b7'):'#87071b',3);
  default:return ''
  }
 }
 function engraved(x,y,t){
  return txt(x,y-.7,t,11,'#150800',700,serif)+txt(x,y+.6,t,11,'#110600',700,serif)+txt(x,y,t,11,'#ffe2a0',700,serif)
 }
-async function board(dir,mode){
- const set=mode==='vexilla'||mode==='classic'?mode:'legion',game=mode==='midgame'?mid:new Chess(),s=43,b=16;
- let body='';
- if(!cache.has(dir)){
-   const grid=await sharp(dir+'/board.webp').resize(688).png().toBuffer();
-   const frame=await sharp(dir+'/frame.webp').resize(752).png().toBuffer();
-   cache.set(dir,img(frame,0,0,376)+img(grid,b,b,344));
+// Stretch the 48 px source rails independently of the corners, as in wood.css.
+async function slicedFrame(){
+ const parts=[],src=[0,48,1072,1120],dst=[0,32,720,752];
+ for(let y=0;y<3;y++)for(let x=0;x<3;x++){
+   if(x===1&&y===1)continue;
+   const input=await sharp('W4/frame-1120.webp')
+     .extract({left:src[x],top:src[y],width:src[x+1]-src[x],height:src[y+1]-src[y]})
+     .resize(dst[x+1]-dst[x],dst[y+1]-dst[y],{fit:'fill'}).png().toBuffer();
+   parts.push({input,left:dst[x],top:dst[y]});
  }
- body+=cache.get(dir);
+ return sharp({create:{width:752,height:752,channels:4,background:'#4D191D'}}).composite(parts).png().toBuffer();
+}
+async function board(dir,mode){
+ const set=mode==='vexilla'||mode==='classic'?mode:'legion',game=mode==='midgame'?mid:new Chess();
+ const flat=dir==='Dark',s=flat?44.5:43,left=flat?18:16,top=flat?2:16;
+ let body='';
+ if(flat){
+   body+=box(0,0,376,376,'url(#metalFrame)',darkUI['gold-lo'])+box(17,1,358,358,darkUI['gold-line'],darkUI['gold-lo']);
+ }else{
+   if(!cache.has(dir)){
+     const grid=await sharp(gridPath(dir)).resize(688).png().toBuffer();
+     const frame=dir==='W4'?await slicedFrame():await sharp(dir+'/frame.webp').resize(752).png().toBuffer();
+     cache.set(dir,img(frame,0,0,376)+img(grid,left,top,344));
+   }
+   body+=cache.get(dir);
+ }
  for(let k=0;k<8;k++){
-   let c=b+s*(k+.5);
-   body+=engraved(7.3,c+3.7,8-k)+engraved(c,372,'abcdefgh'[k]);
+   const c=s*(k+.5),file='abcdefgh'[k];
+   body+=flat?txt(9,top+c+5,8-k,14,darkUI['frame-fg'],700)+txt(left+c,372,file,14,darkUI['frame-fg'],700)
+             :engraved(7.3,top+c+3.7,8-k)+engraved(left+c,372,file);
  }
  for(let row=0;row<8;row++)for(let col=0;col<8;col++){
    let dark=(row+col)%2,sq='abcdefgh'[col]+(8-row),p=game.get(sq);
    let sel=mode==='midgame'&&sq===selected;
-   body+=`<g transform="translate(${b+s*col} ${b+s*row})">`;
+   body+=`<g transform="translate(${left+s*col} ${top+s*row})">`;
+   if(flat)body+=box(0,0,s,s,darkUI[dark?'board-dark':'board-light']);
    if(mode==='midgame'&&[last.from,last.to].includes(sq))body+=mark('last',dark,s);
    if(sel)body+=mark('selected',dark,s);
-   if(mode!=='bare'&&p)body+=await piece(set,p.color+p.type.toUpperCase(),0,0,s,dark);
+   if(mode!=='bare'&&p)body+=await piece(set,p.color+p.type.toUpperCase(),0,0,s,dark,dir);
    if(sel)body+=mark('corners',dark,s);
    if(mode==='midgame'&&targets.includes(sq))body+=mark(p?'capture':'dot',dark,s);
    body+='</g>';
@@ -126,9 +154,10 @@ function nav(){
  return h
 }
 async function phone(dir,mode){
- const green=dir==='W3',night=dir==='W2',live=mode==='midgame',pale=green?'#b4ccbf':night?'#c6beb2':muted;
- let h=box(0,0,390,844,'url(#bg)')+box(0,0,390,63,'url(#top)')+box(0,62,390,1,'url(#wire)');
- h+=(green?glyph('menu',30,32,24,gold):shape('M19 25h22M19 32h22M19 39h16','none',gold,1.9))+await asset('brand/scutum.svg',85,11.5,35,40)+txt(128,39,'LEGIO CHESS',20,'url(#type)',700,serif,1,'start')+await asset('game/rank-5.webp',336,10,43);
+ const legion=isLegionUI(dir),gold=legion?darkUI['accent-text']:'#f8d590',cream=legion?darkUI.text:'#fff1d9';
+ const green=dir==='W3',night=dir==='W2',live=mode==='midgame',pale=legion?darkUI.muted:green?'#b4ccbf':night?'#c6beb2':muted;
+ let h=box(0,0,390,844,'url(#bg)')+(legion?box(0,0,390,844,'url(#bloom)'):'')+box(0,0,390,63,'url(#top)')+box(0,62,390,1,'url(#wire)');
+ h+=(green||legion?glyph('menu',30,32,24,gold):shape('M19 25h22M19 32h22M19 39h16','none',gold,1.9))+await asset('brand/scutum.svg',85,11.5,35,40)+txt(128,39,'LEGIO CHESS',20,'url(#type)',700,serif,1,'start')+await asset('game/rank-5.webp',336,10,43);
  h+=box(15,88,104,.8,'url(#fade)')+box(271,88,104,.8,'url(#fade)')+dia(110,88.5,2.7)+dia(280,88.5,2.7)+txt(195,93,'LADDER MATCH',11.5,gold,700,sans,2.1);
  const set=['vexilla','classic'].includes(mode)?mode:'legion';
  h+=await plate(112,false,set);
@@ -144,11 +173,13 @@ async function phone(dir,mode){
    let x=15+i*123;
    h+=`<g opacity="${!live&&!i?.46:1}">`+shape(cut(x,674,114,52,5),'#0007')+shape(cut(x,671,114,52,5),'url(#wire)')+shape(cut(x+1,672,112,50,4),'url(#slab)')+shape(cut(x+3,674,108,46,3),'none','#ffe4aa25',.6)+await asset('icons/gold/'+['undo','hint','more'][i]+'.svg',x+23,685,24)+txt(x+73,702,['Undo','Hint','More'][i],14,cream,600)+'</g>';
  }
- if(green)h+=box(0,768,390,76,'url(#base)')+img(await bar('greenwood',2),0,762,390,68);
+ if(green||legion)h+=box(0,768,390,76,'url(#base)')+img(await bar(legion?'dark':'greenwood',2),0,762,390,68);
  else h+=nav()+await asset('banners/mini-N.webp',228,781,32);
- await sharp(doc(390,844,h,dir)).png().toFile(dir+'/'+mode+'.png');
+ const result=sharp(doc(390,844,h,dir)).png();
+ if(dir==='Dark')return result.toBuffer();
+ await result.toFile(dir+'/'+mode+'.png');
 }
-const variants=['W1','W2','W3'];
+const variants=['W1','W2','W3','W4'];
 if(!process.argv.includes('--sheets'))for(const dir of variants){
  if(process.argv[2] && process.argv[2]!==dir)continue;
  for(const mode of ['start','midgame','vexilla','classic'])await phone(dir,mode);
@@ -159,11 +190,11 @@ async function title(w,sub){
    await asset('brand/scutum.svg',w/2-123,12,47,54)+txt(w/2-64,47,'LEGIO CHESS',23,'url(#type)',700,serif,1,'start')+
    txt(31,45,sub,12,gold,700,sans,2,'start')+txt(w-31,45,'ASTRA   /   WOOD',12,gold,700,sans,2,'end');
 }
-const name=(i,x,y)=>txt(x,y,['Walnut &amp; Maple','Ebony &amp; Boxwood','Green-stained wood'][i],28,cream,700,serif);
+const name=(i,x,y)=>txt(x,y,['Walnut &amp; Maple','Ebony &amp; Boxwood','Green-stained wood','Legion wood'][i],28,cream,700,serif);
 const rule=(x,y,w,t)=>box(x-w/2,y,w*.28,.7,'url(#fade)')+box(x+w*.22,y,w*.28,.7,'url(#fade)')+txt(x,y+4,t,11,gold,700,sans,1.8);
 async function backdrop(w,h,heading){
  return box(0,0,w,h,'url(#bg)')+box(576,0,576,h,'#0a0a0ebd')+box(1152,0,576,h,'#0c211b')+
-   [576,1152].map(x=>box(x-.5,79,1,h-79,'#97744075')).join('')+await title(w,heading);
+   box(1728,0,576,h,'#210b10')+[576,1152,1728].map(x=>box(x-.5,79,1,h-79,'#97744075')).join('')+await title(w,heading);
 }
 async function sheet(){
  const w=576*variants.length,h=1312;
@@ -193,36 +224,71 @@ async function proof(){
  let b=await backdrop(w,h,'PIECES &amp; MOVE MARKERS');
  for(const [i,dir] of variants.entries()){
    const x=i*576+30,c=x+258;
+   const start=b.length;
    b+=name(i,c,127);
-   const grid=await sharp(dir+'/board.webp').resize(344).png().toBuffer();
+   const grid=await sharp(gridPath(dir)).resize(688).png().toBuffer();
    for(let j=0;j<3;j++){
      let yy=176+j*123,set=['legion','vexilla','classic'][j];
      b+=rule(c,158+j*123,516,set.toUpperCase());
      for(let k=0;k<2;k++){
-       let patch=await sharp(grid).extract({left:k*86,top:86*j,width:258,height:86}).png().toBuffer();
+       let patch=await sharp(grid).extract({left:k*172,top:172*j,width:516,height:172}).png().toBuffer();
        b+=img(patch,x+258*k,yy,258,86)
      }
-     for(let row=0;row<2;row++)for(let col=0;col<12;col++)b+=await piece(set,(col<6?'w':'b')+'KQRBNP'[col%6],x+43*col,yy+43*row,43,(row+col)%2);
+     for(let row=0;row<2;row++)for(let col=0;col<12;col++)b+=await piece(set,(col<6?'w':'b')+'KQRBNP'[col%6],x+43*col,yy+43*row,43,(row+col)%2,dir);
    }
    b+=rule(c,531,516,'MOVE MARKERS');
    for(let j=0;j<5;j++){
      const tx=x+j*107.5,ty=554,type=['last','selected','dot','capture','check'][j];
-     let patch=await sharp(grid).extract({left:(j%4)*86,top:j<4?172:86,width:86,height:43}).png().toBuffer();
+     let patch=await sharp(grid).extract({left:(j%4)*172,top:j<4?344:172,width:172,height:86}).png().toBuffer();
      b+=img(patch,tx,ty,86,43)+img(patch,tx,ty+43,86,43);
      for(let k=0;k<2;k++)for(let r=0;r<2;r++){
        let dark=k, code=['bN','wN',null,'bP','wK'][j];
        b+=`<g transform="translate(${tx+43*k} ${ty+43*r})">`;
        if(!r&&j!==3)b+=mark(type,dark,43,dir);
-       if(code)b+=await piece('legion',code,0,0,43,dark);
+       if(code)b+=await piece('legion',code,0,0,43,dark,dir);
        if(j===1&&!r)b+=mark('corners',dark,43);
        if(j===3&&!r)b+=mark(type,dark,43,dir);
        b+='</g>';
      }
      b+=txt(tx+43,662,['Last move','Selected','Legal','Capture','Check'][j],13,cream,600);
    }
+   if(dir==='W4')await legionProof(b.slice(start),x-30,grid);
  }
  b+=txt(w/2,692,'Upper row shows the active marker. Lower row shows the untreated square.',13,muted,500);
  await sharp(doc(w,h,b)).png().toFile('readability.png');
 }
+async function legionProof(column,offset,grid){
+ const w=576,h=862;
+ let b=box(0,0,w,h,'#210b10')+box(0,0,w,72,'url(#top)')+box(0,71,w,1,'url(#wire)')+
+   txt(w/2,42,'W4   /   PIECES &amp; MOVE MARKERS',13,gold,700,sans,2)+
+   `<g transform="translate(${-offset},-10)">${column}</g>`+
+   txt(w/2,680,'Active markers above, untreated squares below.',13,muted,500)+
+   rule(w/2,715,516,'DARK LEGION ON OXBLOOD');
+ for(let i=0;i<6;i++){
+   const patch=await sharp(grid).extract({left:86*(1+2*(i%4)),top:i<4?0:344,width:86,height:86}).png().toBuffer();
+   for(let k=0;k<2;k++){
+     const x=20+278*k+i*43;
+     b+=img(patch,x,738,43)+await piece('legion','b'+'KQRBNP'[i],x,738,43,true,k?'W4':null);
+   }
+ }
+ b+=txt(149,807,'Original SVG',14,cream)+txt(427,807,'With 0.7 px ivory edge',14,gold)+
+   txt(w/2,838,'Same six squares at the 43 px Play size.',13,muted,500);
+ await sharp(doc(w,h,b,'W4')).png().toFile('W4/readability.png');
+}
+async function comparison(){
+ const w=852,h=950;
+ let b=box(0,0,w,h,'#1c0b0e')+box(0,0,w,78,'url(#top)')+box(0,77,w,1,'url(#wire)');
+ for(let j=0;j<2;j++){
+   const x=24+j*414;
+   b+=rule(x+195,21,324,j?'W4':'CURRENT')+
+     txt(x+195,58,j?'Legion wood':'Dark',25,cream,700,serif)+box(x-1,90,392,846,'none','#977440');
+ }
+ // Composite at native 2×. The UI outside the frame is identical.
+ await sharp(doc(w,h,b,'W4')).composite([
+   {input:await phone('Dark','start'),left:48,top:182},
+   {input:'W4/start.png',left:876,top:182}
+ ]).png().toFile('W4/dark-vs-w4.png');
+}
 await sheet();
 await proof();
+await comparison();

@@ -1,0 +1,44 @@
+/* W4 · Legion wood. Dark's UI and flat fallbacks, plus the 48 px slice exports.
+   For the 96 px design masters load ../board.css last. */
+html[data-theme="legionwood"] {
+  color-scheme: dark;
+  --bg: #120708;
+  --bg-gradient: radial-gradient(120% 55% at 30% 0%,#2E0C12 0%,#120708 70%);
+  --surface: #0C0405;
+  --surface-muted: #2A1114;
+  --panel: #1C0B0E;
+  --text: #EBE0CA;
+  --text-soft: #D9CCB4;
+  --muted: #B5A28C;
+  --muted-on-surface: #B5A28C;
+  --ink: #1A0A0B;
+  --accent: #C9A24A;
+  --accent-text: #F0D27A;
+  --active-bg: #F0D27A;
+  --active-fg: #1A0A0B;
+  --primary: #8F1C2E;
+  --primary-fg: #FCEFD6;
+  --primary-inline: #E7C24E;
+  --tab-gold: #E6C387;
+  --word-chess: #EBE0CA;
+  --focus: #F0D27A;
+  --frame: #4D191D;
+  --frame-fg: #FFE2A0;
+  --frame-inline: #C9A24A;
+  --board-light: #E2D6BE;
+  --board-dark: #8C3F45;
+  --last-light: rgba(255,177,0,.55);
+  --last-dark: rgba(255,221,79,.62);
+  --board-selected: rgba(128,221,246,.84);
+  --wood-check-dark: #FFD1C5;
+  --wood-grid: url("./board-1024.webp");
+  --wood-frame: url("./frame-1120.webp");
+  --wood-thumb: url("./thumb.webp");
+}
+[data-theme="legionwood"] .tcard__board { background: var(--wood-thumb) center / 100% 100%; }
+[data-theme="legionwood"] .tcard__board i { background: transparent; }
+html[data-theme="legionwood"] .sq--dark .piece--legion.piece--b {
+  filter: drop-shadow(.7px 0 #FFF4D5) drop-shadow(-.7px 0 #FFF4D5)
+          drop-shadow(0 .7px #FFF4D5) drop-shadow(0 -.7px #FFF4D5)
+          drop-shadow(0 1px 1px #0006);
+}

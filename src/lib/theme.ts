@@ -4,7 +4,7 @@
 // A wood theme also sets html[data-wood], which switches the board to its wood image and mitred frame.
 // Adding a wood (e.g. W3) = one entry here with group "wood" + one token block in wood.css.
 
-export type ThemeId = "dark" | "light" | "steel" | "neon" | "emerald" | "ice" | "blossom" | "mint" | "lilac" | "walnut" | "ebony" | "greenwood";
+export type ThemeId = "dark" | "light" | "steel" | "neon" | "emerald" | "ice" | "blossom" | "mint" | "lilac" | "legionwood" | "walnut" | "ebony" | "greenwood";
 export type ThemeGroup = "dark" | "light" | "wood";
 
 export const THEMES: { id: ThemeId; label: string; note: string; group: ThemeGroup; swatch: [string, string, string] }[] = [
@@ -17,6 +17,7 @@ export const THEMES: { id: ThemeId; label: string; note: string; group: ThemeGro
   { id: "blossom", group: "light", label: "Blossom", note: "Pink and plum", swatch: ["#FBE9EE", "#8E2A62", "#E7C24E"] },
   { id: "mint", group: "light", label: "Mint", note: "Mint and teal", swatch: ["#E8F5EF", "#0B7A72", "#E7C24E"] },
   { id: "lilac", group: "light", label: "Lilac", note: "Lilac and violet", swatch: ["#F0EAFC", "#6D3FDB", "#E7C24E"] },
+  { id: "legionwood", group: "wood", label: "Legion wood", note: "Dark's colours on a maple and oxblood mahogany board", swatch: ["#120708", "#8F1C2E", "#C9A24A"] },
   { id: "walnut", group: "wood", label: "Walnut", note: "Walnut and maple board, espresso surround", swatch: ["#190F0B", "#8F1C2E", "#D4A556"] },
   { id: "ebony", group: "wood", label: "Ebony", note: "Ebony and boxwood board, for night play", swatch: ["#09090C", "#8F1C2E", "#CEAA67"] },
   { id: "greenwood", group: "wood", label: "Greenwood", note: "Maple and green-stained board, green-black surround", swatch: ["#071410", "#8F1C2E", "#D4AB60"] },
