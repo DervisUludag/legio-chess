@@ -164,7 +164,8 @@ for (const k of ["Q", "R", "B", "N", "P"]) {
 
 // the bronze VS medallion between the banners (its own coordinates: centre 0 0)
 const vsAt = body.indexOf('<g transform="translate(195 300) scale(0.98)"');
-const VS = [-27, -27, 54, 54];
+// 84 units square: the medallion (54 units) plus room for its soft shadow to fade to nothing (no clipped edge)
+const VS = [-42, -42, 84, 84];
 geometry.vs = VS;
 await webp("vs", await render(VS, inner(element(body, vsAt))));
 

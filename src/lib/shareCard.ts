@@ -262,7 +262,8 @@ export async function renderCard(input: CardInput): Promise<HTMLCanvasElement> {
     }
   }
   const vs = await loadImage(`${B}vs.webp`);
-  ctx.drawImage(vs, W / 2 - 54, y0 - 150, 108, 108);
+  // the image is 84/54 larger than the medallion (room for its soft shadow); same 108 px medallion, same centre
+  ctx.drawImage(vs, W / 2 - 84, y0 - 180, 168, 168);
 
   // Score
   const yScore = 1080;

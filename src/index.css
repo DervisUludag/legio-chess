@@ -661,7 +661,9 @@ html[data-metal] .btn--primary:active::after { animation: legio-sweep-once 0.5s 
 .vex__pts { font-size: calc(18 * var(--u)); line-height: 1.1; background: linear-gradient(180deg, #ffffde, #ffe2a1 35%, #eeb762 70%, #f6d58b); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 calc(1.2 * var(--u)) 0 #260812); white-space: nowrap; }
 .vex__loz { flex: none; width: calc(5 * var(--u)); height: calc(5 * var(--u)); margin-top: calc(1 * var(--u)); background: linear-gradient(135deg, #fffbce, #ffdf86 40%, #b76b1c 75%, #ffeb95); transform: rotate(45deg); box-shadow: 0 0 0 calc(0.45 * var(--u)) #713407; }
 .vex--multi .vex__loz { display: none; }
-.vs-medal { width: 52px; height: 52px; pointer-events: none; }
+/* vs.webp is 84 mockup units square: the 54-unit medallion plus room for its shadow to fade out (no clipped edge).
+   So the image is drawn 84/54 larger than the medallion itself: 52 px medallion = 80.9 px image. */
+.vs-medal { width: 80.9px; height: 80.9px; pointer-events: none; }
 /* Optional cloth wave (off unless a banner gets .vex--wave); never under reduced motion. Whole banner moves together. */
 @media (prefers-reduced-motion: no-preference) {
   .vex--wave { animation: vex-wave 5.6s ease-in-out infinite alternate; transform-origin: 50% 15%; }
@@ -699,8 +701,8 @@ html[data-metal] .btn--primary:active::after { animation: legio-sweep-once 0.5s 
 .result-vex--a { grid-template-columns: 1.2fr 0.8fr; }
 .result-vex--b { grid-template-columns: 0.8fr 1.2fr; }
 .result-vex .vs-medal { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 2; }
-.result-vex--a .vs-medal { left: 60%; top: 62%; width: 44px; height: 44px; }
-.result-vex--b .vs-medal { left: 40%; top: 62%; width: 44px; height: 44px; }
+.result-vex--a .vs-medal { left: 60%; top: 62%; width: 68.4px; height: 68.4px; }
+.result-vex--b .vs-medal { left: 40%; top: 62%; width: 68.4px; height: 68.4px; }
 .rv { display: flex; flex-direction: column; align-items: stretch; text-align: center; gap: 2px; min-width: 0; }
 .rv--lose .vex { filter: saturate(0.55) brightness(0.72); }
 .rv__score { margin: 0; font-weight: 600; color: var(--muted); }
