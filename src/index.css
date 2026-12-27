@@ -900,3 +900,10 @@ html[data-metal] .icon-list__tile { border: 1.5px solid transparent; background:
 /* Play header: the title never shrinks; the opponent text on the right gives way first (ellipsis). */
 .play .screen-head .screen-title { flex: 1 0 auto; }
 .play .screen-head > span.dim { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* Editor: why a "+" is locked, under its row, and "Promote a pawn" (the pawn-budget rule in src/lib/position.ts). */
+.steppers li.step-lock { display: block; height: auto; background: none; box-shadow: none; }
+.lock-note { display: grid; gap: 6px; padding: 8px 10px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--accent); font-size: 14px; line-height: 1.4; }
+.lock-note p { margin: 0; }
+.lock-note .btn { min-height: 44px; justify-self: start; }
+.toast__act { min-height: 44px; pointer-events: auto; }

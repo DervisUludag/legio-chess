@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ScreenHead } from "./ScreenHead";
 import { Board } from "./Board";
 import { EngineInfo } from "./EngineInfo";
@@ -11,7 +11,7 @@ import { armyName } from "../lib/army";
 import { addLimit, clearBoard, mirrorArmy, quickRemoveSquare, quickSquare } from "../lib/quickadd";
 import { stripeValue, usePointsSystem } from "../lib/values";
 import { PRESETS } from "../lib/battles";
-import { counts, fromFen, mirror, STANDARD_FEN, validate, KIND_NAME, type Board as BoardMap, type Color, type Kind, type Piece } from "../lib/position";
+import { counts, fromFen, inCheck, mirror, STANDARD_FEN, validate, KIND_NAME, type Board as BoardMap, type Color, type Kind, type Piece } from "../lib/position";
 import { battleFromPreset, type Battle } from "../state";
 import type { Preset } from "../lib/battles";
 
@@ -34,6 +34,31 @@ const pawnRankOk = (sq: string) => sq[1] !== "1" && sq[1] !== "8";
  * Army editor. Tap a piece on the board to select it, then Remove, Swap (pick the new piece
  * in the tray) or tap an empty square to move it. Tap a tray piece to place new ones.
  */
+/** Why a "+" is locked, under its row, with "Promote a pawn" when a pawn can make room. */
+function LockNote({ board, s, k, onPromote }: { board: BoardMap; s: Color; k: Kind; onPromote: () => void }) {
+  const c = counts(board, s);
+  const name = KIND_NAME[k].toLowerCase();
+  const total = c.K + c.Q + c.R + c.B + c.N + c.P;
+  let text: string;
+  let canPromote = false;
+  if (k === "P") text = c.P >= 8 ? "8 pawns is the maximum." : "16 pieces is the maximum, king included.";
+  else if (!c.P) text = total >= 16 ? "16 pieces is the maximum, and no pawn is left to promote." : `An extra ${name} needs a pawn to promote. No pawn left to promote.`;
+  else {
+    canPromote = true;
+    text = total >= 16 ? `16 pieces is the maximum: an extra ${name} takes a pawn's place, as a promotion.` : `An extra ${name} needs a pawn to promote.`;
+  }
+  return (
+    <div className="lock-note">
+      <p>{text}</p>
+      {canPromote ? (
+        <button type="button" className="btn btn--sm" onClick={onPromote}>
+          Promote a pawn
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
 export function Builder({ battle, setBattle, onPlay, onRun, onShare, onIcons }: Props) {
   const [side, setSide] = useState<Color>("w");
   const [selected, setSelected] = useState<string | null>(null);
@@ -45,6 +70,9 @@ export function Builder({ battle, setBattle, onPlay, onRun, onShare, onIcons }: 
   const [origin, setOrigin] = useState<Preset | null>(battle.preset ?? null);
   // squares filled by "+", per piece (e.g. "wN"), so "−" takes the last one added
   const [added, setAdded] = useState<Record<string, string[]>>({});
+  // a locked "+" that was tapped: why, under that row (and "Promote a pawn" when the pawn budget is the reason)
+  const [locked, setLocked] = useState<{ s: Color; k: Kind } | null>(null);
+  const [toast, setToast] = useState("");
 
   usePointsSystem();
   usePieceSet();
@@ -73,7 +101,8 @@ export function Builder({ battle, setBattle, onPlay, onRun, onShare, onIcons }: 
 
   const plus = (s: Color, k: Kind) => {
     const limit = addLimit(board, s, k);
-    if (limit) return setNote(limit);
+    if (limit) return setLocked(locked?.s === s && locked.k === k ? null : { s, k });
+    setLocked(null);
     const sq = quickSquare(board, s, k);
     if (!sq) return setNote(`No free square for a ${KIND_NAME[k].toLowerCase()}. Remove a piece or place it on the board.`);
     setAdded((a) => ({ ...a, [s + k]: [...(a[s + k] ?? []), sq] }));
@@ -101,6 +130,33 @@ export function Builder({ battle, setBattle, onPlay, onRun, onShare, onIcons }: 
     setNote(msg);
   };
 
+  /**
+   * "Promote a pawn": the side's most advanced pawn leaves and the piece arrives on a free home square (or the
+   * pawn's own square), the way a promotion would. The piece count stays the same. Undo brings the pawn back.
+   */
+  const promote = (s: Color, k: Kind) => {
+    const pawns = Object.keys(board).filter((sq) => board[sq] === `${s}P`);
+    if (!pawns.length) return;
+    pawns.sort((a, b) => (s === "w" ? Number(b[1]) - Number(a[1]) : Number(a[1]) - Number(b[1])));
+    const pawn = pawns[0];
+    const without = { ...board };
+    delete without[pawn];
+    const them: Color = s === "w" ? "b" : "w";
+    let sq = quickSquare(without, s, k);
+    if (!sq && !inCheck({ ...without, [pawn]: `${s}${k}` as Piece }, them)) sq = pawn;
+    if (!sq) return setNote(`No free square for a ${KIND_NAME[k].toLowerCase()}. Remove a piece first.`);
+    setAdded((a) => ({ ...a, [s + k]: [...(a[s + k] ?? []), sq] }));
+    setLocked(null);
+    setSelected(null);
+    commit({ ...without, [sq]: `${s}${k}` as Piece }, `${s === "w" ? "White" : "Black"} pawn on ${pawn} promoted: ${KIND_NAME[k].toLowerCase()} on ${sq}.`);
+    setToast(`1 pawn promoted to a ${KIND_NAME[k].toLowerCase()}`);
+  };
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(""), 6000);
+    return () => clearTimeout(t);
+  }, [toast]);
+
   const undo = () => {
     const prev = history[history.length - 1];
     if (!prev) return;
@@ -108,6 +164,8 @@ export function Builder({ battle, setBattle, onPlay, onRun, onShare, onIcons }: 
     setBattle(prev);
     setSelected(null);
     setSwapping(false);
+    setLocked(null);
+    setToast("");
     setNote("Undone.");
   };
 
@@ -215,12 +273,23 @@ export function Builder({ battle, setBattle, onPlay, onRun, onShare, onIcons }: 
                 −
               </button>
               <b>{cs[k]}</b>
-              <button type="button" className="step" onClick={() => plus(s, k)} aria-disabled={Boolean(limit)} title={limit || undefined} aria-label={`One more ${KIND_NAME[k].toLowerCase()} for ${who}`}>
+              <button
+                type="button"
+                className="step"
+                onClick={() => plus(s, k)}
+                aria-disabled={Boolean(limit)}
+                aria-expanded={limit ? locked?.s === s && locked.k === k : undefined}
+                aria-controls={limit ? `lock-${s}` : undefined}
+                aria-label={`One more ${KIND_NAME[k].toLowerCase()} for ${who}${limit ? " (locked: tap to see why)" : ""}`}
+              >
                 +
               </button>
             </li>
           );
         })}
+        <li className="step-lock" id={`lock-${s}`} aria-live="polite">
+          {locked?.s === s ? <LockNote board={board} s={s} k={locked.k} onPromote={() => promote(s, locked.k)} /> : null}
+        </li>
       </ul>
     );
   };
@@ -349,6 +418,16 @@ export function Builder({ battle, setBattle, onPlay, onRun, onShare, onIcons }: 
         {battle.preset ? <ShortChip slug={battle.preset.slug} /> : null}
       </div>
 
+      <div className="toast-region" role="status" aria-live="polite">
+        {toast ? (
+          <div className="toast">
+            <span>{toast}</span>
+            <button type="button" className="btn btn--sm toast__act" onClick={undo}>
+              Undo
+            </button>
+          </div>
+        ) : null}
+      </div>
     </section>
   );
 }
