@@ -38,8 +38,8 @@ async function open(theme, ls = {}) {
   const { ctx, page } = await open("dark");
   const gl = await page.evaluate(() => Boolean(document.createElement("canvas").getContext("webgl")));
   report.push(`WebGL in this browser: ${gl}`);
-  await page.waitForSelector(".duel--vex .vex--gl", { timeout: 8000 }).catch(() => undefined);
-  const n = await page.locator(".duel--vex .vex--gl").count();
+  await page.waitForSelector(".duel--vex .vex[data-gl]", { timeout: 8000 }).catch(() => undefined);
+  const n = await page.locator(".duel--vex .vex[data-gl]").count();
   report.push(`banners on the WebGL cloth: ${n}`);
   const wide = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(wide <= 390, `page ${wide} px wide`);
@@ -80,6 +80,28 @@ async function open(theme, ls = {}) {
   execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-framerate", "15", "-i", `${dir}%03d.png`, "-vf", "scale=780:-2", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", "30", `${OUT}home-dark.mp4`]);
   await page.screenshot({ path: `${OUT}still-dark.png`, clip: area });
   rmSync(dir, { recursive: true, force: true });
+  await ctx.close();
+}
+// the editor: the picked (glowing) banner draws its glow from the moving canvas (drop-shadow): fps with 4× throttle
+{
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  const page = await ctx.newPage();
+  page.on("pageerror", (e) => errors.push(`editor: ${e.message}`));
+  await page.goto(`${BASE}/?view=build`);
+  await page.waitForSelector(".vex[data-gl].vex--lit", { timeout: 20000, state: "attached" });
+  const cdp = await ctx.newCDPSession(page);
+  await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+  const fps = await page.evaluate(
+    () =>
+      new Promise((res) => {
+        let n = 0;
+        const t0 = performance.now();
+        const tick = () => (++n, performance.now() - t0 < 5000 ? requestAnimationFrame(tick) : res((n * 1000) / (performance.now() - t0)));
+        requestAnimationFrame(tick);
+      }),
+  );
+  report.push(`editor, picked banner glowing from the canvas, 4× throttle: ${fps.toFixed(1)} fps`);
+  expect(fps >= 55, `editor fps ${fps.toFixed(1)}`);
   await ctx.close();
 }
 await browser.close();

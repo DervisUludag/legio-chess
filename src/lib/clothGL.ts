@@ -1,75 +1,41 @@
-// Banner wave v2 (Derviş: the cloth really waves, the text stays readable on top). A small WebGL mesh warp: the
-// banner picture is drawn on a grid that bends with two travelling waves, pinned at the crossbar (no motion there)
-// and about 8 CSS px at the free lower edge; the slope of the wave shades the folds (light on one side, shadow on
-// the other). The text is not in the texture: it stays in the DOM above the canvas, so it is always crisp.
-// Scaffold on today's art (art-*.webp + the cloth colour through shade-*.webp); Astra's separate layers
-// (design-lab/astra-banners-layers, coming) will replace the texture: cloth+trim+fringe warped, crossbar static.
-// No WebGL → the caller keeps the static banner.
+// Banner wave v2 (Derviş: the cloth really waves, the text stays readable on top), built from Astra's separate
+// layers (design-lab/astra-banners-layers → public/banners/wave/, scripts/wave-layers.mjs):
+//   z 0  static: eagle, finials, poles, crossbar, sleeves (never moves)
+//   z 5  top tassels: rotate about their pivots on the fixed cords
+//   z 10 fringe: follows the hem, plus a flutter toward the thread tips
+//   z 20 hem tassels: carried by the cloth, then rotated about the moving anchor
+//   z 30 cloth (weave + trim): a 48 × 72 grid warped by Astra's breeze, lit by her fold guide
+// The motion is her wind.mjs (src/lib/wind.ts), evaluated on the CPU per vertex per frame, so it matches her
+// reference films. The text, emblem and pick state stay in the DOM above the canvas. No WebGL, reduced motion, the
+// setting off or a lost context → the caller shows today's still banner.
+import { breeze, hem, type Hem } from "./wind";
 
-const VS = `
-attribute vec2 aUv;
-uniform float uT;      // seconds
-uniform float uPin;    // v where the cloth leaves the crossbar
-uniform vec2 uAmp;     // displacement amplitude in canvas units (x, y)
-uniform float uPhase;  // per banner
-uniform vec4 uMap;     // texture box inside the canvas: offset.xy, scale.xy (0..1)
-varying vec2 vUv;
-varying float vShade;
-void main() {
-  float w = clamp((aUv.y - uPin) / (1.0 - uPin), 0.0, 1.0);
-  w = w * w * (3.0 - 2.0 * w);
-  float p1 = 6.2831853 * (aUv.y * 1.15 - uT * 0.19) + uPhase;
-  float p2 = 6.2831853 * (aUv.y * 2.05 + aUv.x * 0.55 - uT * 0.31) + uPhase * 1.7;
-  float wave = sin(p1) + 0.38 * sin(p2);
-  float slope = cos(p1) + 0.38 * 1.78 * cos(p2);
-  vec2 d = vec2(uAmp.x * w * wave, uAmp.y * w * w * cos(p1 * 0.5 + 1.3));
-  vShade = w * slope;
-  vUv = aUv;
-  vec2 pos = uMap.xy + aUv * uMap.zw + d;
-  gl_Position = vec4(pos.x * 2.0 - 1.0, 1.0 - pos.y * 2.0, 0.0, 1.0);
-}`;
-
-const FS = `
-precision mediump float;
-uniform sampler2D uTex;
-uniform float uShade;
-varying vec2 vUv;
-varying float vShade;
-void main() {
-  vec4 c = texture2D(uTex, vUv);
-  // premultiplied alpha: shading scales the colour only
-  float k = clamp(1.0 + uShade * vShade, 0.55, 1.35);
-  gl_FragColor = vec4(c.rgb * k, c.a);
-}`;
-
-export type ClothOptions = {
-  /** Where the cloth leaves the crossbar, as a fraction of the picture height. */
-  pin: number;
-  /** Lower-edge sway in CSS px (x) and lift (y). */
-  ampPx: [number, number];
-  /** Fold shading strength (0 = flat). */
-  shade: number;
-  phase: number;
-  /** Device pixel ratio cap for the canvas. */
-  dprCap: number;
+type LayerInfo = { bbox: [number, number, number, number]; pivot: [number, number]; parent: string; z: number };
+export type WaveManifest = {
+  canvas: [number, number];
+  k: number;
+  sides: Record<"red" | "blue", { appSide: number; hem: Hem; layers: Record<string, LayerInfo> }>;
 };
+export type Side = "red" | "blue";
+const DRAW = ["static", "tassel-top-left", "tassel-top-right", "fringe", "tassel-hem-left", "tassel-hem-right", "cloth-blank"] as const;
+const BASE = "/banners/wave/";
 
-export const CLOTH_DEFAULTS: ClothOptions = { pin: 0.19, ampPx: [8, 2], shade: 0.16, phase: 0, dprCap: 2 };
-
-/** True when this browser can run the cloth (WebGL 1 with the features we use). */
+/** True when this browser can run the cloth (WebGL 1). */
 export function webglOk(): boolean {
   try {
-    const c = document.createElement("canvas");
-    return Boolean(c.getContext("webgl", { premultipliedAlpha: true }));
+    return Boolean(document.createElement("canvas").getContext("webgl"));
   } catch {
     return false;
   }
 }
 
-const loaded = new Map<string, Promise<HTMLImageElement>>();
+let manifest: Promise<WaveManifest> | null = null;
+export const loadManifest = () => (manifest ??= fetch(`${BASE}layers.json`).then((r) => r.json() as Promise<WaveManifest>));
+
+const images = new Map<string, Promise<HTMLImageElement>>();
 const img = (src: string) => {
-  if (!loaded.has(src))
-    loaded.set(
+  if (!images.has(src))
+    images.set(
       src,
       new Promise((res, rej) => {
         const i = new Image();
@@ -78,57 +44,73 @@ const img = (src: string) => {
         i.src = src;
       }),
     );
-  return loaded.get(src)!;
+  return images.get(src)!;
+};
+/** The layer pictures of one side (cached; both themes use the same textures). */
+export const loadSide = (side: Side) =>
+  Promise.all([...DRAW, "shading"].map((id) => img(`${BASE}${side}/${id}.webp`).then((i) => [id, i] as const))).then((l) => Object.fromEntries(l) as Record<string, HTMLImageElement>);
+
+const VS = `
+attribute vec2 aPos;    // banner units
+attribute vec2 aUv;
+attribute vec2 aGuide;
+attribute float aLight;
+uniform vec4 uMap;      // scale.xy (units → clip), offset.xy
+varying vec2 vUv;
+varying vec2 vGuide;
+varying float vLight;
+void main() {
+  vUv = aUv; vGuide = aGuide; vLight = aLight;
+  gl_Position = vec4(aPos * uMap.xy + uMap.zw, 0.0, 1.0);
+}`;
+const FS = `
+precision mediump float;
+uniform sampler2D uTex;
+uniform sampler2D uGuide;
+uniform float uUseGuide;
+varying vec2 vUv;
+varying vec2 vGuide;
+varying float vLight;
+void main() {
+  vec4 c = texture2D(uTex, vUv);
+  float f = 0.62;  // metallic trim outside the weave
+  if (uUseGuide > 0.5) {
+    vec4 g = texture2D(uGuide, vGuide);
+    f = mix(0.62, 0.78 + 0.42 * g.r, g.a);
+  }
+  gl_FragColor = vec4(c.rgb * (1.0 + vLight * f), c.a);
+}`;
+
+type Mesh = {
+  id: string;
+  kind: "rigid" | "cloth" | "fringe";
+  rest: Float32Array; // x, y per vertex (banner units)
+  hemY: Float32Array; // per vertex (cloth / fringe)
+  dyn: Float32Array; // x, y, light per vertex (this frame)
+  dynBuf: WebGLBuffer;
+  statBuf: WebGLBuffer; // u, v, gu, gv
+  idx: WebGLBuffer;
+  count: number;
+  tex: WebGLTexture;
+  low?: boolean;
+  pivot?: [number, number];
 };
 
-const textures = new Map<string, Promise<HTMLCanvasElement>>();
-/**
- * Today's banner as one picture: art-i.webp with the cloth colour laid on through shade-i.webp (the same hard-light
- * the CSS uses). Cached per side and colour.
- */
-export function bannerTexture(i: 0 | 1, cloth: string): Promise<HTMLCanvasElement> {
-  const key = `${i}|${cloth}`;
-  if (!textures.has(key))
-    textures.set(
-      key,
-      Promise.all([img(`/banners/art-${i}.webp`), img(`/banners/shade-${i}.webp`)]).then(([art, shade]) => {
-        const w = art.naturalWidth;
-        const h = art.naturalHeight;
-        const out = document.createElement("canvas");
-        out.width = w;
-        out.height = h;
-        const g = out.getContext("2d")!;
-        g.drawImage(art, 0, 0);
-        const tint = document.createElement("canvas");
-        tint.width = w;
-        tint.height = h;
-        const t = tint.getContext("2d")!;
-        t.fillStyle = cloth;
-        t.fillRect(0, 0, w, h);
-        t.globalCompositeOperation = "hard-light";
-        t.drawImage(shade, 0, 0, w, h);
-        t.globalCompositeOperation = "destination-in";
-        t.drawImage(shade, 0, 0, w, h);
-        g.drawImage(tint, 0, 0);
-        return out;
-      }),
-    );
-  return textures.get(key)!;
-}
-
-/** A running cloth on one canvas. `margin` is the CSS px of room around the picture for the sway. */
-export function startCloth(canvas: HTMLCanvasElement, picture: HTMLCanvasElement, box: { w: number; h: number; margin: number }, o: ClothOptions = CLOTH_DEFAULTS) {
+/** A running cloth on one canvas. box: the banner's CSS size; margin: CSS px of room around it for the sway. */
+export function startCloth(canvas: HTMLCanvasElement, man: WaveManifest, side: Side, pics: Record<string, HTMLImageElement>, box: { w: number; h: number; margin: number }, dprCap = 2) {
   const gl = canvas.getContext("webgl", { premultipliedAlpha: true, alpha: true, antialias: true });
   if (!gl) return null;
-  const dpr = Math.min(o.dprCap, window.devicePixelRatio || 1);
+  const S = man.sides[side];
+  const dpr = Math.min(dprCap, window.devicePixelRatio || 1);
   const cw = box.w + 2 * box.margin;
   const ch = box.h + 2 * box.margin;
   canvas.width = Math.round(cw * dpr);
   canvas.height = Math.round(ch * dpr);
   canvas.style.width = `${cw}px`;
   canvas.style.height = `${ch}px`;
+  const unit = box.w / man.canvas[0]; // CSS px per banner unit
 
-  const sh = (type: number, src: string) => {
+  const shader = (type: number, src: string) => {
     const s = gl.createShader(type)!;
     gl.shaderSource(s, src);
     gl.compileShader(s);
@@ -136,74 +118,149 @@ export function startCloth(canvas: HTMLCanvasElement, picture: HTMLCanvasElement
     return s;
   };
   const prog = gl.createProgram()!;
-  gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS));
-  gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS));
+  gl.attachShader(prog, shader(gl.VERTEX_SHADER, VS));
+  gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, FS));
   gl.linkProgram(prog);
   gl.useProgram(prog);
+  const loc = { pos: gl.getAttribLocation(prog, "aPos"), uv: gl.getAttribLocation(prog, "aUv"), guide: gl.getAttribLocation(prog, "aGuide"), light: gl.getAttribLocation(prog, "aLight") };
+  const uni = (n: string) => gl.getUniformLocation(prog, n);
+  // banner units → clip space (y down)
+  gl.uniform4f(uni("uMap"), (2 * unit) / cw, (-2 * unit) / ch, (2 * box.margin) / cw - 1, 1 - (2 * box.margin) / ch);
+  gl.uniform1i(uni("uTex"), 0);
+  gl.uniform1i(uni("uGuide"), 1);
+  const uUseGuide = uni("uUseGuide");
 
-  // a grid of triangles: 18 columns × 40 rows (finer along the waves)
-  const NX = 18;
-  const NY = 40;
-  const verts: number[] = [];
-  for (let y = 0; y < NY; y++)
-    for (let x = 0; x < NX; x++) {
-      const u0 = x / NX, u1 = (x + 1) / NX, v0 = y / NY, v1 = (y + 1) / NY;
-      verts.push(u0, v0, u1, v0, u0, v1, u1, v0, u1, v1, u0, v1);
-    }
-  const buf = gl.createBuffer();
-  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts), gl.STATIC_DRAW);
-  const aUv = gl.getAttribLocation(prog, "aUv");
-  gl.enableVertexAttribArray(aUv);
-  gl.vertexAttribPointer(aUv, 2, gl.FLOAT, false, 0, 0);
+  const texture = (im: HTMLImageElement, premultiply: boolean) => {
+    const t = gl.createTexture()!;
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, premultiply);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    return t;
+  };
+  const guideTex = texture(pics["shading"], false); // data, not colour: straight values
+  const g = S.layers["shading"].bbox;
 
-  const tex = gl.createTexture();
-  gl.bindTexture(gl.TEXTURE_2D, tex);
-  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, picture);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  const mesh = (id: string, kind: Mesh["kind"], nx: number, ny: number): Mesh => {
+    const L = S.layers[id];
+    const [bx, by, bw, bh] = L.bbox;
+    const n = (nx + 1) * (ny + 1);
+    const rest = new Float32Array(n * 2);
+    const hemY = new Float32Array(n);
+    const stat = new Float32Array(n * 4);
+    for (let j = 0, k = 0; j <= ny; j++)
+      for (let i = 0; i <= nx; i++, k++) {
+        const x = bx + (bw * i) / nx;
+        const y = by + (bh * j) / ny;
+        rest[2 * k] = x;
+        rest[2 * k + 1] = y;
+        hemY[k] = hem(S.hem, x);
+        stat.set([i / nx, j / ny, (x - g[0]) / g[2], (y - g[1]) / g[3]], 4 * k);
+      }
+    const idx: number[] = [];
+    for (let j = 0; j < ny; j++)
+      for (let i = 0; i < nx; i++) {
+        const a = j * (nx + 1) + i;
+        idx.push(a, a + 1, a + nx + 1, a + 1, a + nx + 2, a + nx + 1);
+      }
+    const statBuf = gl.createBuffer()!;
+    gl.bindBuffer(gl.ARRAY_BUFFER, statBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, stat, gl.STATIC_DRAW);
+    const ib = gl.createBuffer()!;
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx), gl.STATIC_DRAW);
+    const dynBuf = gl.createBuffer()!;
+    const dyn = new Float32Array(n * 3);
+    gl.bindBuffer(gl.ARRAY_BUFFER, dynBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, dyn, gl.DYNAMIC_DRAW);
+    return { id, kind, rest, hemY, dyn, dynBuf, statBuf, idx: ib, count: idx.length, tex: texture(pics[id], true), low: L.parent === "cloth", pivot: L.pivot };
+  };
+  const meshes: Mesh[] = DRAW.map((id) => (id === "cloth-blank" ? mesh(id, "cloth", 48, 72) : id === "fringe" ? mesh(id, "fringe", 48, 10) : mesh(id, "rigid", 1, 1)));
 
-  const u = (n: string) => gl.getUniformLocation(prog, n);
-  gl.uniform1f(u("uPin"), o.pin);
-  gl.uniform2f(u("uAmp"), o.ampPx[0] / cw, o.ampPx[1] / ch);
-  gl.uniform1f(u("uPhase"), o.phase);
-  gl.uniform1f(u("uShade"), o.shade);
-  gl.uniform4f(u("uMap"), box.margin / cw, box.margin / ch, box.w / cw, box.h / ch);
-  const uT = u("uT");
   gl.viewport(0, 0, canvas.width, canvas.height);
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  gl.activeTexture(gl.TEXTURE1);
+  gl.bindTexture(gl.TEXTURE_2D, guideTex);
 
-  let raf = 0;
-  let running = false;
-  const t0 = performance.now();
-  const draw = (now: number) => {
+  const draw = (turn: number) => {
+    const b = breeze(S.appSide, turn);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.uniform1f(uT, (now - t0) / 1000);
-    gl.drawArrays(gl.TRIANGLES, 0, verts.length / 2);
+    for (const m of meshes) {
+      const { rest, dyn, hemY } = m;
+      const n = hemY.length;
+      if (m.kind === "rigid") {
+        if (m.id === "static") {
+          for (let k = 0; k < n; k++) dyn.set([rest[2 * k], rest[2 * k + 1], 0], 3 * k);
+        } else {
+          const tr = b.tassel(m.pivot!, Boolean(m.low), hem(S.hem, m.pivot![0]));
+          for (let k = 0; k < n; k++) {
+            const [x, y] = tr.map(rest[2 * k], rest[2 * k + 1]);
+            dyn[3 * k] = x;
+            dyn[3 * k + 1] = y;
+            dyn[3 * k + 2] = tr.light;
+          }
+        }
+      } else {
+        const fringe = m.kind === "fringe";
+        for (let k = 0; k < n; k++) {
+          const p = b.cloth(rest[2 * k], rest[2 * k + 1], hemY[k], fringe);
+          dyn[3 * k] = p[0];
+          dyn[3 * k + 1] = p[1];
+          dyn[3 * k + 2] = p[2];
+        }
+      }
+      gl.bindBuffer(gl.ARRAY_BUFFER, m.dynBuf);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, dyn);
+      gl.enableVertexAttribArray(loc.pos);
+      gl.vertexAttribPointer(loc.pos, 2, gl.FLOAT, false, 12, 0);
+      gl.enableVertexAttribArray(loc.light);
+      gl.vertexAttribPointer(loc.light, 1, gl.FLOAT, false, 12, 8);
+      gl.bindBuffer(gl.ARRAY_BUFFER, m.statBuf);
+      gl.enableVertexAttribArray(loc.uv);
+      gl.vertexAttribPointer(loc.uv, 2, gl.FLOAT, false, 16, 0);
+      gl.enableVertexAttribArray(loc.guide);
+      gl.vertexAttribPointer(loc.guide, 2, gl.FLOAT, false, 16, 8);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, m.tex);
+      gl.uniform1f(uUseGuide, m.kind === "cloth" ? 1 : 0);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.idx);
+      gl.drawElements(gl.TRIANGLES, m.count, gl.UNSIGNED_SHORT, 0);
+    }
   };
+
+  // elapsed time, kept across pauses so the wind resumes where it stopped
+  let acc = 0;
+  let since = 0;
+  let raf = 0;
+  let running = false;
+  const LOOP = 6000;
   const loop = (now: number) => {
-    draw(now);
+    draw(((acc + now - since) % LOOP) / LOOP);
     if (running) raf = requestAnimationFrame(loop);
   };
-  draw(performance.now());
+  draw(0);
   return {
+    gl,
     play() {
       if (running) return;
       running = true;
+      since = performance.now();
       raf = requestAnimationFrame(loop);
     },
     pause() {
+      if (!running) return;
       running = false;
       cancelAnimationFrame(raf);
+      acc += performance.now() - since;
     },
-    /** Draws one frame at time t (s): for tests and films. */
+    /** Draws the frame at t seconds (tests and films). */
     frame(t: number) {
-      draw(t0 + t * 1000);
+      draw(((t * 1000) % LOOP) / LOOP);
     },
     dispose() {
       running = false;

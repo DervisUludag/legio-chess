@@ -1,8 +1,9 @@
-// The waving cloth (wave v2, src/lib/clothGL.ts) for one Vexilla banner: a WebGL canvas in place of the static
-// picture layers, under the DOM text. Only with "Animated banners" on, motion allowed and WebGL available;
-// paused while off screen or the tab is hidden; rebuilt when the banner changes size.
+// The waving cloth (wave v2, src/lib/clothGL.ts, Astra's layers) for one Vexilla banner: a WebGL canvas in place of
+// the still picture layers, under the DOM text. Only with "Animated banners" on, motion allowed and WebGL available;
+// paused while off screen or the tab is hidden; rebuilt when the banner changes size. The still layers stay until the
+// first frame is drawn, then cross-fade out (fully hidden: no second outline under the moving cloth).
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { bannerTexture, CLOTH_DEFAULTS, startCloth, webglOk } from "../lib/clothGL";
+import { loadManifest, loadSide, startCloth, webglOk } from "../lib/clothGL";
 import { useWave } from "../lib/motion";
 
 const MARGIN = 14; // CSS px of room around the picture for the sway
@@ -63,22 +64,40 @@ export function ClothLayer({ i, host }: { i: 0 | 1; host: React.RefObject<HTMLDi
     });
     io.observe(el);
     document.addEventListener("visibilitychange", sync);
-    const colour = getComputedStyle(el).getPropertyValue("--cloth").trim() || (i ? "#0e2b4d" : "#860a21");
-    bannerTexture(i, colour)
-      .then((pic) => {
+    // a lost context (GPU reset, too many contexts): back to the still banner
+    const lost = (e: Event) => {
+      e.preventDefault();
+      delete el.dataset.gl;
+    };
+    cv.addEventListener("webglcontextlost", lost);
+    // the state is kept on the banner (data-cloth) for QA: loading, running or failed:<why>
+    el.dataset.cloth = "loading";
+    Promise.all([loadManifest(), loadSide(i ? "blue" : "red")])
+      .then(([man, pics]) => {
         if (gone) return;
-        cloth = startCloth(cv, pic, { w: size.w, h: size.h, margin: MARGIN }, { ...CLOTH_DEFAULTS, phase: i ? 2.4 : 0 });
-        if (!cloth) return;
+        cloth = startCloth(cv, man, i ? "blue" : "red", pics, { w: size.w, h: size.h, margin: MARGIN });
+        if (!cloth) {
+          el.dataset.cloth = "failed:no-context";
+          return;
+        }
+        el.dataset.cloth = "running";
         live.add(cloth);
-        el.classList.add("vex--gl");
+        // the first complete frame is drawn: cross-fade the still layers out and the canvas in
+        // a data attribute, not a class: React rewrites className when the pick state changes
+        requestAnimationFrame(() => {
+          if (!gone) el.dataset.gl = "";
+        });
         sync();
       })
-      .catch(() => undefined);
+      .catch((e: unknown) => {
+        el.dataset.cloth = `failed:${String((e as Error)?.message ?? e).slice(0, 60)}`;
+      });
     return () => {
       gone = true;
       io.disconnect();
       document.removeEventListener("visibilitychange", sync);
-      el.classList.remove("vex--gl");
+      cv.removeEventListener("webglcontextlost", lost);
+      delete el.dataset.gl;
       if (cloth) {
         live.delete(cloth);
         cloth.dispose();
