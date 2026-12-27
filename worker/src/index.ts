@@ -4,11 +4,12 @@
 // dropped phone reconnects to its own seat. WebSocket hibernation: an idle room costs nothing.
 import { DurableObject } from "cloudflare:workers";
 import { Chess } from "chess.js";
-import { account, verifyToken, weekOf } from "./account";
+import { account, verifyToken } from "./account";
+import { recordGame, type BoardEnv } from "./global";
 import { social, type SocialEnv } from "./social";
 export { Hub } from "./hub";
 
-type Env = { ROOMS: DurableObjectNamespace<Room> } & SocialEnv;
+type Env = { ROOMS: DurableObjectNamespace<Room> } & SocialEnv & BoardEnv;
 type Seat = "w" | "b";
 type Result = { winner: Seat | null; reason: string } | null;
 type State = {
@@ -109,6 +110,7 @@ export default {
     await env.DB.batch([
       env.DB.prepare("DELETE FROM invites WHERE at < ?").bind(now - day),
       env.DB.prepare("DELETE FROM weekly WHERE week < ?").bind(new Date(now - 84 * day).toISOString().slice(0, 10)),
+      env.DB.prepare("DELETE FROM global_week WHERE week < ?").bind(new Date(now - 84 * day).toISOString().slice(0, 10)),
       env.DB.prepare("DELETE FROM online_results WHERE at < ?").bind(now - 365 * day),
       env.DB.prepare("DELETE FROM reports WHERE at < ?").bind(now - 365 * day),
     ]);
@@ -298,11 +300,9 @@ export class Room extends DurableObject<Env> {
   private async record(s: State) {
     const u = s.users;
     if (!s.result || s.recorded || !u?.w || !u?.b || u.w === u.b || !this.env.DB) return;
-    const w = s.result.winner;
     try {
-      await this.env.DB.prepare("INSERT INTO online_results (room, week, winner_id, loser_id, draw, reason, at) VALUES (?, ?, ?, ?, ?, ?, ?)")
-        .bind(s.code, weekOf(), w ? u[w] : u.w, w ? u[w === "w" ? "b" : "w"] : u.b, w ? 0 : 1, s.result.reason, Date.now())
-        .run();
+      // the global board counts it only when it passes the anti-farming rules (src/global.ts)
+      await recordGame(this.env, { room: s.code, w: u.w, b: u.b, winner: s.result.winner, reason: s.result.reason, plies: s.moves.length });
       s.recorded = true;
       await this.save(s);
     } catch {

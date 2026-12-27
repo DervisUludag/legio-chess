@@ -12,7 +12,7 @@ export function TermsSummary({ agreed, onAgree }: { agreed: boolean; onAgree: (v
           <b>What we store:</b> your email, your username and your progress (rank, XP, lamps, puzzles).
         </li>
         <li>
-          <b>Who sees what:</b> your username and when you're online are visible to your friends. Nobody else can find you.
+          <b>Who sees what:</b> your username and when you're online are visible to your friends. If you opt in, your username and online results appear on the global board. Nobody else can find you.
         </li>
         <li>
           <b>Rules:</b> no insults, no cheating, no offensive usernames. You can block and report anyone.

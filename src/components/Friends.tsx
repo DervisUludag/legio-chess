@@ -1,10 +1,11 @@
 // Friends (docs/SOCIAL_PLAN.md): a username, your friend code and link, requests, the friends list with a green
 // dot for who has the app open, invites to a game, remove / block / report, and the friends-only weekly board.
 // Signed-in players who ticked the terms (13+); players without an account see why it is closed.
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import { ScreenHead } from "./ScreenHead";
 import { IconBtn } from "./Icon";
 import { TermsSummary } from "./TermsSummary";
+import { Seg } from "./Ui";
 import { refreshProfile, register, useCloud } from "../lib/cloud";
 import { remember } from "../lib/online";
 import {
@@ -14,6 +15,9 @@ import {
   friendLink,
   getBoard,
   getFriends,
+  getGlobal,
+  reportRow,
+  setGlobalShown,
   invite,
   NAME_RE,
   report,
@@ -24,6 +28,7 @@ import {
   type BoardRow,
   type Friend,
   type FriendsData,
+  type GlobalBoard,
 } from "../lib/social";
 
 type Props = { initialCode?: string; onAccount: () => void; onRoom: (code: string) => void; onLinkGame: () => void };
@@ -404,42 +409,221 @@ function FriendRow({
 
 function Board({ board }: { board: { ends: string; rows: BoardRow[]; days: number } | null }) {
   const days = board?.days ?? 0;
+  const [scope, setScope] = useState<"friends" | "global">("friends");
   return (
     <section className="panel" aria-labelledby="f-board">
       <h2 className="display-h" id="f-board">
-        This week
+        Leaderboard
       </h2>
-      <p className="dim">You and your friends, Monday to Sunday (UTC){board ? ` · ends in ${days} day${days === 1 ? "" : "s"}` : ""}.</p>
-      {!board ? (
+      <Seg
+        label="Leaderboard"
+        value={scope}
+        onChange={setScope}
+        options={[
+          { id: "friends", label: "Friends" },
+          { id: "global", label: "Global" },
+        ]}
+      />
+      {scope === "global" ? (
+        <GlobalView />
+      ) : (
+        <>
+          <p className="dim">You and your friends, Monday to Sunday (UTC){board ? ` · ends in ${days} day${days === 1 ? "" : "s"}` : ""}.</p>
+          {!board ? (
+            <p className="dim">Loading…</p>
+          ) : (
+            <table className="fboard">
+              <thead>
+                <tr>
+                  <th scope="col">#</th>
+                  <th scope="col">Name</th>
+                  <th scope="col">XP</th>
+                  <th scope="col">Puzzles</th>
+                  <th scope="col">Online wins</th>
+                </tr>
+              </thead>
+              <tbody>
+                {board.rows.map((r, i) => (
+                  <tr key={r.code} className={r.me ? "fboard__me" : ""}>
+                    <td>{i + 1}</td>
+                    <th scope="row">
+                      {r.username}
+                      {r.me ? <span className="dim"> (you)</span> : null}
+                    </th>
+                    <td>{r.xp}</td>
+                    <td>{r.puzzles}</td>
+                    <td>{r.wins}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          <p className="dim small">XP and puzzles are reported by the app on each device. Online wins are counted by our game server (games between two signed-in friends; at most 3 wins against the same player a week).</p>
+        </>
+      )}
+    </section>
+  );
+}
+
+/** The global board: opt-in only, server-verified online results, top 50 plus your own line. */
+function GlobalView() {
+  const [board, setBoard] = useState<"week" | "all">("week");
+  const [data, setData] = useState<GlobalBoard | null>(null);
+  const [reporting, setReporting] = useState<string | null>(null);
+  const [msg, setMsg] = useState("");
+  const load = useCallback(() => getGlobal(board).then((r) => r.ok && setData(r.data)), [board]);
+  useEffect(() => {
+    void load();
+  }, [load]);
+  const me = data?.me;
+  const inTop = Boolean(me?.ref && data?.rows.some((r) => r.ref === me.ref));
+  const unit = board === "week" ? "Wins" : "Rating";
+  return (
+    <div className="gboard">
+      <button
+        type="button"
+        role="switch"
+        aria-checked={Boolean(me?.shown)}
+        className={`toggle${me?.shown ? " toggle--on" : ""}`}
+        disabled={!data}
+        onClick={async () => {
+          if (!me) return;
+          await setGlobalShown(!me.shown);
+          void load();
+        }}
+      >
+        <span className="toggle__text">
+          <b>Show me on the global board</b>
+          <span className="dim">Your username and online results, nothing else. Off: you're hidden.</span>
+        </span>
+        <span className="toggle__knob" aria-hidden="true" />
+      </button>
+      <Seg
+        label="Global board"
+        value={board}
+        onChange={setBoard}
+        options={[
+          { id: "week", label: "This week" },
+          { id: "all", label: "All time" },
+        ]}
+      />
+      {!data ? (
         <p className="dim">Loading…</p>
       ) : (
-        <table className="fboard">
-          <thead>
-            <tr>
-              <th scope="col">#</th>
-              <th scope="col">Name</th>
-              <th scope="col">XP</th>
-              <th scope="col">Puzzles</th>
-              <th scope="col">Online wins</th>
-            </tr>
-          </thead>
-          <tbody>
-            {board.rows.map((r, i) => (
-              <tr key={r.code} className={r.me ? "fboard__me" : ""}>
-                <td>{i + 1}</td>
-                <th scope="row">
-                  {r.username}
-                  {r.me ? <span className="dim"> (you)</span> : null}
-                </th>
-                <td>{r.xp}</td>
-                <td>{r.puzzles}</td>
-                <td>{r.wins}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <>
+          {data.rows.length === 0 ? (
+            <p className="dim">Nobody on this board yet. Play friends online and opt in to be the first.</p>
+          ) : (
+            <table className="fboard gboard__table">
+              <thead>
+                <tr>
+                  <th scope="col">#</th>
+                  <th scope="col">Name</th>
+                  <th scope="col">{unit}</th>
+                  <th scope="col">Games</th>
+                  <th scope="col">
+                    <span className="sr-only">Report</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.rows.map((r, i) => {
+                  const mine = r.ref === me?.ref;
+                  return (
+                    <Fragment key={r.ref}>
+                      <tr className={mine ? "fboard__me" : ""}>
+                        <td>{i + 1}</td>
+                        <th scope="row">
+                          {r.username}
+                          {mine ? <span className="dim"> (you)</span> : null}
+                        </th>
+                        <td>{r.value}</td>
+                        <td>{r.games}</td>
+                        <td className="gboard__act">
+                          {mine ? null : <IconBtn icon="more" label={`Report ${r.username}`} tip="Report" className="ibtn--plain" onClick={() => setReporting(reporting === r.ref ? null : r.ref)} />}
+                        </td>
+                      </tr>
+                      {reporting === r.ref ? (
+                        <tr>
+                          <td colSpan={5}>
+                            <RowReport
+                              name={r.username}
+                              onSend={async (reason, note) => {
+                                const res = await reportRow(r.ref, reason, note);
+                                setMsg(res.ok ? "Thank you. We'll review the report." : (res.data.error ?? "Couldn't send the report."));
+                                setReporting(null);
+                              }}
+                            />
+                          </td>
+                        </tr>
+                      ) : null}
+                    </Fragment>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
+          {msg ? (
+            <p className="note-line" role="status">
+              {msg}
+            </p>
+          ) : null}
+          <p className="gboard__me" aria-live="polite">
+            <b>Your position:</b>{" "}
+            {!me ? null : !me.shown ? (
+              <>hidden. Turn on "Show me on the global board" to appear.</>
+            ) : !me.eligible ? (
+              board === "week" && me.value === 0 ? (
+                <>not on this week's board yet: it lists players with at least one counted win this week.</>
+              ) : (
+                <>
+                  not on the board yet: it needs counted games against {plural(data.rules.minOpponents, "different player")}
+                  {board === "all" && data.rules.minGames ? ` and ${plural(data.rules.minGames, "counted game")} in all` : ""}. You have {plural(me.games, "game")} against{" "}
+                  {plural(me.opponents, "player")}.
+                </>
+              )
+            ) : (
+              <>
+                #{me.rank} · {unit.toLowerCase()} {me.value}
+                {inTop ? "" : " (outside the top 50)"} · {plural(me.games, "game")} · {plural(me.opponents, "different opponent")}
+              </>
+            )}
+          </p>
+        </>
       )}
-      <p className="dim small">XP and puzzles are reported by the app on each device. Online wins are counted by our game server (games between two signed-in friends; at most 3 wins against the same player a week).</p>
-    </section>
+      <p className="dim small">
+        Only online games between two signed-in players count, checked by our game server: at least {data?.rules.minPlies ? data.rules.minPlies / 2 : 10} moves each, at most 3 games against the same player a week, never against your own
+        account. {board === "all" ? "All time uses an Elo rating (everyone starts at 1200)." : "This week runs Monday to Sunday (UTC)."} Nothing reported by the app is used.
+      </p>
+    </div>
+  );
+}
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+function RowReport({ name, onSend }: { name: string; onSend: (reason: string, note: string) => void }) {
+  const [reason, setReason] = useState("");
+  const [note, setNote] = useState("");
+  return (
+    <form
+      className="account__form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSend(reason, note);
+      }}
+    >
+      <span className="field-label">Why are you reporting {name}?</span>
+      <div className="report-reasons" role="radiogroup" aria-label="Reason">
+        {REASONS.map((r) => (
+          <button key={r.id} type="button" role="radio" aria-checked={reason === r.id} className={`chip-opt${reason === r.id ? " chip-opt--on" : ""}`} onClick={() => setReason(r.id)}>
+            {r.label}
+          </button>
+        ))}
+      </div>
+      <input className="field" aria-label="Anything to add? (optional)" placeholder="Anything to add? (optional)" maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} />
+      <button type="submit" className="btn btn--sm btn--primary" disabled={!reason}>
+        <span>Send the report</span>
+      </button>
+    </form>
   );
 }

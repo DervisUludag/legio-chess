@@ -93,6 +93,8 @@ export async function deleteUser(env: AccountEnv, id: string) {
     d.prepare("DELETE FROM invites WHERE from_id = ?1 OR to_id = ?1").bind(id),
     d.prepare("DELETE FROM reports WHERE reporter = ?1 OR reported = ?1").bind(id),
     d.prepare("DELETE FROM weekly WHERE user_id = ?").bind(id),
+    d.prepare("DELETE FROM global_week WHERE user_id = ?").bind(id),
+    d.prepare("DELETE FROM ratings WHERE user_id = ?").bind(id),
     d.prepare("UPDATE online_results SET winner_id = NULL WHERE winner_id = ?").bind(id),
     d.prepare("UPDATE online_results SET loser_id = NULL WHERE loser_id = ?").bind(id),
     d.prepare("DELETE FROM logins WHERE user_id = ?").bind(id),

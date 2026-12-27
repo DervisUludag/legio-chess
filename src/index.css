@@ -963,3 +963,8 @@ html[data-metal] .icon-list__tile { border: 1.5px solid transparent; background:
 /* narrow plates: while a turn tag is shown, the dial gives way so the name is never cut (it stays on the next-opponent line) */
 .plate__body { container-type: inline-size; }
 @container (max-width: 305px) { .plate__mark:has(+ .plate__tag) { display: none; } }
+/* Global board (phase 3): opt-in switch, week / all time, top 50 with a report button per row, your position. */
+.gboard { display: grid; gap: 10px; margin-top: 10px; }
+.gboard__table td.gboard__act { width: 44px; padding: 0; text-align: center; }
+.gboard__table td.gboard__act .ibtn { min-height: 40px; }
+.gboard__me { margin: 0; line-height: 1.45; }

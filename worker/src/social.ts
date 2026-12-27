@@ -2,9 +2,10 @@
 // Friends know each other by friend code; our user ids never leave the server.
 import { caller, weekOf, type AccountEnv } from "./account";
 import { nameProblem } from "./names";
+import { dropBoardCache, globalBoard, type BoardEnv } from "./global";
 import type { Hub } from "./hub";
 
-export type SocialEnv = AccountEnv & { HUB: DurableObjectNamespace<Hub> };
+export type SocialEnv = AccountEnv & BoardEnv & { HUB: DurableObjectNamespace<Hub> };
 type MakeRoom = (fen: string | undefined, title: string, color: "w" | "b") => Promise<{ code: string; secret: string; seat: "w" | "b" } | null>;
 
 const json = (data: unknown, status = 200) =>
@@ -143,7 +144,36 @@ export async function social(req: Request, env: SocialEnv, path: string[], makeR
     return json({ week, ends: end, rows });
   }
 
+  // the global board: GET ?board=week|all
+  if (route === "global" && req.method === "GET") {
+    const board = new URL(req.url).searchParams.get("board") === "all" ? "all" : "week";
+    return json(await globalBoard(env, id, board));
+  }
+
   if (req.method !== "POST") return no("not found", 404);
+
+  // "Show me on the global board" (off by default); the opaque board_ref is made on the first opt-in
+  if (route === "global/optin") {
+    const on = body.on === true;
+    const ref = [...crypto.getRandomValues(new Uint8Array(9))].map((b) => b.toString(16).padStart(2, "0")).join("");
+    await db.prepare("UPDATE profiles SET global = ?, board_ref = COALESCE(board_ref, ?) WHERE user_id = ?").bind(on ? 1 : 0, ref, id).run();
+    // either way the cached tops are stale now: off leaves the board at once, on appears at once
+    await dropBoardCache();
+    return json({ shown: on });
+  }
+  // a report from a global board row (no friend code there: the row's opaque ref)
+  if (route === "report" && typeof body.ref === "string") {
+    const target = await db.prepare("SELECT user_id FROM profiles WHERE board_ref = ? AND global = 1").bind(body.ref).first<{ user_id: string }>();
+    if (!target) return no("That player is no longer on the board.", 404);
+    if (target.user_id === id) return no("That's you.", 400);
+    const reason = String(body.reason ?? "");
+    if (!REASONS.includes(reason)) return no("Pick a reason.", 400);
+    const recent = await db.prepare("SELECT COUNT(*) AS n FROM reports WHERE reporter = ? AND at > ?").bind(id, Date.now() - 86400_000).first<{ n: number }>();
+    if ((recent?.n ?? 0) >= 10) return no("Too many reports today.", 429);
+    await db.prepare("INSERT INTO reports (reporter, reported, reason, note, at) VALUES (?, ?, ?, ?, ?)").bind(id, target.user_id, reason, `[global board] ${String(body.note ?? "")}`.slice(0, 300), Date.now()).run();
+    return json({ reported: true });
+  }
+
   const code = String(body.code ?? "").toUpperCase().trim();
 
   if (route === "invite/answer") {

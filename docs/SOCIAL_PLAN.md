@@ -108,3 +108,51 @@ That is under 10 % of every Free limit. The first limit we would reach is DO req
   - Invites: deleted after 1 day.
   - Everything goes when the account is deleted.
 - `privacy.html` gets these sections; a new `terms.html` holds the rules.
+
+## Phase 3 · Global leaderboard (built 27 Dec 2026)
+
+**Source:** server-verified data only. The room Durable Object writes `online_results` when a game between two signed-in accounts ends. Nothing self-reported (XP, puzzles) is used.
+
+**When a game counts** (`worker/src/global.ts`, `counted = 1`):
+- It lasted at least **20 plies** (10 moves each). This stops "resign at move 1" farming.
+- It was between two **different accounts**.
+- It is among the **first 3 counted games of that pair this week**.
+- A counted game moves both ratings and the weekly board. Shorter games stay in `online_results` (friends' board) but count nowhere globally.
+
+**Who appears:**
+- Only players who switch on **"Show me on the global board"** (off by default; Friends › Leaderboard › Global).
+- **This week:** counted wins, and counted games against at least **2 different players** that week.
+- **All time:** at least **5 counted games** against at least **3 different players**.
+- The thresholds are Worker vars (`BOARD_MIN_PLIES`, `BOARD_MIN_OPPONENTS_WEEK`, `BOARD_MIN_OPPONENTS_ALL`, `BOARD_MIN_GAMES`); the defaults are in code. The local test lowers the opponent and game minimums to 1, because it has only two players.
+
+**All time = Elo, not raw wins:**
+- Raw wins reward volume and farming the same weak friends. A rating rewards beating stronger players and doesn't grow with game count alone.
+- The rules: start 1200, K = 40 for a player's first 20 counted games, then 20; draws count half.
+- Glicko would add a rating deviation per player. At our size that is more state for little gain; it can replace Elo later from the same results.
+- The board shows the rating plus the number of games.
+
+**Tables (D1 migration `0003_global.sql`):**
+- `online_results` gains `plies` and `counted`.
+- `profiles` gains `global` (opt-in) and `board_ref` (an opaque id, so a board row can be reported without exposing a friend code).
+- `ratings` (rating, games, distinct opponents).
+- `global_week` (counted wins, games, distinct opponents per week).
+- Both new tables are updated as each game ends, so a board request never scans all results.
+- The distinct-opponent counts grow when a pair's first counted game ever (or that week) happens. After the 1-year result cleanup, a pair that plays again can add 1 again; that is acceptable.
+
+**API:**
+- `GET /api/social/global?board=week|all` returns the top 50 (usernames, value, games, ref), the rules and your own line: shown, eligible, rank even outside the top 50, value, games, opponents.
+- `POST /api/social/global/optin {on}`. Opting out clears the cache, so you leave the board at once.
+- `POST /api/social/report {ref, reason, note}` reports from a board row; it is stored like other reports. Blocked players are still listed; the board has no invite or add.
+
+**Cache and Free plan:**
+- The top 50 of each board is cached for 60 s with the Workers Cache API. That is at most 2 × 1,440 = 2,880 top queries a day, each reading about 50–200 rows through the rank indexes: under 0.6 M of the 5 M daily D1 reads.
+- Your own line is per request: one row read plus, if you are shown and eligible, a count of better players (index range). At 1,000 board views a day with 2,000 eligible players, that is at most about 2 M reads in the worst case (everyone at the bottom), typically far less.
+- Writes: 4 rows per counted game.
+
+**Retention:**
+- Ratings: while the account exists.
+- `global_week`: 12 weeks (daily cron).
+- Results: 1 year.
+- Deletion removes the ratings and global_week rows and unlinks the results.
+
+**Note:** the friends' weekly board still counts every online win between friends (at most 3 per opponent a week, no length rule): it is among friends and for fun. The global rules apply only to the global board.

@@ -121,6 +121,19 @@ export const invite = (code: string) =>
   }>;
 export const answerInvite = (id: string, accept: boolean) => apiCall<{ room?: string }>("social/invite/answer", "POST", { id, accept }) as R<{ room?: string }>;
 
+export type GlobalRow = { username: string; ref: string; value: number; games: number; opponents: number };
+export type GlobalBoard = {
+  board: "week" | "all";
+  week: string;
+  ends: string;
+  rules: { minOpponents: number; minGames?: number; minPlies: number };
+  rows: GlobalRow[];
+  me: { shown: boolean; ref: string | null; value: number; games: number; opponents: number; eligible: boolean; rank: number | null };
+};
+export const getGlobal = (board: "week" | "all") => apiCall<GlobalBoard>(`social/global?board=${board}`) as R<GlobalBoard>;
+export const setGlobalShown = (on: boolean) => apiCall<{ shown: boolean }>("social/global/optin", "POST", { on }) as R<{ shown: boolean }>;
+export const reportRow = (ref: string, reason: string, note: string) => apiCall("social/report", "POST", { ref, reason, note }) as R<object>;
+
 /** "LEGIO-7KQ2" → the link a friend opens. */
 export const friendLink = (code: string) => `${location.origin}/?friend=${code}`;
 /** A friend code from what was typed or pasted: "legio-7kq2", "LEGIO7KQ2" or a whole ?friend= link. */

@@ -46,8 +46,8 @@ async function phone(theme, email, seed) {
   page.email = email;
   page.shot = async (n, sel) => {
     if (sel) {
-      await page.locator(sel).first().scrollIntoViewIfNeeded();
-      await page.evaluate(() => window.scrollBy(0, -70));
+      // centre the target: the bottom tab bar would cover an element scrolled only to the edge
+      await page.locator(sel).first().evaluate((e) => e.scrollIntoView({ block: "center" }));
     }
     await page.waitForTimeout(250);
     const vw = page.viewportSize().width;
@@ -158,6 +158,7 @@ await white.waitForSelector(".status--end", { timeout: 20000 });
 await white.waitForTimeout(600);
 const res = d1(`SELECT COUNT(*) AS n FROM online_results WHERE room = '${roomA}' AND draw = 0 AND winner_id IS NOT NULL AND loser_id IS NOT NULL`);
 ok(res[0].n === 1, "the room recorded the result for the board");
+ok(d1(`SELECT counted FROM online_results WHERE room = '${roomA}'`)[0].counted === 0, "global: a 1-ply resignation does not count");
 
 // self-reported XP: A earns 80 XP (as the app would) and saves
 await A.goto(`${BASE}/?view=friends`);
@@ -174,6 +175,88 @@ await B.waitForSelector(".fboard tbody tr");
 await B.shot("board", "#f-board");
 const winsWhite = await (aWhite ? A : B).locator(".fboard__me td").last().textContent();
 ok(winsWhite.trim() === "1", "the winner's board row shows 1 online win");
+
+// global board: a full 20-ply game counts (Elo + this week); both players opt in and appear
+await A.waitForSelector(`.frow:has-text("${NAME_B}") .dot--on`, { timeout: 15000 });
+await A.getByRole("button", { name: `Invite ${NAME_B} to a game` }).click();
+await A.waitForURL(/room=/);
+await B.waitForSelector(".invite-modal", { timeout: 15000 });
+await B.getByRole("button", { name: "Accept" }).click();
+await B.waitForURL(/room=/);
+const room2 = new URL(A.url()).searchParams.get("room");
+await A.waitForFunction(() => /Your move|thinking/.test(document.querySelector(".status")?.textContent ?? ""), null, { timeout: 20000 });
+const a2White = /Your move/.test(await status(A));
+const W2 = a2White ? A : B;
+const B2 = a2White ? B : A;
+const LINE = ["e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "f8c5", "c2c3", "g8f6", "d2d3", "d7d6", "e1g1", "e8g8", "f1e1", "a7a6", "a2a4", "h7h6", "h2h3", "f8e8", "b1d2", "c8e6"];
+for (let i = 0; i < LINE.length; i++) {
+  const p = i % 2 === 0 ? W2 : B2;
+  await p.waitForFunction(() => /Your move/.test(document.querySelector(".status")?.textContent ?? ""), null, { timeout: 20000 });
+  await p.getByRole("button", { name: new RegExp(`^${LINE[i].slice(0, 2)}( |$)`) }).click();
+  await p.getByRole("button", { name: new RegExp(`^${LINE[i].slice(2, 4)}( |$)`) }).click();
+}
+await B2.waitForFunction(() => /Your move/.test(document.querySelector(".status")?.textContent ?? ""), null, { timeout: 20000 });
+await B2.getByRole("button", { name: "Resign" }).click();
+await B2.getByRole("button", { name: /Tap again/ }).click();
+await W2.waitForSelector(".status--end", { timeout: 20000 });
+await W2.waitForTimeout(800);
+const g2 = d1(`SELECT counted, plies FROM online_results WHERE room = '${room2}'`)[0];
+ok(g2.counted === 1 && g2.plies === 20, `global: the 20-ply game counts (${JSON.stringify(g2)})`);
+const winnerName = a2White ? NAME_A : NAME_B;
+const loserName = a2White ? NAME_B : NAME_A;
+async function openGlobal(p, optIn) {
+  await p.goto(`${BASE}/?view=friends`);
+  await p.waitForSelector("#f-board");
+  await p.getByRole("radio", { name: "Global" }).click();
+  const sw = p.getByRole("switch", { name: /Show me on the global board/ });
+  await sw.waitFor();
+  if (optIn && (await sw.getAttribute("aria-checked")) !== "true") {
+    await sw.click();
+    await p.waitForSelector('[role="switch"][aria-checked="true"]:has-text("Show me on the global board")');
+  }
+}
+// before opting in: hidden, and nobody listed
+for (const p of [A, B]) {
+  await openGlobal(p, false);
+  await p.waitForSelector(".gboard__me b");
+  ok(/hidden/.test(await p.locator(".gboard__me").textContent()), `${p.theme}: global board hidden until you opt in`);
+  await p.shot("global-optin-off", ".gboard");
+}
+await openGlobal(W2, true);
+await openGlobal(B2, true);
+await W2.reload();
+await W2.getByRole("radio", { name: "Global" }).click();
+await W2.waitForSelector(`.gboard__table th:has-text("${winnerName}")`, { timeout: 10000 });
+ok((await W2.locator(".gboard__table tbody tr").count()) === 1, "global week: only the winner has counted wins");
+ok(/#1/.test(await W2.locator(".gboard__me").textContent()), "global week: your position #1");
+for (const p of [A, B]) {
+  await p.reload();
+  await p.getByRole("radio", { name: "Global" }).click();
+  await p.waitForSelector(".gboard__table");
+  await p.shot("global-week", ".gboard");
+  await p.getByRole("radio", { name: "All time" }).click();
+  await p.waitForSelector(`.gboard__table th:has-text("${loserName}")`);
+  await p.shot("global-alltime", ".gboard");
+  await p.locator(".gboard__me").scrollIntoViewIfNeeded();
+  await p.shot("global-position", ".gboard__me");
+}
+const rates = d1(`SELECT p.username, ROUND(r.rating) AS r FROM ratings r JOIN profiles p ON p.user_id = r.user_id WHERE p.username IN ('${NAME_A}', '${NAME_B}')`);
+ok(rates.find((x) => x.username === winnerName)?.r === 1220 && rates.find((x) => x.username === loserName)?.r === 1180, `all time: Elo 1220 / 1180 (${JSON.stringify(rates)})`);
+// a report from a board row (opaque ref, no friend code on the board)
+const loserPage = a2White ? B : A;
+await loserPage.getByRole("button", { name: `Report ${winnerName}` }).click();
+await loserPage.getByRole("radio", { name: "Spam" }).click();
+await loserPage.getByRole("button", { name: "Send the report" }).click();
+await loserPage.waitForSelector("text=We'll review the report.");
+ok(d1("SELECT COUNT(*) AS n FROM reports WHERE note LIKE '[global board]%'")[0].n >= 1, "global: report from a board row stored");
+ok(!(await A.locator(".gboard").textContent()).includes("LEGIO-"), "global: no friend codes on the board");
+await A.setViewportSize({ width: 360, height: 780 });
+await A.reload();
+await A.getByRole("radio", { name: "Global" }).click();
+await A.waitForSelector(".gboard__table");
+await A.shot("360-global", ".gboard");
+await A.setViewportSize({ width: 390, height: 844 });
+await A.getByRole("radio", { name: "Friends" }).click();
 
 // 360 px: the friends list and board fit
 await A.setViewportSize({ width: 360, height: 780 });
@@ -231,9 +314,9 @@ await B.getByRole("button", { name: "Delete my account" }).click();
 await B.getByRole("button", { name: /Tap again/ }).click();
 await B.waitForSelector("text=Your account and its saved progress are deleted");
 const left = d1(
-  `SELECT (SELECT COUNT(*) FROM profiles WHERE username_lc = '${NAME_B.toLowerCase()}') AS p, (SELECT COUNT(*) FROM blocks WHERE blocker NOT IN (SELECT id FROM users) OR blocked NOT IN (SELECT id FROM users)) AS b, (SELECT COUNT(*) FROM friendships WHERE a NOT IN (SELECT id FROM users) OR b NOT IN (SELECT id FROM users)) AS f, (SELECT COUNT(*) FROM friend_requests WHERE from_id NOT IN (SELECT id FROM users) OR to_id NOT IN (SELECT id FROM users)) AS r, (SELECT COUNT(*) FROM reports WHERE reporter NOT IN (SELECT id FROM users) OR reported NOT IN (SELECT id FROM users)) AS rp, (SELECT COUNT(*) FROM invites WHERE from_id NOT IN (SELECT id FROM users) OR to_id NOT IN (SELECT id FROM users)) AS i, (SELECT COUNT(*) FROM weekly WHERE user_id NOT IN (SELECT id FROM users)) AS w, (SELECT COUNT(*) FROM online_results WHERE (winner_id IS NOT NULL AND winner_id NOT IN (SELECT id FROM users)) OR (loser_id IS NOT NULL AND loser_id NOT IN (SELECT id FROM users))) AS o`,
+  `SELECT (SELECT COUNT(*) FROM profiles WHERE username_lc = '${NAME_B.toLowerCase()}') AS p, (SELECT COUNT(*) FROM blocks WHERE blocker NOT IN (SELECT id FROM users) OR blocked NOT IN (SELECT id FROM users)) AS b, (SELECT COUNT(*) FROM friendships WHERE a NOT IN (SELECT id FROM users) OR b NOT IN (SELECT id FROM users)) AS f, (SELECT COUNT(*) FROM friend_requests WHERE from_id NOT IN (SELECT id FROM users) OR to_id NOT IN (SELECT id FROM users)) AS r, (SELECT COUNT(*) FROM reports WHERE reporter NOT IN (SELECT id FROM users) OR reported NOT IN (SELECT id FROM users)) AS rp, (SELECT COUNT(*) FROM invites WHERE from_id NOT IN (SELECT id FROM users) OR to_id NOT IN (SELECT id FROM users)) AS i, (SELECT COUNT(*) FROM weekly WHERE user_id NOT IN (SELECT id FROM users)) AS w, (SELECT COUNT(*) FROM ratings WHERE user_id NOT IN (SELECT id FROM users)) AS rt, (SELECT COUNT(*) FROM global_week WHERE user_id NOT IN (SELECT id FROM users)) AS gw, (SELECT COUNT(*) FROM online_results WHERE (winner_id IS NOT NULL AND winner_id NOT IN (SELECT id FROM users)) OR (loser_id IS NOT NULL AND loser_id NOT IN (SELECT id FROM users))) AS o`,
 )[0];
-ok(left.p === 0 && left.b === 0 && left.f === 0 && left.r === 0 && left.rp === 0 && left.i === 0 && left.w === 0 && left.o === 0, `deletion wiped B's social rows ${JSON.stringify(left)}`);
+ok(left.p === 0 && left.b === 0 && left.f === 0 && left.r === 0 && left.rp === 0 && left.i === 0 && left.w === 0 && left.rt === 0 && left.gw === 0 && left.o === 0, `deletion wiped B's social rows ${JSON.stringify(left)}`);
 
 await browser.close();
 if (errors.length) throw new Error(`problems:\n${errors.join("\n")}`);
