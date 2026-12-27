@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
+import { ScreenHead } from "./ScreenHead";
 import { Chess, type Square } from "chess.js";
 import { Board } from "./Board";
 import { MoveList } from "./Play";
-import { Logo } from "./Ui";
+
 import { fromFen } from "../lib/position";
 import { joinRoom, type RoomState } from "../lib/online";
 import { roomLink } from "../state";
@@ -192,10 +193,6 @@ export function Online({ code, onNewGame }: { code: string; onNewGame: () => voi
 
 function Head({ conn }: { conn?: string }) {
   return (
-    <header className="screen-head">
-      <Logo />
-      <h1 className="screen-title">Play online</h1>
-      {conn && conn !== "open" ? <span className="dim">{conn === "reconnecting" ? "Reconnecting…" : "Connecting…"}</span> : null}
-    </header>
+    <ScreenHead title="Play online" extra={conn && conn !== "open" ? <span className="dim">{conn === "reconnecting" ? "Reconnecting…" : "Connecting…"}</span> : null} />
   );
 }

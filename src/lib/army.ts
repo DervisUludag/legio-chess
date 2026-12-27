@@ -20,7 +20,8 @@ export const kindsOf = (c: Record<Kind, number>) => ARMY_ORDER.filter((k) => c[k
 
 /**
  * The army's signature piece: the highest-value type the other side lacks or has fewer of
- * (tie: value, then the larger count, then the bishop). Same armies: their highest-value type.
+ * (tie: value, then the larger count, then the bishop). Same armies, or more pawns only: the army's
+ * highest-value type.
  * A lone king: "K".
  */
 export function signature(board: Board, side: Color): Kind {
@@ -28,7 +29,10 @@ export function signature(board: Board, side: Color): Kind {
   const theirs = counts(board, side === "w" ? "b" : "w");
   const better = (a: Kind, b: Kind) => RANK[a] - RANK[b] || mine[a] - mine[b] || (a === "B" ? 1 : b === "B" ? -1 : 0);
   const pick = (list: Kind[]) => list.reduce<Kind | null>((best, k) => (!best || better(k, best) > 0 ? k : best), null);
-  return pick(ARMY_ORDER.filter((k) => mine[k] > theirs[k])) ?? pick(kindsOf(mine)) ?? "K";
+  // An army that only has more pawns isn't a "pawn army": a pawn emblem is used only when the army has
+  // nothing but pawns (8 Pawns vs a Queen); otherwise it falls back to its own highest piece.
+  const pieces = kindsOf(mine).some((k) => k !== "P");
+  return pick(ARMY_ORDER.filter((k) => mine[k] > theirs[k] && !(k === "P" && pieces))) ?? pick(kindsOf(mine)) ?? "K";
 }
 
 /** "5 Knights", "The Queen", "Queen + 8 Pawns", "2 Rooks + Bishop", "15 Pieces", "Lone King". */

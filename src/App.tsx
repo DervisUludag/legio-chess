@@ -6,7 +6,7 @@ import { Home } from "./components/Home";
 import { Learn } from "./components/Learn";
 import { Puzzles } from "./components/Lamps";
 import { Online } from "./components/Online";
-import { RankBadge, RankUp } from "./components/Rank";
+import { RankUp } from "./components/Rank";
 import { Play } from "./components/Play";
 import { Settings } from "./components/Settings";
 import { ShareModal } from "./components/ShareModal";
@@ -173,7 +173,6 @@ export default function App() {
         })}
       </nav>
 
-      {tab === "home" ? null : <RankBadge />}
       <Drawer
         open={drawer}
         current={tab === "sim" ? "build" : tab === "online" ? "play" : tab}

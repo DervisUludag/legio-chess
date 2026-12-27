@@ -37,13 +37,14 @@ export function Drawer({ open, current, onClose, onNav, onSettings }: Props) {
       <div className="drawer__scrim" onClick={onClose} />
       <div className="drawer__panel" id="drawer" role="dialog" aria-modal="true" aria-label="Menu" ref={panel}>
         <div className="drawer__head">
-          <Logo />
-          <span className="drawer__brand">
-            <span className="word-legio">Legio</span> <span className="word-chess">Chess</span>
-          </span>
           <button type="button" className="iconbtn" onClick={onClose} aria-label="Close the menu">
             ×
           </button>
+          <span className="drawer__brand">
+            <span className="word-legio">Legio</span> <span className="word-chess">Chess</span>
+          </span>
+          <img className="drawer__coin" src={rankImg(i)} alt="" />
+          <Logo />
         </div>
         <div className="drawer__rank">
           <img src={rankImg(i)} alt="" />

@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
+import { ScreenHead } from "./ScreenHead";
 import { Chess, type Square } from "chess.js";
 import { Board } from "./Board";
 import { EngineInfo } from "./EngineInfo";
-import { Logo, Seg, Standards, saveLevel, savedLevel } from "./Ui";
+import { Seg, Standards, saveLevel, savedLevel } from "./Ui";
 import { DEPTHS, Engine, LEVELS } from "../lib/engine";
 import { fromFen, STANDARD_FEN, toFen } from "../lib/position";
 import { applyUci, endOf } from "../lib/sim";
@@ -356,11 +357,7 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel, on
 
   return (
     <section className="view play">
-      <header className="screen-head">
-        <Logo />
-        <h1 className="screen-title">{friend ? "Play a friend" : "Play"}</h1>
-        {started && !friend ? <span className="dim">{exactDepth ? `Depth ${exactDepth}` : `Level ${level}/10`}</span> : null}
-      </header>
+      <ScreenHead title={friend ? "Play a friend" : "Play"} extra={started && !friend ? <span className="dim">{exactDepth ? `Depth ${exactDepth}` : `Level ${level}/10`}</span> : null} />
 
       <div className={`board-wrap${started && !over ? " board-wrap--sticky" : ""}`}>
         <Board

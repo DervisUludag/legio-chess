@@ -738,3 +738,18 @@ html[data-metal] .btn--primary:active::after { animation: legio-sweep-once 0.5s 
 .compare .ink-a, .compare .ink-b { font-weight: 700; }
 .compare b.ink-a { color: var(--ink-a); }
 .compare b.ink-b { color: var(--ink-b); }
+
+/* Shared screen header (ScreenHead): [☰] title … [rank coin] [logo at the far right], like Home */
+.screen-head { gap: 8px; padding-right: 0; margin-right: -12px; min-height: 52px; padding-top: max(4px, env(safe-area-inset-top)); }
+.screen-head .screen-title, .screen-head .screen-sub { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.screen-head .screen-sub { margin: 0; }
+.screen-head .btn--sm, .screen-head > span.dim { flex: none; white-space: nowrap; }
+.screen-head .rank-btn--inline { width: 40px; height: 40px; }
+.screen-head .rank-btn--inline img { width: 34px; height: 34px; }
+@media (max-width: 374px) { .screen-head .screen-title { font-size: 19px; letter-spacing: 0.02em; } .screen-head { gap: 6px; } }
+.screen-head__end { flex: none; display: flex; align-items: center; gap: 6px; }
+.screen-head__end .scutum { width: 38px; }
+.screen-head .iconbtn--back { flex: none; margin-left: -6px; }
+.drawer__coin { width: 34px; height: 34px; flex: none; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5)); }
+.drawer__head .scutum { width: 34px; }
+.drawer__head .iconbtn { flex: none; margin-left: -10px; }

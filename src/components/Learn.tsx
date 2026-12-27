@@ -1,5 +1,6 @@
 import { useReducer, useState } from "react";
-import { Logo, ROMAN, ShortChip } from "./Ui";
+import { ScreenHead } from "./ScreenHead";
+import { ROMAN, ShortChip } from "./Ui";
 import { CastlingLesson, EngineLesson, MovesLesson, NotationLesson, ValuesLesson } from "./LessonNotes";
 import { AugurStop, BattleStop, CampStop, MarchStop, PayStop, SignalStop } from "./Stops";
 import { LESSONS, marchState, STITCH_TOTAL, stitchesOf, type LessonId } from "../lib/progress";
@@ -41,14 +42,18 @@ export function Learn({ initial = null }: { initial?: LessonId | null }) {
     const next = LESSONS[i + 1];
     return (
       <section className="view learn">
-        <header className="screen-head">
-          <button type="button" className="iconbtn iconbtn--back" onClick={() => setOpen(null)} aria-label="Back to the map">
-            ←
-          </button>
-          <h1 className="screen-title">
-            {ROMAN[i]} · {lesson.stop}
-          </h1>
-        </header>
+        <ScreenHead
+          lead={
+            <button type="button" className="iconbtn iconbtn--back" onClick={() => setOpen(null)} aria-label="Back to the map">
+              ←
+            </button>
+          }
+          title={
+            <>
+              {ROMAN[i]} · {lesson.stop}
+            </>
+          }
+        />
         <p className="learn-task">
           <b>{lesson.title}.</b> {lesson.task}
         </p>
@@ -92,10 +97,7 @@ export function Learn({ initial = null }: { initial?: LessonId | null }) {
 
   return (
     <section className="view learn">
-      <header className="screen-head">
-        <Logo />
-        <h1 className="screen-title">Learn</h1>
-      </header>
+      <ScreenHead title="Learn" />
       <>
         <div className="march" role="group" aria-label="Signifer's March: six stops">
           <img className="march__art" src="/game/march.webp" alt="" width={780} height={1404} />

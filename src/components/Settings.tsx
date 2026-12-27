@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Logo, PointsToggle } from "./Ui";
+import { ScreenHead } from "./ScreenHead";
+import { PointsToggle } from "./Ui";
 import { exportCode, importCode } from "../lib/backup";
 import { CHANNEL } from "../lib/links";
 import { completeSignIn, deleteAccount, sendLink, signOutCloud, useCloud } from "../lib/cloud";
@@ -26,13 +27,14 @@ export function Settings({ onBack, section = null }: { onBack: () => void; secti
   };
   return (
     <section className="view about">
-      <header className="screen-head">
-        <Logo />
-        <h1 className="screen-title">Settings</h1>
-        <button type="button" className="btn btn--sm" onClick={onBack}>
-          Done
-        </button>
-      </header>
+      <ScreenHead
+        title="Settings"
+        extra={
+          <button type="button" className="btn btn--sm" onClick={onBack}>
+            Done
+          </button>
+        }
+      />
 
       {cloudOn ? (
         <>

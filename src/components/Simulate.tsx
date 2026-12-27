@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
+import { ScreenHead } from "./ScreenHead";
 import { Chess } from "chess.js";
 import { Board } from "./Board";
 import { EngineInfo } from "./EngineInfo";
-import { Logo, Seg, ShortChip, budgetOf } from "./Ui";
+import { Seg, ShortChip, budgetOf } from "./Ui";
 import { Vexillum, VsMedal } from "./Vexillum";
 import { DEPTHS, Engine, SIM_SPEEDS, WATCH_SPEEDS } from "../lib/engine";
 import { fromFen, mirror, toFen, type Board as BoardMap } from "../lib/position";
@@ -218,12 +219,14 @@ export function Simulate({ battle, onEdit, onShare, guess, autostart, initialCou
 
   return (
     <section className="view sim">
-      <header className="result-head">
-        <p className="dim">
-          {battle.title} · {count} game{count === 1 ? "" : "s"}
-        </p>
-        <Logo />
-      </header>
+      <ScreenHead
+        small
+        title={
+          <>
+            {battle.title} · {count} game{count === 1 ? "" : "s"}
+          </>
+        }
+      />
 
       {finished && !replay ? (
         <>

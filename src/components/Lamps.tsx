@@ -1,6 +1,7 @@
 import { useReducer, useState } from "react";
+import { ScreenHead } from "./ScreenHead";
 import { PuzzleBoard } from "./PuzzleBoard";
-import { Logo } from "./Ui";
+
 import { lampState, lightToday, solveExtra, type Lamp } from "../lib/lamps";
 import { dailyPuzzle, PUZZLES } from "../lib/puzzles";
 
@@ -110,10 +111,7 @@ export function SevenLamps() {
 export function Puzzles() {
   return (
     <section className="view puzzles">
-      <header className="screen-head">
-        <Logo />
-        <h1 className="screen-title">Puzzles</h1>
-      </header>
+      <ScreenHead title="Puzzles" />
       <SevenLamps />
     </section>
   );

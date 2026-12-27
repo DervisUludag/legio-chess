@@ -1,8 +1,9 @@
 import { useMemo, useState } from "react";
+import { ScreenHead } from "./ScreenHead";
 import { Board } from "./Board";
 import { EngineInfo } from "./EngineInfo";
 import { pieceUrl, usePieceSet } from "../lib/pieces";
-import { GLYPH, Logo, ShortChip, budgetOf, fmtPts, pointsOf } from "./Ui";
+import { GLYPH, ShortChip, budgetOf, fmtPts, pointsOf } from "./Ui";
 import { Vexillum, VsMedal } from "./Vexillum";
 import { armyName } from "../lib/army";
 import { addLimit, clearBoard, mirrorArmy, quickRemoveSquare, quickSquare } from "../lib/quickadd";
@@ -220,10 +221,7 @@ export function Builder({ battle, setBattle, onPlay, onRun, onSimulate, onShare 
 
   return (
     <section className="view builder">
-      <header className="screen-head">
-        <Logo />
-        <h1 className="screen-title">Edit armies</h1>
-      </header>
+      <ScreenHead title="Edit armies" />
 
       <div className="duel duel--vex duel--edit">
         {(["w", "b"] as Color[]).map((s) => (

@@ -49,7 +49,7 @@ for (const theme of THEMES)
     await page.waitForSelector(".masthead--row");
     await page.evaluate(() => document.fonts.ready);
     await page.waitForTimeout(400);
-    const clash = await page.evaluate(() => {
+    const clash = await page.evaluate((vw) => {
       const r = (s) => document.querySelector(s).getBoundingClientRect();
       const menu = r(".menu-btn"), title = r(".masthead__title"), coin = r(".rank-btn"), logo = r(".masthead .scutum, .masthead .logo");
       const words = [...document.querySelectorAll(".masthead__title span")].map((e) => e.getBoundingClientRect());
@@ -57,15 +57,73 @@ for (const theme of THEMES)
       if (words.some((w) => w.right > coin.left - 2)) out.push("wordmark runs into the rank coin");
       if (title.left < menu.right) out.push("wordmark under the menu button");
       if (coin.right > logo.left + 1) out.push("coin overlaps the logo");
-      if (logo.right > innerWidth) out.push("logo off screen");
+      if (logo.right > vw) out.push("logo off screen");
       if (words.length !== 2 || words[0].top === words[1].top) out.push("wordmark not stacked");
-      if (document.documentElement.scrollWidth > innerWidth) out.push("page wider than the screen");
+      if (document.documentElement.scrollWidth > vw) out.push("page wider than the screen");
       return out;
-    });
+    }, width);
     if (clash.length) errors.push(`${theme} home ${width}: ${clash.join(", ")}`);
     await page.screenshot({ path: `${OUT}${theme}-home-header-${width}.png` });
     await ctx.close();
   }
+
+// Every screen's header at 360 and 390 px: [☰] title … [coin] [logo], no overlap, nothing off screen
+const SCREENS = [
+  ["battle-setup", "/?battle=queen-vs-knight-bishop-3-pawns&view=sim"],
+  ["edit", "/?battle=queen-vs-knight-bishop-3-pawns"],
+  ["play", "/?view=play"],
+  ["settings", "/?view=about"],
+  ["learn", "tab:Learn"],
+  ["puzzles", "drawer:Puzzles"],
+  ["drawer", "drawer"],
+];
+for (const theme of THEMES)
+  for (const width of [360, 390])
+    for (const [name, where] of SCREENS) {
+      const ctx = await browser.newContext({ viewport: { width, height: 800 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+      await ctx.addInitScript((t) => localStorage.setItem("legio.theme", t), theme);
+      const page = await ctx.newPage();
+      page.on("console", (m) => m.type() === "error" && errors.push(`${theme} ${name} ${width}: ${m.text()}`));
+      await page.goto(`${BASE}${where.startsWith("/") ? where : "/"}`);
+      await page.waitForSelector(".tabbar");
+      if (where.startsWith("tab:")) await page.locator(".tabbar__item", { hasText: where.slice(4) }).click();
+      if (where.startsWith("drawer")) {
+        await page.getByRole("button", { name: "Menu" }).click();
+        await page.waitForTimeout(400);
+        if (where.includes(":")) {
+          await page.locator(".drawer__panel button, .drawer__panel a", { hasText: where.split(":")[1] }).first().click();
+          await page.waitForTimeout(400);
+        }
+      }
+      await page.evaluate(() => document.fonts.ready);
+      await page.waitForTimeout(500);
+      const issues = await page.evaluate(([drawer, vw]) => {
+        const head = document.querySelector(drawer ? ".drawer__head" : ".screen-head");
+        if (!head) return ["no header"];
+        const out = [];
+        const kids = [...head.children].filter((e) => e.getBoundingClientRect().width > 0);
+        for (let i = 1; i < kids.length; i++) {
+          const a = kids[i - 1].getBoundingClientRect(), b = kids[i].getBoundingClientRect();
+          if (a.right > b.left + 0.5) out.push(`${kids[i - 1].className || kids[i - 1].tagName} overlaps ${kids[i].className || kids[i].tagName}`);
+        }
+        const last = kids[kids.length - 1].getBoundingClientRect();
+        if (last.right > vw) out.push("header end off screen");
+        const title = head.querySelector(".screen-title, .screen-sub");
+        if (title && title.getBoundingClientRect().width < 60) out.push("title squeezed");
+        const end = head.querySelector(".screen-head__end, .scutum, .logo");
+        if (!drawer && !head.querySelector(".screen-head__end .rank-btn")) out.push("no rank coin in the header");
+        if (!drawer) {
+          const menu = document.querySelector(".menu-btn").getBoundingClientRect();
+          if (kids[0].getBoundingClientRect().left < menu.right - 0.5) out.push("title under the menu button");
+        }
+        if (document.querySelectorAll(".rank-btn").length !== (drawer ? 1 : 1)) out.push(`${document.querySelectorAll(".rank-btn").length} rank coins`);
+        if (document.documentElement.scrollWidth > vw) out.push("page wider than the screen");
+        return end ? out : [...out, "no logo"];
+      }, [name === "drawer", width]);
+      if (issues.length) errors.push(`${theme} ${name} ${width}: ${issues.join(", ")}`);
+      await page.screenshot({ path: `${OUT}${theme}-head-${name}-${width}.png`, clip: { x: 0, y: 0, width, height: 140 } });
+      await ctx.close();
+    }
 
 // The army editor: preset, Clear, building two custom armies with the steppers
 for (const theme of THEMES) {
