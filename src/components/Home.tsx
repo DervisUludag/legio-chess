@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Flag, Logo, ShortChip, budgetOf, fmtPts, pointsOf } from "./Ui";
+import { Logo, ShortChip, budgetOf } from "./Ui";
+import { Vexillum, VsMedal } from "./Vexillum";
 import { usePointsSystem } from "../lib/values";
 import { dailyPreset, PRESETS, type Preset } from "../lib/battles";
 import { fromFen } from "../lib/position";
@@ -32,8 +33,6 @@ export function Home({ onWatch, onEdit, onPuzzle }: Props) {
     setGuess(next);
   };
   usePointsSystem();
-  const pw = pointsOf(board, "w");
-  const pb = pointsOf(board, "b");
 
   return (
     <section className="view home">
@@ -52,29 +51,14 @@ export function Home({ onWatch, onEdit, onPuzzle }: Props) {
         <h2 id="featured-title" className="display-h">
           {daily.title}
         </h2>
-        <div className="duel">
-          <div className="rod" />
-          <button type="button" className={`duel__side${guess === "A" ? " duel__side--guess" : ""}`} onClick={() => pick("A")} aria-pressed={guess === "A"} aria-label={`Pick ${daily.a}`}>
-            <div className="duel__flag">
-              <Flag board={board} side="w" budget={budget} banner />
-            </div>
-            <span className="duel__name">
-              <span>{daily.a}</span>
-              <b>{fmtPts(pw)}</b>
-            </span>
-          </button>
-          <button type="button" className={`duel__side${guess === "B" ? " duel__side--guess" : ""}`} onClick={() => pick("B")} aria-pressed={guess === "B"} aria-label={`Pick ${daily.b}`}>
-            <div className="duel__flag">
-              <Flag board={board} side="b" budget={budget} banner />
-            </div>
-            <span className="duel__name">
-              <span>{daily.b}</span>
-              <b>{fmtPts(pb)}</b>
-            </span>
-          </button>
-          <span className="vs">vs</span>
+        <div className="duel duel--vex">
+          <Vexillum board={board} side="w" name={daily.a} budget={budget} lit={guess === "A"} seal={guess === "A"} onClick={() => pick("A")} pressed={guess === "A"} verb="Pick" />
+          <Vexillum board={board} side="b" name={daily.b} budget={budget} lit={guess === "B"} seal={guess === "B"} onClick={() => pick("B")} pressed={guess === "B"} verb="Pick" />
+          <VsMedal />
         </div>
-        <p className="dim note">{guess ? `Your pick: ${guess === "A" ? daily.a : daily.b}` : "Who wins? Tap a flag to pick."}</p>
+        <p className={`dim note${guess ? " note--pick" : ""}`} aria-live="polite">
+          {guess ? `Your pick · ${guess === "A" ? daily.a : daily.b}` : "Who wins? Tap a flag to pick."}
+        </p>
         <button type="button" className="btn btn--primary" onClick={() => onWatch(daily, guess)}>
           <span>Watch the fight</span> <span aria-hidden="true">→</span>
         </button>

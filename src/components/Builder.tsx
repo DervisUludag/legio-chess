@@ -2,11 +2,15 @@ import { useMemo, useState } from "react";
 import { Board } from "./Board";
 import { EngineInfo } from "./EngineInfo";
 import { pieceUrl, usePieceSet } from "../lib/pieces";
-import { Flag, GLYPH, Legend, Logo, Seg, ShortChip, budgetOf, fmtPts, pointsOf } from "./Ui";
+import { GLYPH, Logo, ShortChip, budgetOf, fmtPts, pointsOf } from "./Ui";
+import { Vexillum, VsMedal } from "./Vexillum";
+import { armyName } from "../lib/army";
+import { addLimit, clearBoard, mirrorArmy, quickRemoveSquare, quickSquare } from "../lib/quickadd";
 import { stripeValue, usePointsSystem } from "../lib/values";
 import { PRESETS } from "../lib/battles";
-import { counts, fromFen, kingsOnly, mirror, STANDARD_FEN, validate, KIND_NAME, type Board as BoardMap, type Color, type Kind, type Piece } from "../lib/position";
-import { battleFromPreset, customBattle, type Battle } from "../state";
+import { counts, fromFen, mirror, STANDARD_FEN, validate, KIND_NAME, type Board as BoardMap, type Color, type Kind, type Piece } from "../lib/position";
+import { battleFromPreset, type Battle } from "../state";
+import type { Preset } from "../lib/battles";
 
 const TRAY: Kind[] = ["Q", "R", "B", "N", "P"];
 
@@ -34,6 +38,10 @@ export function Builder({ battle, setBattle, onPlay, onRun, onSimulate, onShare 
   const [swapping, setSwapping] = useState(false);
   const [history, setHistory] = useState<Battle[]>([]);
   const [note, setNote] = useState("");
+  // the preset this setup started from: its army names stay while an army still matches it
+  const [origin, setOrigin] = useState<Preset | null>(battle.preset ?? null);
+  // squares filled by "+", per piece (e.g. "wN"), so "−" takes the last one added
+  const [added, setAdded] = useState<Record<string, string[]>>({});
 
   usePointsSystem();
   usePieceSet();
@@ -45,9 +53,44 @@ export function Builder({ battle, setBattle, onPlay, onRun, onSimulate, onShare 
   const selPiece = selected ? board[selected] : undefined;
   const c = counts(board, side);
 
+  const named = (next: BoardMap, from: Preset | null = origin): Battle => {
+    const nameA = armyName(next, "w", from);
+    const nameB = armyName(next, "b", from);
+    return { board: next, title: `${nameA} vs ${nameB}`, nameA, nameB };
+  };
   const commit = (next: BoardMap, msg = "") => {
     setHistory((h) => [...h.slice(-49), battle]);
-    setBattle({ ...customBattle(next), nameA: battle.preset ? battle.nameA : "White army", nameB: battle.preset ? battle.nameB : "Black army" });
+    setBattle(named(next));
+    setNote(msg);
+  };
+
+  const plus = (s: Color, k: Kind) => {
+    const limit = addLimit(board, s, k);
+    if (limit) return setNote(limit);
+    const sq = quickSquare(board, s, k);
+    if (!sq) return setNote(`No free square for a ${KIND_NAME[k].toLowerCase()}. Remove a piece or place it on the board.`);
+    setAdded((a) => ({ ...a, [s + k]: [...(a[s + k] ?? []), sq] }));
+    setSelected(null);
+    setSwapping(false);
+    commit({ ...board, [sq]: `${s}${k}` as Piece }, `${s === "w" ? "White" : "Black"} ${KIND_NAME[k].toLowerCase()} on ${sq}.`);
+  };
+  const minus = (s: Color, k: Kind) => {
+    const sq = quickRemoveSquare(board, s, k, added[s + k] ?? []);
+    if (!sq) return;
+    const next = { ...board };
+    delete next[sq];
+    setAdded((a) => ({ ...a, [s + k]: (a[s + k] ?? []).filter((x) => x !== sq) }));
+    if (selected === sq) setSelected(null);
+    commit(next, `${s === "w" ? "White" : "Black"} ${KIND_NAME[k].toLowerCase()} on ${sq} removed.`);
+  };
+  const startFrom = (next: BoardMap, msg: string, from: Preset | null = origin) => {
+    setHistory((h) => [...h.slice(-49), battle]);
+    setOrigin(from);
+    setBattle(named(next, from));
+    setAdded({});
+    setSelected(null);
+    setTool(null);
+    setSwapping(false);
     setNote(msg);
   };
 
@@ -151,24 +194,27 @@ export function Builder({ battle, setBattle, onPlay, onRun, onSimulate, onShare 
           : "Remove it, swap it, or tap an empty square to move it."
         : "Tap a piece to remove or swap it";
 
-  const sideRow = (s: Color) => {
-    const p = s === "w" ? pw : pb;
-    const name = s === "w" ? battle.nameA : battle.nameB;
+  const steppers = (s: Color) => {
+    const cs = counts(board, s);
+    const who = s === "w" ? "White" : "Black";
     return (
-      <div className={`army-row${s === side ? " army-row--on" : ""}`}>
-        <div className="row-between army-row__t">
-          <span>
-            <b>{s === "w" ? "White" : "Black"}</b> · {name}
-          </span>
-          <span>
-            <b>{fmtPts(p)}</b> pts{p < budget ? ` · ${fmtPts(budget - p)} behind` : ""}
-          </span>
-        </div>
-        <div className="army-row__flag">
-          <Flag board={board} side={s} budget={budget} width={350} />
-        </div>
-        {s === side ? <Legend board={board} side={s} /> : null}
-      </div>
+      <ul className="steppers" aria-label={`${who} pieces`}>
+        {TRAY.map((k) => {
+          const limit = addLimit(board, s, k);
+          return (
+            <li key={k}>
+              <img src={pieceUrl(`${s}${k}`)} alt="" />
+              <button type="button" className="step" onClick={() => minus(s, k)} disabled={!cs[k]} aria-label={`One ${KIND_NAME[k].toLowerCase()} fewer for ${who}`}>
+                −
+              </button>
+              <b>{cs[k]}</b>
+              <button type="button" className="step" onClick={() => plus(s, k)} aria-disabled={Boolean(limit)} title={limit || undefined} aria-label={`One more ${KIND_NAME[k].toLowerCase()} for ${who}`}>
+                +
+              </button>
+            </li>
+          );
+        })}
+      </ul>
     );
   };
 
@@ -177,30 +223,77 @@ export function Builder({ battle, setBattle, onPlay, onRun, onSimulate, onShare 
       <header className="screen-head">
         <Logo />
         <h1 className="screen-title">Edit armies</h1>
-        <button type="button" className="btn btn--primary btn--sm" disabled={errors.length > 0} onClick={onRun}>
-          <span>Run 2 games →</span>
-        </button>
       </header>
-      <p className="dim">{battle.preset ? battle.preset.about : battle.title}</p>
 
-      <Seg
-        label="Army being edited"
-        value={side}
-        onChange={switchSide}
-        options={[
-          { id: "w", label: <><span className="pc">{GLYPH.K}</span> {side === "w" ? "Editing White" : "White"}</> },
-          { id: "b", label: <><span className="pc">{GLYPH.K}</span> {side === "b" ? "Editing Black" : "Black"}</> },
-        ]}
-      />
-
-      {sideRow("w")}
-      <Ruler budget={budget} />
-      {sideRow("b")}
+      <div className="duel duel--vex duel--edit">
+        {(["w", "b"] as Color[]).map((s) => (
+          <Vexillum key={s} board={board} side={s} name={s === "w" ? battle.nameA : battle.nameB} budget={budget} lit={side === s} onClick={() => switchSide(s)} pressed={side === s} verb={`Edit ${s === "w" ? "White" : "Black"}:`} />
+        ))}
+        <VsMedal />
+      </div>
+      <div className="duel-steps">
+        {steppers("w")}
+        {steppers("b")}
+      </div>
       <div className="row-between compare" aria-live="polite">
         <b>{compare}</b>
-        <span className="dim">{hint}</span>
+        <span className="dim">
+          {fmtPts(pw)} – {fmtPts(pb)} pts
+        </span>
       </div>
 
+      <div className="edit-tools" role="toolbar" aria-label="Board tools">
+        <button type="button" className="tool-chip" onClick={undo} disabled={!history.length}>
+          Undo
+        </button>
+        <button type="button" className="tool-chip tool-chip--primary" onClick={() => startFrom(clearBoard(board), "Cleared: kings only.")}>
+          Clear
+        </button>
+        <button type="button" className="tool-chip" onClick={() => startFrom(fromFen(STANDARD_FEN), "Normal chess armies.", null)}>
+          Normal start
+        </button>
+        <button
+          type="button"
+          className="tool-chip"
+          aria-label={`Mirror: copy ${side === "w" ? "White" : "Black"}'s army to ${side === "w" ? "Black" : "White"}`}
+          onClick={() => {
+            const m = mirrorArmy(board, side);
+            startFrom(m.board, `${side === "w" ? "White" : "Black"}'s army copied to the other side${m.dropped ? ` (${m.dropped} piece${m.dropped === 1 ? "" : "s"} had no free square)` : ""}.`);
+          }}
+        >
+          Mirror
+        </button>
+        <button type="button" className="tool-chip" onClick={() => startFrom(mirror(board), "Colours swapped.")}>
+          Swap colours
+        </button>
+      </div>
+      <div className="preset-strip" aria-label="Start from a battle">
+        {PRESETS.map((p) => (
+          <button
+            key={p.slug}
+            type="button"
+            className={`pill${battle.preset?.slug === p.slug ? " pill--on" : ""}`}
+            onClick={() => {
+              setHistory((h) => [...h, battle]);
+              setOrigin(p);
+              setBattle(battleFromPreset(p));
+              setAdded({});
+              setSelected(null);
+              setTool(null);
+              setNote("");
+            }}
+          >
+            {p.title}
+          </button>
+        ))}
+      </div>
+      {note ? (
+        <p className="dim edit-note" aria-live="polite">
+          {note}
+        </p>
+      ) : null}
+
+      <p className="dim">{hint}</p>
       <Board board={board} onSquare={tap} selected={selected} marks={marks} />
 
       <div className="edit-acts">
@@ -221,7 +314,7 @@ export function Builder({ battle, setBattle, onPlay, onRun, onSimulate, onShare 
         </button>
       </div>
 
-      <div className={`tray tray--${side}${swapping ? " tray--swap" : ""}`} role="toolbar" aria-label={`Add ${side === "w" ? "White" : "Black"} pieces`}>
+      <div className={`tray tray--${side}${swapping ? " tray--swap" : ""}`} role="toolbar" aria-label={`Place ${side === "w" ? "White" : "Black"} pieces by hand`}>
         {TRAY.map((k) => (
           <button key={k} type="button" className={`chip-piece${tool === k ? " chip-piece--on" : ""}`} onClick={() => pickTray(k)} aria-pressed={tool === k} aria-label={`${KIND_NAME[k]}, ${fmtPts(stripeValue(k, 1))} points, ${c[k]} on the board`}>
             <img src={pieceUrl(`${side}${k}`)} alt="" />
@@ -232,11 +325,6 @@ export function Builder({ battle, setBattle, onPlay, onRun, onSimulate, onShare 
           </button>
         ))}
       </div>
-      {note ? (
-        <p className="dim" aria-live="polite">
-          {note}
-        </p>
-      ) : null}
 
       {errors.length ? (
         <ul className="errors">
@@ -263,37 +351,10 @@ export function Builder({ battle, setBattle, onPlay, onRun, onSimulate, onShare 
         {battle.preset ? <ShortChip slug={battle.preset.slug} /> : null}
       </div>
 
-      <div className="hair" />
-      <div className="block__head block__head--static">
-        <h3>Start from</h3>
-      </div>
-      <div className="actions">
-        <button type="button" className="btn" onClick={() => { commit(kingsOnly(), "Cleared: kings only."); setSelected(null); }}>
-          Kings only
+      <div className="edit-go">
+        <button type="button" className="btn btn--primary" disabled={errors.length > 0} onClick={onRun}>
+          <span>{errors.length ? "Fix the armies first" : "Watch the fight"}</span> <span aria-hidden="true">→</span>
         </button>
-        <button type="button" className="btn" onClick={() => { commit(fromFen(STANDARD_FEN), "Normal chess armies."); setSelected(null); }}>
-          Normal armies
-        </button>
-        <button type="button" className="btn" onClick={() => { setHistory((h) => [...h, battle]); setBattle({ ...battle, board: mirror(board), nameA: battle.nameB, nameB: battle.nameA }); setSelected(null); }}>
-          Swap colours
-        </button>
-      </div>
-      <div className="preset-strip">
-        {PRESETS.map((p) => (
-          <button
-            key={p.slug}
-            type="button"
-            className={`pill${battle.preset?.slug === p.slug ? " pill--on" : ""}`}
-            onClick={() => {
-              setHistory((h) => [...h, battle]);
-              setBattle(battleFromPreset(p));
-              setSelected(null);
-              setTool(null);
-            }}
-          >
-            {p.title}
-          </button>
-        ))}
       </div>
     </section>
   );
@@ -303,21 +364,4 @@ function allSquares() {
   const out: string[] = [];
   for (const f of "abcdefgh") for (let r = 1; r <= 8; r++) out.push(`${f}${r}`);
   return out;
-}
-
-function Ruler({ budget }: { budget: number }) {
-  const step = budget > 60 ? 20 : budget > 24 ? 10 : 5;
-  const ticks: number[] = [];
-  for (let v = 0; v < budget; v += step) ticks.push(v);
-  return (
-    <div className="ruler" aria-hidden="true">
-      {ticks.map((v) => (
-        <span key={v} style={{ left: `${(v / budget) * 100}%` }}>
-          {v}
-        </span>
-      ))}
-      <span className="ruler__end">{fmtPts(budget)}</span>
-      <em>Points used</em>
-    </div>
-  );
 }

@@ -656,3 +656,80 @@ html[data-metal] .btn--primary:active::after { animation: legio-sweep-once 0.5s 
 .account__form { display: flex; flex-direction: column; gap: 8px; }
 .field { min-height: 46px; padding: 0 12px; font: inherit; font-size: 16px; color: var(--text); background: var(--surface); border: 0; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent); }
 .field:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* "Vexilla" army banners (Astra O1). Layers: public/banners/ (scripts/banner-art.mjs). 1 --u = one unit of
+   Astra's 390-wide mockup; the banner box is 180 × 300 units, so everything scales with the banner's width. */
+:root {
+  /* The two cloth colours (side A = White's army, side B = Black's). Change here; no re-bake needed. */
+  --cloth-a: #860a21;
+  --cloth-b: #0e2b4d;
+  --vex-glow: 1;
+}
+:is([data-theme="light"], [data-theme="ice"], [data-theme="blossom"], [data-theme="mint"], [data-theme="lilac"]) { --vex-glow: 0.8; }
+.vex-btn { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; color: inherit; font: inherit; text-align: center; -webkit-tap-highlight-color: transparent; }
+.vex-btn:focus-visible { outline: none; }
+.vex-btn:focus-visible .vex__art { filter: drop-shadow(0 0 0 2px var(--accent-text)) drop-shadow(0 0 3px var(--accent-text)); }
+.vex { --u: calc(100cqw / 180); position: relative; container-type: inline-size; width: 100%; aspect-ratio: 180 / 300; }
+.vex > img, .vex__tint { position: absolute; display: block; pointer-events: none; }
+.vex__art, .vex__tint { inset: 0; width: 100%; height: 100%; }
+.vex__tint { background: var(--cloth); -webkit-mask: url(/banners/shade-0.webp) center / 100% 100% no-repeat; mask: url(/banners/shade-0.webp) center / 100% 100% no-repeat; }
+.vex--1 .vex__tint { -webkit-mask-image: url(/banners/shade-1.webp); mask-image: url(/banners/shade-1.webp); }
+.vex__tint img { width: 100%; height: 100%; mix-blend-mode: hard-light; }
+.vex__glow { left: -21.11%; top: -6%; width: 142.22%; height: 117.33%; opacity: 0; transition: opacity 0.25s; }
+.vex--lit .vex__glow { opacity: var(--vex-glow); }
+.vex__seal { left: 38.89%; top: 85.67%; width: 22.22%; height: 13.33%; }
+.vex__body { position: absolute; left: 14%; right: 14%; top: 22.3%; bottom: 13.4%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(3 * var(--u)); font-family: Georgia, "Times New Roman", serif; font-weight: 700; color: #fff3cd; }
+.vex__emblem { position: relative; flex: 1 1 0; max-height: calc(98 * var(--u)); min-height: calc(34 * var(--u)); width: 100%; display: grid; place-items: center; }
+.vex__emblem img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.vex__emblem .pc { position: absolute; font-size: calc(58 * var(--u)); color: #f5cd73; text-shadow: 0 calc(1.5 * var(--u)) 0 #3b1206; }
+.vex__name { font-size: calc(var(--name) * var(--u)); line-height: 1.08; letter-spacing: -0.01em; text-shadow: 0 calc(1.4 * var(--u)) 0 #260812; text-wrap: balance; max-width: 100%; overflow-wrap: anywhere; margin-top: calc(4 * var(--u)); }
+.vex__count { margin-top: calc(-3 * var(--u)); font: 600 calc(12 * var(--u)) / 1.2 var(--ui); color: #ffdf9a; text-shadow: 0 1px 0 #260812; }
+.vex__rows { list-style: none; margin: 0; padding: 0; width: 100%; display: flex; flex-direction: column; }
+.vex__rows li { display: flex; align-items: center; gap: calc(5 * var(--u)); padding: calc(1.6 * var(--u)) calc(8 * var(--u)); font: 600 calc(12 * var(--u)) / calc(14 * var(--u)) var(--ui); color: #fff3cd; text-shadow: 0 1px 0 rgba(20, 4, 8, 0.8); background: rgba(10, 2, 6, 0.22); border-bottom: calc(0.7 * var(--u)) dotted rgba(243, 199, 118, 0.55); white-space: nowrap; }
+.vex__rows li:first-child { border-top: calc(0.7 * var(--u)) dotted rgba(243, 199, 118, 0.55); }
+.vex__rows img { width: calc(11 * var(--u)); height: calc(12 * var(--u)); flex: none; }
+.vex--dense .vex__rows li { padding-block: calc(0.9 * var(--u)); font-size: calc(11 * var(--u)); line-height: calc(12.5 * var(--u)); }
+.vex__stripe { position: relative; display: flex; width: calc(84 * var(--u)); height: calc(6 * var(--u)); flex: none; margin-top: calc(2 * var(--u)); padding: calc(1 * var(--u)); background: #240a0c; box-shadow: 0 0 0 calc(0.6 * var(--u)) #e8af54; }
+.vex__stripe::before, .vex__stripe::after { content: ""; position: absolute; top: 50%; width: calc(4 * var(--u)); height: calc(4 * var(--u)); margin-top: calc(-2 * var(--u)); background: linear-gradient(135deg, #fffbce, #ffdf86 40%, #b76b1c 75%, #ffeb95); transform: rotate(45deg); box-shadow: 0 0 0 calc(0.4 * var(--u)) #713407; }
+.vex__stripe::before { left: calc(-6.5 * var(--u)); }
+.vex__stripe::after { right: calc(-6.5 * var(--u)); }
+.vex__seg { display: block; height: 100%; min-width: calc(2 * var(--u)); background: repeating-linear-gradient(135deg, rgba(103, 31, 1, 0.35) 0 calc(0.5 * var(--u)), transparent calc(0.5 * var(--u)) calc(1.4 * var(--u))), linear-gradient(180deg, #fffbce, #ffdf86 35%, #b76b1c 70%, #ffeb95); }
+.vex__seg + .vex__seg { box-shadow: inset calc(0.6 * var(--u)) 0 0 #3b1206; }
+.vex__seg--1 { background: repeating-linear-gradient(135deg, rgba(103, 31, 1, 0.35) 0 calc(0.5 * var(--u)), transparent calc(0.5 * var(--u)) calc(1.4 * var(--u))), linear-gradient(180deg, #ffe7a6, #f1b244 40%, #924510 75%, #f8c662); }
+.vex__seg--2 { background: repeating-linear-gradient(135deg, rgba(103, 31, 1, 0.35) 0 calc(0.5 * var(--u)), transparent calc(0.5 * var(--u)) calc(1.4 * var(--u))), linear-gradient(180deg, #ffd9a0, #d58a39 40%, #6a2a0c 75%, #e8a15c); }
+.vex__rest { flex: 1; }
+.vex__pts { font-size: calc(18 * var(--u)); line-height: 1.1; background: linear-gradient(180deg, #ffffde, #ffe2a1 35%, #eeb762 70%, #f6d58b); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 calc(1.2 * var(--u)) 0 #260812); white-space: nowrap; }
+.vex__loz { flex: none; width: calc(5 * var(--u)); height: calc(5 * var(--u)); margin-top: calc(1 * var(--u)); background: linear-gradient(135deg, #fffbce, #ffdf86 40%, #b76b1c 75%, #ffeb95); transform: rotate(45deg); box-shadow: 0 0 0 calc(0.45 * var(--u)) #713407; }
+.vex--multi .vex__loz { display: none; }
+.vs-medal { width: 52px; height: 52px; pointer-events: none; }
+/* Optional cloth wave (off unless a banner gets .vex--wave); never under reduced motion. Whole banner moves together. */
+@media (prefers-reduced-motion: no-preference) {
+  .vex--wave { animation: vex-wave 5.6s ease-in-out infinite alternate; transform-origin: 50% 15%; }
+  .vex--1.vex--wave { animation-delay: -2.8s; }
+}
+@media (prefers-reduced-motion: reduce) { .vex__glow { transition: none; } }
+@keyframes vex-wave { from { transform: skewX(0deg); } to { transform: skewX(0.4deg); } }
+
+/* Home duel with the banners */
+.duel--vex { overflow-x: clip; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 6px -4px 0; align-items: start; }
+.duel--vex .vs-medal { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); z-index: 2; }
+.featured .note { text-align: center; }
+.featured .note--pick { color: var(--accent-text); font-weight: 600; }
+
+/* Army editor: live banners, quick add, tools, sticky start */
+.duel--edit { margin-top: 2px; }
+.duel-steps { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.steppers { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.steppers li { display: grid; grid-template-columns: 30px 40px 1fr 40px; align-items: center; height: 40px; background: var(--surface); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent); }
+.steppers img { width: 28px; height: 28px; margin-left: 2px; }
+.steppers b { text-align: center; font-weight: 700; font-size: 16px; font-variant-numeric: tabular-nums; }
+.step { height: 40px; border: 0; padding: 0 0 2px; cursor: pointer; background: none; color: var(--accent-text); font: 700 22px/1 var(--ui); }
+.step:disabled, .step[aria-disabled="true"] { color: var(--muted); opacity: 0.45; cursor: default; }
+.step:not(:disabled):active { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+.edit-tools { display: flex; flex-wrap: wrap; gap: 6px; }
+.tool-chip { min-height: 40px; padding: 0 12px; border: 0; cursor: pointer; background: none; color: var(--text); font: 600 14px/1 var(--ui); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 60%, transparent); }
+.tool-chip:disabled { opacity: 0.45; cursor: default; }
+.tool-chip--primary { color: var(--primary-fg); background: var(--primary); box-shadow: inset 0 0 0 1px var(--primary-inline); }
+.edit-note { margin: 0; }
+.edit-go { position: sticky; z-index: 5; bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 8px); display: flex; flex-direction: column; padding-top: 6px; }
+.edit-go .btn { box-shadow: inset 0 0 0 1px var(--primary-inline), inset 0 0 0 4px var(--primary), inset 0 0 0 5px color-mix(in srgb, var(--primary-inline) 50%, transparent), 0 6px 18px rgba(0, 0, 0, 0.45); }

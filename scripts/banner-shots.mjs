@@ -1,0 +1,83 @@
+// Screenshots of the "Vexilla" banners: Home's Today's battle for several presets (the clock is set so
+// each preset is the daily one), picked and unpicked, in each theme; then the army editor.
+// BASE=http://localhost:5173 THEMES=dark,light node scripts/banner-shots.mjs  → screenshots/banners/
+import { mkdirSync } from "node:fs";
+import { chromium } from "playwright-core";
+
+const BASE = process.env.BASE ?? "http://localhost:4173";
+const THEMES = (process.env.THEMES ?? "dark,light").split(",");
+const OUT = new URL("../screenshots/banners/", import.meta.url).pathname;
+mkdirSync(OUT, { recursive: true });
+// PRESETS order in src/lib/battles.ts; the daily one is PRESETS[day % 8]
+const SLUGS = ["queen-vs-3-minors", "queen-vs-2-rooks", "8-pawns-vs-queen", "8-queens", "3-queens-vs-16-pieces", "5-knights-vs-5-bishops", "queen-vs-knight-bishop-3-pawns", "every-pawn-a-queen"];
+const SHOW = (process.env.SLUGS ?? "5-knights-vs-5-bishops,queen-vs-3-minors,queen-vs-2-rooks,8-queens,3-queens-vs-16-pieces,queen-vs-knight-bishop-3-pawns").split(",");
+const browser = await chromium.launch({ executablePath: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", headless: true });
+const errors = [];
+
+for (const theme of THEMES) {
+  for (const slug of SHOW) {
+    const idx = SLUGS.indexOf(slug);
+    const day = 20800 + ((idx - (20800 % 8) + 8) % 8);
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+    await ctx.clock.setFixedTime(new Date(day * 86400000 + 12 * 3600000));
+    await ctx.addInitScript((t) => localStorage.setItem("legio.theme", t), theme);
+    const page = await ctx.newPage();
+    page.on("pageerror", (e) => errors.push(`${theme} ${slug}: ${e.message}`));
+    page.on("console", (m) => m.type() === "error" && errors.push(`${theme} ${slug}: ${m.text()}`));
+    await page.goto(`${BASE}/`);
+    await page.waitForSelector(".duel--vex");
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(400);
+    const duel = page.locator(".featured");
+    await duel.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: `${OUT}${theme}-${slug}.png` });
+    // pick the right-hand army
+    await page.locator(".vex-btn").nth(1).click();
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: `${OUT}${theme}-${slug}-picked.png` });
+    await ctx.close();
+  }
+}
+// The army editor: preset, Clear, building two custom armies with the steppers
+for (const theme of THEMES) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  await ctx.addInitScript((t) => localStorage.setItem("legio.theme", t), theme);
+  const page = await ctx.newPage();
+  page.on("pageerror", (e) => errors.push(`${theme} editor: ${e.message}`));
+  page.on("console", (m) => m.type() === "error" && errors.push(`${theme} editor: ${m.text()}`));
+  const shot = (n) => page.screenshot({ path: `${OUT}${theme}-edit-${n}.png` });
+  await page.goto(`${BASE}/?battle=queen-vs-3-minors`);
+  await page.waitForSelector(".duel--edit");
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(400);
+  await shot("1-preset");
+  await page.getByRole("button", { name: "Clear", exact: true }).click();
+  await page.waitForTimeout(300);
+  await shot("2-cleared");
+  const plus = async (who, piece, n) => {
+    for (let i = 0; i < n; i++) await page.getByRole("button", { name: `One more ${piece} for ${who}` }).click();
+  };
+  await plus("White", "queen", 1);
+  await plus("White", "rook", 2);
+  await plus("White", "bishop", 1);
+  await plus("White", "knight", 2);
+  await plus("White", "pawn", 8);
+  await plus("Black", "knight", 3);
+  await plus("Black", "pawn", 2);
+  await page.waitForTimeout(300);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await shot("3-steppers");
+  await page.getByRole("button", { name: "One pawn fewer for White" }).click();
+  await plus("Black", "queen", 1);
+  await page.evaluate(() => window.scrollTo(0, 560));
+  await page.waitForTimeout(300);
+  await shot("4-board");
+  // the Home banners for a custom army: share link → not needed; the editor banners are the same component
+  await ctx.close();
+}
+await browser.close();
+if (errors.length) {
+  console.log("Console errors:\n" + errors.join("\n"));
+  process.exit(1);
+}
+console.log("Banners: no console errors.");
