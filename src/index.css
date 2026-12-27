@@ -664,50 +664,13 @@ html[data-metal] .btn--primary:active::after { animation: legio-sweep-once 0.5s 
 /* vs.webp is 84 mockup units square: the 54-unit medallion plus room for its shadow to fade out (no clipped edge).
    So the image is drawn 84/54 larger than the medallion itself: 52 px medallion = 80.9 px image. */
 .vs-medal { width: 80.9px; height: 80.9px; pointer-events: none; }
-@media (prefers-reduced-motion: reduce) { .vex__glow { transition: none; } }
-
-/* Banner wave (Derviş, "dalgalansın"; src/lib/motion.ts). Motion only: art and colours unchanged.
-   A · soft light and shadow bands glide across the cloth, masked to the cloth shape (shade-*.webp coverage), so the
-       pole, eagle, trim and the text above stay still; only transform is animated (compositor).
-   B · a tiny bend of the whole banner: skewX between −0.07° and +0.07° about the top (the pole), so across the whole
-       swing no text moves more than about 0.7 px even on the largest banner (measured by scripts/wave-check.mjs).
-   Runs only with the setting on, motion allowed, the tab visible and the banner on screen. */
-.vex__sheen { position: absolute; inset: 0; overflow: hidden; pointer-events: none; display: none; -webkit-mask: url(/banners/shade-0.webp) center / 100% 100% no-repeat; mask: url(/banners/shade-0.webp) center / 100% 100% no-repeat; }
-.vex--1 .vex__sheen { -webkit-mask-image: url(/banners/shade-1.webp); mask-image: url(/banners/shade-1.webp); }
-.vex__sheen i {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: -100%;
-  width: 300%;
-  background: linear-gradient(
-    100deg,
-    transparent 0%,
-    rgba(0, 0, 0, 0.17) 14%,
-    transparent 24%,
-    rgba(255, 236, 214, 0.14) 33%,
-    transparent 42%,
-    rgba(0, 0, 0, 0.14) 55%,
-    transparent 64%,
-    rgba(255, 236, 214, 0.12) 74%,
-    transparent 84%,
-    rgba(0, 0, 0, 0.16) 94%,
-    transparent 100%
-  );
-  will-change: transform;
-}
+/* Optional cloth wave (off unless a banner gets .vex--wave); never under reduced motion. Whole banner moves together. */
 @media (prefers-reduced-motion: no-preference) {
-  html[data-wave] .vex__sheen { display: block; }
-  html[data-wave] .vex__sheen i { animation: vex-sheen 6.2s ease-in-out infinite alternate; }
-  html[data-wave] .vex--1 .vex__sheen i { animation-duration: 5.4s; animation-delay: -2.1s; }
-  html[data-wave] .vex { animation: vex-bend 5.6s ease-in-out infinite alternate; transform-origin: 50% 12%; }
-  html[data-wave] .vex--1 { animation-duration: 4.9s; animation-delay: -1.7s; }
-  /* paused when off screen or the tab is hidden */
-  html[data-wave] .vex:not(.vex--seen), html[data-wave] .vex:not(.vex--seen) .vex__sheen i,
-  html[data-wave][data-hidden] .vex, html[data-wave][data-hidden] .vex__sheen i { animation-play-state: paused; }
+  .vex--wave { animation: vex-wave 5.6s ease-in-out infinite alternate; transform-origin: 50% 15%; }
+  .vex--1.vex--wave { animation-delay: -2.8s; }
 }
-@keyframes vex-sheen { from { transform: translateX(-22%); } to { transform: translateX(22%); } }
-@keyframes vex-bend { from { transform: skewX(-0.07deg); } to { transform: skewX(0.07deg); } }
+@media (prefers-reduced-motion: reduce) { .vex__glow { transition: none; } }
+@keyframes vex-wave { from { transform: skewX(0deg); } to { transform: skewX(0.4deg); } }
 
 /* Home duel with the banners */
 .duel--vex { position: relative; overflow-x: clip; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 6px -4px 0; align-items: start; }

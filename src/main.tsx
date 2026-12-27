@@ -8,11 +8,9 @@ import "./index.css";
 import "./styles/wood.css";
 import App from "./App.tsx";
 import { applyTheme, savedTheme } from "./lib/theme";
-import { initMotion } from "./lib/motion";
 import { initCloud } from "./lib/cloud";
 
 applyTheme(savedTheme());
-initMotion();
 // Before the app rewrites the address bar: it may carry an email sign-in link.
 initCloud();
 
