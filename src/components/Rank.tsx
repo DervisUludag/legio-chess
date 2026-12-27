@@ -28,13 +28,14 @@ export function XpBar({ xp }: { xp: number }) {
 }
 
 /** Small insignia, top right on every screen; opens the rank sheet. */
-export function RankBadge() {
+/** inline: inside the Home header row (left of the logo) instead of fixed top right. */
+export function RankBadge({ inline }: { inline?: boolean } = {}) {
   const { xp } = useXp();
   const [open, setOpen] = useState(false);
   const { i } = rankProgress(xp);
   return (
     <>
-      <button type="button" className="rank-btn" onClick={() => setOpen(true)} aria-label={`Your rank: ${RANKS[i].name}, ${fmt(xp)} XP`}>
+      <button type="button" className={`rank-btn${inline ? " rank-btn--inline" : ""}`} onClick={() => setOpen(true)} aria-label={`Your rank: ${RANKS[i].name}, ${fmt(xp)} XP`}>
         <img src={rankImg(i)} alt="" />
       </button>
       {open ? <RankSheet onClose={() => setOpen(false)} /> : null}

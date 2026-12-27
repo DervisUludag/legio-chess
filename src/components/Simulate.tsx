@@ -181,8 +181,6 @@ export function Simulate({ battle, onEdit, onShare, guess, autostart, initialCou
   const leader = s.a === s.b ? null : s.a > s.b ? "A" : "B";
   const leaderName = leader === "A" ? battle.nameA : leader === "B" ? battle.nameB : null;
   const budget = budgetOf(battle.board);
-  // Same order as the big score and Home: army A (left) – army B (right).
-  const scoreLine = `${battle.nameA} ${s.a} – ${s.b} ${battle.nameB}${s.draws ? ` · ${s.draws} draw${s.draws === 1 ? "" : "s"}` : ""}`;
   const graphed = games[graphGame] ?? games[0];
   const speedLabel = speed === "depth" ? `depth ${depth}` : SIM_SPEEDS.find((x) => x.id === speed)!.label.toLowerCase();
 
@@ -231,18 +229,23 @@ export function Simulate({ battle, onEdit, onShare, guess, autostart, initialCou
         <>
           <h1 className="winner-line">{leaderName ? wins(leaderName) : s.draws === games.length ? (games.length === 2 ? "Both games drawn" : `All ${games.length} games drawn`) : "Dead even"}</h1>
           <p className="big-score" aria-label={`${battle.nameA} ${s.a}, ${battle.nameB} ${s.b}`}>
-            {s.a}
+            <span className="ink-a">{s.a}</span>
             <i>–</i>
-            {s.b}
+            <span className="ink-b">{s.b}</span>
           </p>
-          <p className="score-line">{scoreLine}</p>
+          <p className="score-line">
+            <Dot a />
+            {battle.nameA} {s.a} – {s.b} <Dot />
+            {battle.nameB}
+            {s.draws ? ` · ${s.draws} draw${s.draws === 1 ? "" : "s"}` : ""}
+          </p>
           <div className={`result-vex${leader ? ` result-vex--${leader.toLowerCase()}` : " result-vex--draw"}`}>
             {(["A", "B"] as const).map((x) => {
               const won = leader === x;
               const lost = leader !== null && !won;
               const n = x === "A" ? s.a : s.b;
               return (
-                <div key={x} className={`rv${won ? " rv--win" : lost ? " rv--lose" : ""}`}>
+                <div key={x} className={`rv rv--${x.toLowerCase()}${won ? " rv--win" : lost ? " rv--lose" : ""}`}>
                   <Vexillum board={battle.board} side={x === "A" ? "w" : "b"} name={x === "A" ? battle.nameA : battle.nameB} budget={budget} lit={won} seal={won} />
                   <p className="rv__score">
                     <b>{n}</b> win{n === 1 ? "" : "s"}
@@ -271,7 +274,7 @@ export function Simulate({ battle, onEdit, onShare, guess, autostart, initialCou
               <div className="game-switch" role="radiogroup" aria-label="Game">
                 {games.map((g, i) => (
                   <button key={g.index} type="button" role="radio" aria-checked={i === graphGame} className={i === graphGame ? "on" : ""} onClick={() => setGraphGame(i)}>
-                    Game {i + 1} · {g.winner === "draw" ? "draw" : `${short(g.winner === "A" ? battle.nameA : battle.nameB)} won`}
+                    {g.winner === "draw" ? null : <Dot a={g.winner === "A"} />}Game {i + 1} · {g.winner === "draw" ? "draw" : `${short(g.winner === "A" ? battle.nameA : battle.nameB)} won`}
                   </button>
                 ))}
               </div>
@@ -315,11 +318,11 @@ export function Simulate({ battle, onEdit, onShare, guess, autostart, initialCou
             <>
               <p className="status" aria-live="polite">
                 {shown
-                  ? `Game ${shown.index + 1} of ${count} · ${battle.nameA} plays ${shown.index % 2 === 0 ? "White" : "Black"} · move ${Math.ceil(shown.ply / 2)}`
+                  ? <>Game {shown.index + 1} of {count} · <Dot a />{battle.nameA} plays {shown.index % 2 === 0 ? "White" : "Black"} · move {Math.ceil(shown.ply / 2)}</>
                   : "Stockfish is setting up the board…"}
               </p>
               <p className="score-line">
-                So far: {battle.nameA} {s.a} – {s.b} {battle.nameB}
+                So far: <Dot a />{battle.nameA} <span className="ink-a">{s.a}</span> – <span className="ink-b">{s.b}</span> <Dot />{battle.nameB}
                 {s.draws ? ` · ${s.draws} draw${s.draws === 1 ? "" : "s"}` : ""}
               </p>
               <div className="playback" role="toolbar" aria-label="Playback">
@@ -471,7 +474,10 @@ function GamesTable({ games, battle, onReplay }: { games: GameRecord[]; battle: 
       <thead>
         <tr>
           <th>#</th>
-          <th>{short(battle.nameA)} as</th>
+          <th>
+            <Dot a />
+            {short(battle.nameA)} as
+          </th>
           <th>Result</th>
           <th />
         </tr>
@@ -482,6 +488,7 @@ function GamesTable({ games, battle, onReplay }: { games: GameRecord[]; battle: 
             <td>{g.index + 1}</td>
             <td>{g.aIsWhite ? "White" : "Black"}</td>
             <td>
+              {g.winner === "draw" ? null : <Dot a={g.winner === "A"} />}
               {g.winner === "draw" ? "Draw" : `${short(g.winner === "A" ? battle.nameA : battle.nameB)} won`}, {g.end}, move {Math.ceil(g.san.length / 2)}
             </td>
             <td>
@@ -524,7 +531,8 @@ function Replay({ game, battle, onClose }: { game: GameRecord; battle: Battle; o
   return (
     <div className="replay">
       <p className="status">
-        Game {game.index + 1}: {battle.nameA} as {game.aIsWhite ? "White" : "Black"} · move {Math.ceil(ply / 2)} of {Math.ceil(game.uci.length / 2)}
+        Game {game.index + 1}: <Dot a />
+        {battle.nameA} as {game.aIsWhite ? "White" : "Black"} · move {Math.ceil(ply / 2)} of {Math.ceil(game.uci.length / 2)}
       </p>
       <Board board={fromFen(chess.fen())} lastMove={last} />
       <div className="toolbar">
@@ -546,7 +554,7 @@ function Replay({ game, battle, onClose }: { game: GameRecord; battle: Battle; o
       </div>
       <p className="san">
         {game.san.map((m, i) => (
-          <button key={i} type="button" className={`san__move${i === ply - 1 ? " san__move--on" : ""}`} onClick={() => setPly(i + 1)}>
+          <button key={i} type="button" className={`san__move san__move--${(i % 2 === 0) === game.aIsWhite ? "a" : "b"}${i === ply - 1 ? " san__move--on" : ""}`} onClick={() => setPly(i + 1)}>
             {i % 2 === 0 ? `${i / 2 + 1}. ` : ""}
             {m}
           </button>
@@ -557,4 +565,9 @@ function Replay({ game, battle, onClose }: { game: GameRecord; battle: Battle; o
       </button>
     </div>
   );
+}
+
+/** Small army dot: red for side A, blue for side B (the --cloth-a / --cloth-b pair). */
+function Dot({ a }: { a?: boolean }) {
+  return <i className={`adot adot--${a ? "a" : "b"}`} aria-hidden="true" />;
 }

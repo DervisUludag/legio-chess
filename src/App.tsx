@@ -173,7 +173,7 @@ export default function App() {
         })}
       </nav>
 
-      <RankBadge />
+      {tab === "home" ? null : <RankBadge />}
       <Drawer
         open={drawer}
         current={tab === "sim" ? "build" : tab === "online" ? "play" : tab}

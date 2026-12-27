@@ -48,6 +48,16 @@ function fit(ctx: CanvasRenderingContext2D, text: string, maxWidth: number, size
 }
 
 const B = "/banners/";
+
+/** A CSS colour token resolved to rgb() (custom properties may hold var() or color-mix(), which canvas can't read). */
+function resolved(token: string) {
+  const el = document.createElement("span");
+  el.style.color = `var(${token})`;
+  document.body.appendChild(el);
+  const c = getComputedStyle(el).color;
+  el.remove();
+  return c || themeColor("--text");
+}
 const GEORGIA = "Georgia, 'Times New Roman', serif";
 
 /** Lines of `text` that fit `max` px at the current font (words broken only when a word alone is too long). */
@@ -82,7 +92,7 @@ async function vexillum(ctx: CanvasRenderingContext2D, b: Board, side: Color, na
   off.width = Math.round(w);
   off.height = Math.round(h);
   const o = off.getContext("2d")!;
-  o.fillStyle = themeColor(side === "w" ? "--cloth-a" : "--cloth-b") || (side === "w" ? "#860a21" : "#0e2b4d");
+  o.fillStyle = resolved(side === "w" ? "--cloth-a" : "--cloth-b");
   o.fillRect(0, 0, off.width, off.height);
   o.globalCompositeOperation = "hard-light";
   o.drawImage(shade, 0, 0, off.width, off.height);
@@ -264,10 +274,34 @@ export async function renderCard(input: CardInput): Promise<HTMLCanvasElement> {
     fit(ctx, (winner ? `${winner} ${/s$/i.test(winner) ? "win" : "wins"}` : "Dead even").toUpperCase(), W - 144, 44, 900, DISPLAY);
     ctx.fillText((winner ? `${winner} ${/s$/i.test(winner) ? "win" : "wins"}` : "Dead even").toUpperCase(), 72, yScore - 40);
     ctx.fillStyle = text;
+    // the score in the army colours: side A red, side B blue (--ink-a / --ink-b)
     ctx.font = `900 120px ${DISPLAY}`;
-    ctx.fillText(`${a} – ${b}`, 66, yScore + 80);
+    let sx = 66;
+    for (const [t, col] of [[`${a}`, resolved("--ink-a")], [" – ", text], [`${b}`, resolved("--ink-b")]] as const) {
+      ctx.fillStyle = col;
+      ctx.fillText(t, sx, yScore + 80);
+      sx += ctx.measureText(t).width;
+    }
+    ctx.fillStyle = text;
     ctx.font = `700 30px ${UI}`;
-    ctx.fillText(`${input.nameA} ${a} – ${b} ${input.nameB}${draws ? ` · ${draws} draw${draws === 1 ? "" : "s"}` : ""}`, 72, yScore + 132);
+    // "● A 2 – 0 ● B": a red and a blue dot before the names
+    let lx = 72;
+    const dot = (side: "a" | "b") => {
+      ctx.fillStyle = resolved(`--ink-${side}`);
+      ctx.beginPath();
+      ctx.arc(lx + 8, yScore + 122, 8, 0, Math.PI * 2);
+      ctx.fill();
+      lx += 24;
+      ctx.fillStyle = text;
+    };
+    const say = (t: string) => {
+      ctx.fillText(t, lx, yScore + 132);
+      lx += ctx.measureText(t).width;
+    };
+    dot("a");
+    say(`${input.nameA} ${a} – ${b} `);
+    dot("b");
+    say(`${input.nameB}${draws ? ` · ${draws} draw${draws === 1 ? "" : "s"}` : ""}`);
     ctx.fillStyle = muted;
     ctx.font = `500 26px ${UI}`;
     ctx.fillText(`${input.games} Stockfish games, colours swapped every game`, 72, yScore + 172);

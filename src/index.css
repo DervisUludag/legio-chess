@@ -707,3 +707,34 @@ html[data-metal] .btn--primary:active::after { animation: legio-sweep-once 0.5s 
 .rv__score b { font: 900 22px/1 var(--display); color: var(--text); }
 .rv--win .rv__score, .rv--win .rv__score b { color: var(--accent-text); }
 .rv--win .rv__score b { font-size: 28px; }
+
+/* Home header, one row (Derviş 26 Dec 2026): [☰] LEGIO/CHESS … [rank coin] [logo]. The menu button stays
+   fixed at the left; the stacked wordmark is as tall as the logo; the logo sits at the far right. */
+.masthead--row { display: flex; align-items: center; gap: 8px; min-height: 0; padding: max(8px, env(safe-area-inset-top)) 0 0 42px; margin-right: -12px; }
+.masthead--row .masthead__title { flex: 1; min-width: 0; display: flex; flex-direction: column; margin: 0; font-size: 20px; line-height: 21px; letter-spacing: 0.04em; white-space: nowrap; }
+.masthead--row .scutum { position: static; width: 38px; }
+.masthead--row .logo { position: static; }
+.rank-btn--inline { position: static; flex: none; background: none; }
+
+/* Army colours everywhere (Derviş 26 Dec 2026): side A = --cloth-a (red), side B = --cloth-b (blue).
+   --ink-a/-b are the readable text versions (lighter on dark themes, the cloth itself on light ones). */
+:root { --ink-a: color-mix(in oklab, var(--cloth-a) 45%, #ff9b9b); --ink-b: color-mix(in oklab, var(--cloth-b) 35%, #9cc8ff); }
+:is([data-theme="light"], [data-theme="ice"], [data-theme="blossom"], [data-theme="mint"], [data-theme="lilac"]) { --ink-a: var(--cloth-a); --ink-b: color-mix(in oklab, var(--cloth-b) 85%, #3f7fd0); }
+.ink-a { color: var(--ink-a); }
+.ink-b { color: var(--ink-b); }
+.adot { display: inline-block; width: 8px; height: 8px; margin-right: 5px; border-radius: 50%; vertical-align: 1px; flex: none; box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 70%, transparent); }
+.adot--a { background: var(--ink-a); }
+.adot--b { background: var(--ink-b); }
+.big-score .ink-a, .big-score .ink-b { color: inherit; }
+.big-score .ink-a { color: var(--ink-a); }
+.big-score .ink-b { color: var(--ink-b); }
+.rv--a .rv__score b { color: var(--ink-a); }
+.rv--b .rv__score b { color: var(--ink-b); }
+/* eval graph: above 0 = side A better (red), below 0 = side B better (blue, hatched) */
+.eval { --chart-up: color-mix(in srgb, var(--cloth-a) 75%, transparent); --chart-down: color-mix(in srgb, var(--cloth-b) 85%, transparent); --chart-down-pattern: color-mix(in oklab, var(--cloth-b) 40%, #9cc8ff); }
+.san__move--a::before, .san__move--b::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 4px; border-radius: 50%; vertical-align: 1px; }
+.san__move--a::before { background: var(--ink-a); }
+.san__move--b::before { background: var(--ink-b); }
+.compare .ink-a, .compare .ink-b { font-weight: 700; }
+.compare b.ink-a { color: var(--ink-a); }
+.compare b.ink-b { color: var(--ink-b); }

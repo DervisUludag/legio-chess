@@ -38,6 +38,35 @@ for (const theme of THEMES) {
     await ctx.close();
   }
 }
+// Home header on a narrow phone (360 px) and a 390 px one
+for (const theme of THEMES)
+  for (const width of [360, 390]) {
+    const ctx = await browser.newContext({ viewport: { width, height: 800 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+    await ctx.addInitScript((t) => localStorage.setItem("legio.theme", t), theme);
+    const page = await ctx.newPage();
+    page.on("console", (m) => m.type() === "error" && errors.push(`${theme} home ${width}: ${m.text()}`));
+    await page.goto(`${BASE}/`);
+    await page.waitForSelector(".masthead--row");
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(400);
+    const clash = await page.evaluate(() => {
+      const r = (s) => document.querySelector(s).getBoundingClientRect();
+      const menu = r(".menu-btn"), title = r(".masthead__title"), coin = r(".rank-btn"), logo = r(".masthead .scutum, .masthead .logo");
+      const words = [...document.querySelectorAll(".masthead__title span")].map((e) => e.getBoundingClientRect());
+      const out = [];
+      if (words.some((w) => w.right > coin.left - 2)) out.push("wordmark runs into the rank coin");
+      if (title.left < menu.right) out.push("wordmark under the menu button");
+      if (coin.right > logo.left + 1) out.push("coin overlaps the logo");
+      if (logo.right > innerWidth) out.push("logo off screen");
+      if (words.length !== 2 || words[0].top === words[1].top) out.push("wordmark not stacked");
+      if (document.documentElement.scrollWidth > innerWidth) out.push("page wider than the screen");
+      return out;
+    });
+    if (clash.length) errors.push(`${theme} home ${width}: ${clash.join(", ")}`);
+    await page.screenshot({ path: `${OUT}${theme}-home-header-${width}.png` });
+    await ctx.close();
+  }
+
 // The army editor: preset, Clear, building two custom armies with the steppers
 for (const theme of THEMES) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
@@ -97,6 +126,18 @@ for (const theme of THEMES) {
     await page.waitForTimeout(700);
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({ path: `${OUT}${theme}-result-${name}.png` });
+    if (name !== "draw") {
+      await page.getByText("Review the games").click();
+      await page.waitForTimeout(400);
+      await page.locator(".graph-block").scrollIntoViewIfNeeded();
+      await page.screenshot({ path: `${OUT}${theme}-result-${name}-review.png` });
+      await page.getByRole("button", { name: "Moves" }).first().click();
+      await page.waitForSelector(".replay");
+      await page.locator(".san").scrollIntoViewIfNeeded();
+      await page.screenshot({ path: `${OUT}${theme}-result-${name}-replay.png` });
+      await page.getByRole("button", { name: "Close the replay" }).click();
+      await page.evaluate(() => window.scrollTo(0, 0));
+    }
     await page.getByRole("button", { name: "Share", exact: true }).first().click();
     await page.waitForSelector(".card-preview", { timeout: 20000 });
     const b64 = await page.evaluate(async () => {

@@ -236,9 +236,9 @@ export function Builder({ battle, setBattle, onPlay, onRun, onSimulate, onShare 
         {steppers("b")}
       </div>
       <div className="row-between compare" aria-live="polite">
-        <b>{compare}</b>
+        <b className={Math.abs(pw - pb) < 1e-9 ? "" : pw > pb ? "ink-a" : "ink-b"}>{compare}</b>
         <span className="dim">
-          {fmtPts(pw)} – {fmtPts(pb)} pts
+          <span className="ink-a">{fmtPts(pw)}</span> – <span className="ink-b">{fmtPts(pb)}</span> pts
         </span>
       </div>
 

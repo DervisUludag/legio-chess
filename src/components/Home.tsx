@@ -7,6 +7,7 @@ import { fromFen } from "../lib/position";
 import { lampState } from "../lib/lamps";
 import { dailyPuzzle } from "../lib/puzzles";
 import { LampIcon } from "./Lamps";
+import { RankBadge } from "./Rank";
 import { BATTLE_SHORTS } from "../lib/links";
 
 type Props = {
@@ -36,12 +37,12 @@ export function Home({ onWatch, onEdit, onPuzzle }: Props) {
 
   return (
     <section className="view home">
-      <header className="masthead">
+      <header className="masthead masthead--row">
         <h1 className="masthead__title" aria-label="Legio Chess">
           <span className="word-legio">Legio</span>
-          <br />
           <span className="word-chess">Chess</span>
         </h1>
+        <RankBadge inline />
         <Logo size="lg" />
       </header>
       <div className="hair" />
