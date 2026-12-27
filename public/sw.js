@@ -2,8 +2,9 @@
 // same URL (hashed /assets/, the versioned engine); everything else (the page, logo, icons,
 // manifest, pieces, game art) is network-first with the cache as the offline fallback, so a new
 // logo or icon shows on the next visit. Bump CACHE on every release that changes such files.
-const CACHE = "legio-v6";
-const IMMUTABLE = (path) => path.startsWith("/assets/") || path.startsWith("/engine/");
+const CACHE = "legio-v7";
+// /wood/ images never change under the same name: cached on first use (not in the shell), then served offline.
+const IMMUTABLE = (path) => path.startsWith("/assets/") || path.startsWith("/engine/") || path.startsWith("/wood/");
 const SHELL = ["/", "/manifest.webmanifest", "/engine/stockfish-19-lite-single.js", "/engine/stockfish-19-lite-single.wasm"];
 
 self.addEventListener("install", (e) => {

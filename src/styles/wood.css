@@ -1,0 +1,149 @@
+/* Wood boards (Astra, design-lab/astra-wood; Derviş approved W1 Walnut and W2 Ebony, 27 Dec 2026).
+   Loaded after index.css. Each wood = one token block below (UI colours + its three images); everything after the
+   blocks applies to any html[data-wood] (set by src/lib/theme.ts), so a new wood (W3) needs only a token block.
+   The images load only when their theme is active (CSS backgrounds); the board image is one 8 × 8 picture drawn
+   at 100% × 100%, so every square is an exact eighth at any size, with a CSS checkerboard under it while it loads.
+   1024 px board (128 px squares) and a 1120 px 9-slice frame (48 px border): about 130 KB per wood. */
+
+/* W1 · Walnut & Maple */
+[data-theme="walnut"] {
+  color-scheme: dark;
+  --bg: #190F0B;
+  --bg-gradient: radial-gradient(112% 75% at 34% 25%,#462719,#24140E 58%,#190F0B);
+  --surface: #150C09;
+  --surface-muted: #382219;
+  --panel: #2C1B13;
+  --text: #FFF1D9;
+  --text-soft: #E8D3B4;
+  --muted: #C5AC8F;
+  --muted-on-surface: #C5AC8F;
+  --ink: #1C100B;
+  --accent: #D4A556;
+  --accent-text: #F7D58C;
+  --active-bg: #F7D58C;
+  --active-fg: #1C100B;
+  --primary: #8F1C2E;
+  --primary-fg: #FFF5DF;
+  --primary-inline: #E7C24E;
+  --tab-gold: #EDC783;
+  --word-chess: #FFF1D9;
+  --focus: #FFE29B;
+  --frame: #482719;
+  --frame-fg: #FFE2A0;
+  --frame-inline: #D3A052;
+  --board-light: #E7CAA1;
+  --board-dark: #835137;
+  --last-light: rgba(255,177,0,.55);
+  --last-dark: rgba(255,221,79,.62);
+  --board-selected: rgba(128,221,246,.84);
+  --metal-ground: var(--bg-gradient);
+  --metal-plate: linear-gradient(#4A3022,#301D15 48%,#24130E 52%,#321E15);
+  --metal-tabbar: linear-gradient(#2E1C14,#190F0B 68%,#150C09);
+  --scrim: rgba(13,6,3,.86);
+}
+[data-theme="walnut"] {
+  --wood-grid: url("/wood/walnut/board.webp");
+  --wood-frame: url("/wood/walnut/frame.webp");
+  --wood-thumb: url("/wood/walnut/thumb.webp");
+}
+
+/* W2 · Ebony & Boxwood */
+[data-theme="ebony"] {
+  color-scheme: dark;
+  --bg: #09090C;
+  --bg-gradient: radial-gradient(112% 75% at 34% 25%,#29282C,#111115 58%,#09090C);
+  --surface: #08080A;
+  --surface-muted: #232329;
+  --panel: #19191E;
+  --text: #FFF3DB;
+  --text-soft: #E5DACA;
+  --muted: #BDB5B1;
+  --muted-on-surface: #BDB5B1;
+  --ink: #101018;
+  --accent: #CEAA67;
+  --accent-text: #F6DB9B;
+  --active-bg: #F6DB9B;
+  --active-fg: #101018;
+  --primary: #8F1C2E;
+  --primary-fg: #FFF5DF;
+  --primary-inline: #E7C24E;
+  --tab-gold: #EBD19C;
+  --word-chess: #FFF3DB;
+  --focus: #FFE7AA;
+  --frame: #261E1A;
+  --frame-fg: #FFE2A0;
+  --frame-inline: #D3A052;
+  --board-light: #E1C493;
+  --board-dark: #43352E;
+  --last-light: rgba(255,177,0,.55);
+  --last-dark: rgba(255,221,79,.62);
+  --board-selected: rgba(128,221,246,.84);
+  --metal-ground: var(--bg-gradient);
+  --metal-plate: linear-gradient(#303036,#212126 48%,#131317 52%,#1C1C20);
+  --metal-tabbar: linear-gradient(#1D1D22,#101014 68%,#08080A);
+  --scrim: rgba(4,4,8,.88);
+}
+[data-theme="ebony"] {
+  --wood-grid: url("/wood/ebony/board.webp");
+  --wood-frame: url("/wood/ebony/frame.webp");
+  --wood-thumb: url("/wood/ebony/thumb.webp");
+}
+
+/* ---- shared by every wood (from design-lab/astra-wood/board.css, approved version) ---- */
+html[data-wood] {
+  --wood-ink: #062C43;
+  --wood-ivory: #FFF4CD;
+  --wood-last-light: #713705;
+  --wood-last-dark: #FFF3AC;
+  --wood-check-light: #87071B;
+  --wood-check-dark: #FFC2B7;
+  --wood-check: radial-gradient(circle, #FF8972, #D71D38 63%, #AE0E27);
+  --wood-rail: 16px;
+}
+html[data-wood] .frame {
+  position: relative;
+  display: block;
+  padding: 0;
+  border: var(--wood-rail) solid var(--frame);
+  border-image: var(--wood-frame) 48 stretch; /* 1120 px frame: 48 px source border */
+  background: var(--frame);
+  box-shadow: 0 5px 14px #0009;
+}
+html[data-wood] .frame--small { border-width: 4px; box-shadow: none; }
+html[data-wood] .frame__ranks { padding-right: 1px; position: absolute; top: 0; bottom: 0; right: 100%; width: var(--wood-rail); }
+html[data-wood] .frame__files { padding-top: 1px; position: absolute; left: 0; right: 0; top: 100%; height: var(--wood-rail); }
+html[data-wood] .frame i { font: bold 11px/1 Georgia, serif; color: var(--frame-fg); text-shadow: 0 -1px 1px #110600, 0 1px 1px #180600; }
+html[data-wood] .frame .board {
+  grid-template: repeat(8, minmax(0, 1fr)) / repeat(8, minmax(0, 1fr));
+  background:
+    var(--wood-grid) center / 100% 100% no-repeat,
+    conic-gradient(var(--board-dark) 0 25%, var(--board-light) 0 50%, var(--board-dark) 0 75%, var(--board-light) 0) 0 0 / 25% 25%;
+  box-shadow: none;
+}
+html[data-wood] .board .sq { background: transparent; min-width: 0; min-height: 0; }
+html[data-wood] .sq--light { --dot: var(--wood-ink); --rim: var(--wood-ivory); --last: var(--last-light); --keyline: var(--wood-last-light); --alert: var(--wood-check-light); }
+html[data-wood] .sq--dark { --dot: var(--wood-ivory); --rim: var(--wood-ink); --last: var(--last-dark); --keyline: var(--wood-last-dark); --alert: var(--wood-check-dark); }
+html[data-wood] .board .sq--last { background: var(--last); box-shadow: inset 0 0 0 2px var(--keyline); }
+html[data-wood] .board .sq--selected { background: var(--board-selected) !important; box-shadow: none; }
+html[data-wood] .board .sq--selected::after { --c: var(--wood-ink); }
+html[data-wood] .board .sq--check { background: var(--wood-check) !important; box-shadow: inset 0 0 0 3px var(--alert); }
+html[data-wood] .board .target { background: var(--dot); box-shadow: 0 0 0 2px var(--rim); }
+html[data-wood] .board .target--capture { width: 96%; height: 96%; background: transparent; border: 3px solid var(--dot); box-shadow: inset 0 0 0 1px var(--rim), 0 0 0 1px var(--rim); }
+html[data-wood] .board .target--mark { box-shadow: none; }
+html[data-wood] .sq--dark :is(.piece--classic.piece--b, .piece--vexilla) {
+  filter: drop-shadow(.8px 0 #FFF4D5) drop-shadow(-.8px 0 #FFF4D5) drop-shadow(0 .8px #FFF4D5) drop-shadow(0 -.8px #FFF4D5) drop-shadow(0 1px 1px #0006);
+}
+
+/* metal finish: the mitred wood frame replaces the metal frame (same specificity, this file loads later) */
+html[data-wood][data-metal] .frame { background: var(--frame); }
+html[data-wood][data-metal] .frame .board { box-shadow: none; }
+
+/* Ebony: the dark Legion army's body is close to the ebony squares (1.37:1, measured), so on dark squares it gets
+   the same fine ivory edge the other sets have. Walnut keeps the plain Legion pieces (2.46:1 plus their own edge). */
+html[data-wood="ebony"] .sq--dark .piece--legion.piece--b {
+  filter: drop-shadow(.7px 0 #FFF4D5) drop-shadow(-.7px 0 #FFF4D5) drop-shadow(0 .7px #FFF4D5) drop-shadow(0 -.7px #FFF4D5) drop-shadow(0 1px 1px #0006);
+}
+
+/* theme picker: a 128 px thumbnail (the board's top-left 4 × 4 squares, so the card's 4 × 4 grid lines up; a few KB) */
+[data-theme="walnut"] .tcard__board, [data-theme="ebony"] .tcard__board { background: var(--wood-thumb) center / 100% 100%; }
+[data-theme="walnut"] .tcard__board i, [data-theme="ebony"] .tcard__board i { background: transparent; }

@@ -8,7 +8,7 @@ import { completeSignIn, deleteAccount, MIN_PASSWORD, register, resetPassword, s
 import { TermsSummary } from "./TermsSummary";
 import { PIECE_SETS, setPieceSet, usePieceSet } from "../lib/pieces";
 import { pieceUrl } from "../lib/pieces";
-import { HAS_METAL, savedMetal, setMetal, setTheme, savedTheme, THEMES, type ThemeId } from "../lib/theme";
+import { GROUP_LABEL, HAS_METAL, savedMetal, setMetal, setTheme, savedTheme, THEMES, type ThemeId } from "../lib/theme";
 
 export function Settings({ onBack, onIcons, section = null }: { onBack: () => void; onIcons: () => void; section?: string | null }) {
   const cloudOn = useCloud().status !== "off";
@@ -58,10 +58,10 @@ export function Settings({ onBack, onIcons, section = null }: { onBack: () => vo
       <h2 className="display-h" id="settings-themes">
         Theme
       </h2>
-      {(["dark", "light"] as const).map((g) => (
+      {(["dark", "light", "wood"] as const).map((g) => (
         <div key={g} className="theme-group">
-          <h3 className="theme-group__h">{g === "dark" ? "Dark" : "Light"}</h3>
-          <div className="theme-grid" role="radiogroup" aria-label={`${g === "dark" ? "Dark" : "Light"} themes`}>
+          <h3 className="theme-group__h">{GROUP_LABEL[g]}</h3>
+          <div className="theme-grid" role="radiogroup" aria-label={`${GROUP_LABEL[g]} themes`}>
             {THEMES.filter((t) => t.group === g).map((t) => (
               <button
                 key={t.id}

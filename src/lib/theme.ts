@@ -1,10 +1,13 @@
-// Nine colour themes (C5 "Aquila Colours", Metal v4): Dark (default), Light, Steel, Neon, Emerald, Ice.
-// The colours live in src/styles/theme.css as CSS variables under html[data-theme="…"];
-// this file only picks the theme, remembers it and keeps the browser chrome colour in step.
+// Colour themes (C5 "Aquila Colours", Metal v4) and the wood boards (Astra, design-lab/astra-wood).
+// The colours live in src/styles/theme.css (and src/styles/wood.css for the woods) as CSS variables under
+// [data-theme="…"]; this file only picks the theme, remembers it and keeps the browser chrome colour in step.
+// A wood theme also sets html[data-wood], which switches the board to its wood image and mitred frame.
+// Adding a wood (e.g. W3) = one entry here with group "wood" + one token block in wood.css.
 
-export type ThemeId = "dark" | "light" | "steel" | "neon" | "emerald" | "ice" | "blossom" | "mint" | "lilac";
+export type ThemeId = "dark" | "light" | "steel" | "neon" | "emerald" | "ice" | "blossom" | "mint" | "lilac" | "walnut" | "ebony";
+export type ThemeGroup = "dark" | "light" | "wood";
 
-export const THEMES: { id: ThemeId; label: string; note: string; group: "dark" | "light"; swatch: [string, string, string] }[] = [
+export const THEMES: { id: ThemeId; label: string; note: string; group: ThemeGroup; swatch: [string, string, string] }[] = [
   { id: "dark", group: "dark", label: "Dark", note: "Oxblood and bronze on black", swatch: ["#120708", "#8F1C2E", "#B98B4F"] },
   { id: "light", group: "light", label: "Light", note: "Brass and oxblood on parchment", swatch: ["#E6D7BA", "#8F1C2E", "#5F3F1C"] },
   { id: "steel", group: "dark", label: "Steel", note: "Roman armour metal", swatch: ["#1A1E23", "#8F1C2E", "#9AA4AE"] },
@@ -14,7 +17,11 @@ export const THEMES: { id: ThemeId; label: string; note: string; group: "dark" |
   { id: "blossom", group: "light", label: "Blossom", note: "Pink and plum", swatch: ["#FBE9EE", "#8E2A62", "#E7C24E"] },
   { id: "mint", group: "light", label: "Mint", note: "Mint and teal", swatch: ["#E8F5EF", "#0B7A72", "#E7C24E"] },
   { id: "lilac", group: "light", label: "Lilac", note: "Lilac and violet", swatch: ["#F0EAFC", "#6D3FDB", "#E7C24E"] },
+  { id: "walnut", group: "wood", label: "Walnut", note: "Walnut and maple board, espresso surround", swatch: ["#190F0B", "#8F1C2E", "#D4A556"] },
+  { id: "ebony", group: "wood", label: "Ebony", note: "Ebony and boxwood board, for night play", swatch: ["#09090C", "#8F1C2E", "#CEAA67"] },
 ];
+export const GROUP_LABEL: Record<ThemeGroup, string> = { dark: "Dark", light: "Light", wood: "Wood" };
+export const isWood = (id: ThemeId) => THEMES.find((t) => t.id === id)?.group === "wood";
 
 const KEY = "legio.theme";
 
@@ -23,10 +30,10 @@ export function savedTheme(): ThemeId {
   return THEMES.some((x) => x.id === t) ? (t as ThemeId) : "dark";
 }
 
-/** Every theme has metal tokens since Metal v3 (Dark bronze, Light brass, Steel). */
-export const HAS_METAL: Record<ThemeId, boolean> = { dark: true, light: true, steel: true, neon: true, emerald: true, ice: true, blossom: true, mint: true, lilac: true };
-/** Derviş, 25 Dec 2026: metallic is the default look on all three themes; the toggle switches to flat. */
-const METAL_DEFAULT: Record<ThemeId, boolean> = { dark: true, light: true, steel: true, neon: true, emerald: true, ice: true, blossom: true, mint: true, lilac: true };
+/** Every theme has metal tokens since Metal v3 (the woods inherit the dark metal ramps). */
+export const HAS_METAL = Object.fromEntries(THEMES.map((t) => [t.id, true])) as Record<ThemeId, boolean>;
+/** Derviş, 25 Dec 2026: metallic is the default look on every theme; the toggle switches to flat. */
+const METAL_DEFAULT = Object.fromEntries(THEMES.map((t) => [t.id, true])) as Record<ThemeId, boolean>;
 const metalKey = (id: ThemeId) => `legio.metal.${id}`;
 
 export function savedMetal(id: ThemeId): boolean {
@@ -42,6 +49,8 @@ export function setMetal(id: ThemeId, on: boolean) {
 
 export function applyTheme(id: ThemeId) {
   document.documentElement.dataset.theme = id;
+  if (isWood(id)) document.documentElement.dataset.wood = id;
+  else delete document.documentElement.dataset.wood;
   if (savedMetal(id)) document.documentElement.dataset.metal = "";
   else delete document.documentElement.dataset.metal;
   const meta = document.querySelector('meta[name="theme-color"]');
