@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Logo, ShortChip, budgetOf } from "./Ui";
 import { Vexillum, VsMedal } from "./Vexillum";
 import { usePointsSystem } from "../lib/values";
-import { dailyPreset, PRESETS, type Preset } from "../lib/battles";
+import { PRESETS, type Preset } from "../lib/battles";
+import { dailyBattle, untilText } from "../lib/schedule";
 import { fromFen } from "../lib/position";
 import { lampState } from "../lib/lamps";
 import { dailyPuzzle } from "../lib/puzzles";
@@ -22,17 +23,25 @@ type Props = {
 export function Home({ onWatch, onEdit, onPuzzle }: Props) {
   const lamps = lampState();
   const pz = dailyPuzzle();
-  const { preset: daily, day } = dailyPreset();
+  // the clock ticks each minute: the countdown, and the battle itself changes at its end
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 30000);
+    return () => clearInterval(t);
+  }, []);
+  const { preset: daily, key, endsAt, video } = dailyBattle(now);
   const board = fromFen(daily.fen);
   const budget = budgetOf(board);
-  const key = `dwi3.daily.${day}`;
-  const [guess, setGuess] = useState<"A" | "B" | null>(() => (localStorage.getItem(key) as "A" | "B" | null) ?? null);
+  // the pick belongs to one battle period (its key); a new period starts with no pick
+  const [picked, setPicked] = useState<{ key: string; g: "A" | "B" | null }>(() => ({ key, g: (localStorage.getItem(key) as "A" | "B" | null) ?? null }));
+  const guess = picked.key === key ? picked.g : ((localStorage.getItem(key) as "A" | "B" | null) ?? null);
   const pick = (g: "A" | "B") => {
     const next = guess === g ? null : g;
     if (next) localStorage.setItem(key, next);
     else localStorage.removeItem(key);
-    setGuess(next);
+    setPicked({ key, g: next });
   };
+  const shortUrl = video ? BATTLE_SHORTS[video.slug] : "";
   usePointsSystem();
 
   return (
@@ -49,6 +58,11 @@ export function Home({ onWatch, onEdit, onPuzzle }: Props) {
 
       <article className="featured" aria-labelledby="featured-title">
         <span className="lab">Today's battle</span>
+        {shortUrl ? (
+          <a className="short-chip short-chip--new" href={shortUrl} target="_blank" rel="noreferrer">
+            New short today <span aria-hidden="true">▶</span>
+          </a>
+        ) : null}
         <h2 id="featured-title" className="display-h">
           {daily.title}
         </h2>
@@ -66,7 +80,10 @@ export function Home({ onWatch, onEdit, onPuzzle }: Props) {
         <button type="button" className="link link--small" onClick={() => onEdit(daily)}>
           Edit armies
         </button>
-        <ShortChip slug={daily.slug} />
+        {video ? null : <ShortChip slug={daily.slug} />}
+        <p className="dim small featured__next" aria-live="off">
+          New battle in {untilText(endsAt - now)}
+        </p>
       </article>
 
       <button type="button" className="lamp-card" onClick={onPuzzle}>

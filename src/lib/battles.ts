@@ -1,3 +1,5 @@
+import { DAILY_POOL } from "./dailyPool";
+
 // Battles from the Decide in 3 "Who Wins?" shorts. FENs copied from the channel's
 // content/chess/_demo/battles.ts (Stockfish 19, depth 12, run for the videos).
 
@@ -11,8 +13,8 @@ export type Preset = {
   b: string;
   /** One line for the app, standing on its own (no reference to the video). */
   about: string;
-  /** What happened in the matching short (shown only as a small secondary note). */
-  video: { winner: "A" | "B" | "draw"; reason: string };
+  /** What happened in the matching short (shown only as a small secondary note); daily-pool battles have none. */
+  video?: { winner: "A" | "B" | "draw"; reason: string };
 };
 
 export const PRESETS: Preset[] = [
@@ -98,10 +100,5 @@ export const PRESETS: Preset[] = [
   },
 ];
 
-export const presetBySlug = (slug: string | null) => PRESETS.find((p) => p.slug === slug);
-
-/** Daily challenge: a simple rotation through the presets by UTC day. */
-export function dailyPreset(date = new Date()): { preset: Preset; day: number } {
-  const day = Math.floor(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()) / 86400000);
-  return { preset: PRESETS[day % PRESETS.length], day };
-}
+/** A battle by its link slug: the shorts' battles and the daily pool (src/lib/dailyPool.ts). */
+export const presetBySlug = (slug: string | null) => PRESETS.find((p) => p.slug === slug) ?? DAILY_POOL.find((p) => p.slug === slug);

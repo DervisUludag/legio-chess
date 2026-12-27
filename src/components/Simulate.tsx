@@ -263,7 +263,7 @@ export function Simulate({ battle, onEdit, onShare, guess, autostart, initialCou
             <IconBtn icon="share" onClick={() => onShare(games)} />
             <IconBtn icon="edit" onClick={onEdit} />
           </div>
-          {battle.preset ? (
+          {battle.preset?.video ? (
             <ShortChip
               slug={battle.preset.slug}
               note={`there, ${battle.preset.video.winner === "A" ? battle.nameA : battle.preset.video.winner === "B" ? battle.nameB : "nobody"} won by ${battle.preset.video.reason}`}

@@ -1020,3 +1020,6 @@ button.drawer__account--out b { color: var(--accent-text); }
 button.drawer__account--out em { font-style: normal; color: var(--muted); font-size: 14px; }
 .drawer__account--note { margin: 0; font-size: 14px; }
 .drawer__toast .verdict { margin: 8px 0 0; }
+/* Today's battle: the short's chip on its day, and the countdown to the next battle */
+.featured .short-chip--new { align-self: center; margin: 2px 0 4px; }
+.featured__next { margin: 2px 0 0; text-align: center; }
