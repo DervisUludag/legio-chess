@@ -1,4 +1,5 @@
 import { IconBtn } from "./Icon";
+import { SidePill } from "./Ui";
 import { useState } from "react";
 import { Chess, type Square } from "chess.js";
 import { Board } from "./Board";
@@ -54,7 +55,9 @@ export function PuzzleBoard({ pz, onSolved, onReveal }: { pz: Puzzle; onSolved?:
   const hintSquare = hints >= 2 && !sel && !done ? from : null;
   return (
     <div className="puzzle">
-      <p className="status">{pz.prompt}</p>
+      <p className="status">
+        <PuzzlePrompt text={pz.prompt} />
+      </p>
       <Board
         board={fromFen(solvedFen ?? pz.fen)}
         onSquare={tap}
@@ -82,5 +85,16 @@ export function PuzzleBoard({ pz, onSolved, onReveal }: { pz: Puzzle; onSolved?:
         </div>
       ) : null}
     </div>
+  );
+}
+
+/** "White to move. Attack two things at once." → [▸ White to move] Attack two things at once. */
+function PuzzlePrompt({ text }: { text: string }) {
+  const m = text.match(/^(White|Black) to move\.?\s*(.*)$/);
+  if (!m) return <>{text}</>;
+  return (
+    <>
+      <SidePill a={m[1] === "White"}>{m[1]} to move</SidePill> {m[2]}
+    </>
   );
 }

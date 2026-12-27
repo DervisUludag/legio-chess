@@ -718,7 +718,7 @@ html[data-metal] .btn--primary:active::after { animation: legio-sweep-once 0.5s 
 
 /* Army colours everywhere (Derviş 26 Dec 2026): side A = --cloth-a (red), side B = --cloth-b (blue).
    --ink-a/-b are the readable text versions (lighter on dark themes, the cloth itself on light ones). */
-:root { --ink-a: color-mix(in oklab, var(--cloth-a) 45%, #ff9b9b); --ink-b: color-mix(in oklab, var(--cloth-b) 35%, #9cc8ff); }
+:root { --ink-a: color-mix(in oklab, var(--cloth-a) 36%, #ffa3a3); --ink-b: color-mix(in oklab, var(--cloth-b) 35%, #9cc8ff); }
 :is([data-theme="light"], [data-theme="ice"], [data-theme="blossom"], [data-theme="mint"], [data-theme="lilac"]) { --ink-a: var(--cloth-a); --ink-b: color-mix(in oklab, var(--cloth-b) 85%, #3f7fd0); }
 .ink-a { color: var(--ink-a); }
 .ink-b { color: var(--ink-b); }
@@ -803,3 +803,18 @@ html[data-metal] .ico--enamel .ico__gold { display: block; }
 html[data-metal] .icon-list__tile { border: 1.5px solid transparent; background: var(--metal-plate) padding-box, var(--metal-rim) border-box; box-shadow: var(--metal-bevel-plate); }
 .actions .ibtn:not(.ibtn--text) { flex: 0 0 52px; }
 .set-row { margin-bottom: 6px; }
+
+/* Army colour marks (game, online, puzzles): a small swallowtail banner in --ink-a (red, you / first army)
+   or --ink-b (blue, the other side). Marks only; never on buttons, links or focus rings. */
+.side-flag { display: inline-block; flex: none; width: 9px; height: 13px; margin-right: 7px; vertical-align: -1px; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%); }
+.side-flag--a { background: var(--ink-a); }
+.side-flag--b { background: var(--ink-b); }
+.side-pill { display: inline-flex; align-items: center; padding: 1px 9px 1px 7px; margin-right: 2px; font-weight: 700; white-space: nowrap; box-shadow: inset 0 0 0 1px currentColor; }
+.side-pill .side-flag { margin-right: 6px; }
+.side-pill--a { color: var(--ink-a); }
+.side-pill--b { color: var(--ink-b); }
+.online-meta b { font-weight: 700; }
+/* the losing side keeps its army colour at full strength (score and name), only the banner is smaller */
+.rv--lose .vex { filter: saturate(0.85) brightness(0.88); }
+.rv--a .rv__score, .rv--a .rv__score b { color: var(--ink-a); }
+.rv--b .rv__score, .rv--b .rv__score b { color: var(--ink-b); }

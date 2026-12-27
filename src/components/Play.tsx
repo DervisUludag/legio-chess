@@ -4,7 +4,7 @@ import { Chess, type Square } from "chess.js";
 import { Board } from "./Board";
 import { EngineInfo } from "./EngineInfo";
 import { Icon, IconBtn, IconTip } from "./Icon";
-import { Seg, Standards, saveLevel, savedLevel } from "./Ui";
+import { Seg, SideFlag, Standards, saveLevel, savedLevel } from "./Ui";
 import { DEPTHS, Engine, LEVELS } from "../lib/engine";
 import { fromFen, STANDARD_FEN, toFen } from "../lib/position";
 import { applyUci, endOf } from "../lib/sim";
@@ -238,18 +238,25 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel, on
   const orientation: "w" | "b" = flipped ? (baseOrientation === "w" ? "b" : "w") : baseOrientation;
 
   let status: string;
+  // whose army the status line is about: "a" = red (you / White's army), "b" = blue (Stockfish / Black's army)
+  let mark: "a" | "b" | null = null;
   if (!started) status = friend ? "Two players, one screen. Pick a start and tap Start." : "Choose a start, your colour and the level.";
   else if (outcome) status = outcome.text;
   else if (end) {
     const winner = end === "checkmate" ? (turn === "w" ? "b" : "w") : null;
     if (friend) status = winner ? `Checkmate. ${winner === "w" ? nameW : nameB} wins!` : `Draw: ${end}.`;
     else status = winner ? (winner === side ? "Checkmate. You win!" : "Checkmate. Stockfish wins.") : `Draw: ${end}.`;
-  } else if (friend)
+    if (winner) mark = friend ? (winner === "w" ? "a" : "b") : winner === side ? "a" : "b";
+  } else if (friend) {
+    mark = turn === "w" ? "a" : "b";
     status =
       startFrom === "battle" && battle
         ? `${turn === "w" ? nameW : nameB} to move (${turn === "w" ? "White" : "Black"})`
         : `${turn === "w" ? "White" : "Black"} to move`;
-  else status = thinking ? "Stockfish is thinking…" : turn === side ? "Your move." : "…";
+  } else {
+    status = thinking ? "Stockfish is thinking…" : turn === side ? "Your move." : "…";
+    mark = turn === side ? "a" : "b";
+  }
 
   const strength = exactDepth ? `depth ${exactDepth}` : `level ${level}/10 · ${L.label}`;
   const summary = friend ? `Friend · same device${autoFlip ? " · board turns each move" : ""}` : `vs Stockfish · you ${side === "w" ? "White" : "Black"} · ${strength}`;
@@ -373,6 +380,7 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel, on
       </div>
       {started ? (
         <p className={`status${over ? " status--end" : ""}`} aria-live="polite">
+          {mark ? <SideFlag a={mark === "a"} /> : null}
           {status}
         </p>
       ) : null}
@@ -424,7 +432,9 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel, on
           {drawOffer ? (
             <div className="offer" role="alertdialog" aria-label="Draw offer">
               <p>
-                <b>{drawOffer === "w" ? nameW : nameB}</b> offers a draw. {drawOffer === "w" ? nameB : nameW}, do you accept?
+                <SideFlag a={drawOffer === "w"} />
+                <b className={drawOffer === "w" ? "ink-a" : "ink-b"}>{drawOffer === "w" ? nameW : nameB}</b> offers a draw.{" "}
+                <b className={drawOffer === "w" ? "ink-b" : "ink-a"}>{drawOffer === "w" ? nameB : nameW}</b>, do you accept?
               </p>
               <div className="actions">
                 <button

@@ -131,3 +131,22 @@ export function ShortChip({ code, slug, note }: { code?: string; slug?: string; 
   // No link yet: show nothing rather than a dead chip (simplicity audit, P0).
   return null;
 }
+
+/**
+ * Army colour mark (Derviş, "maviyi ekle", 27 Dec 2026): a small banner in the side's cloth colour.
+ * Red (--ink-a) = the first army / you, blue (--ink-b) = the second army / the other side. Always next
+ * to words that say the same thing ("Your move", "Black to move"): colour is never the only signal.
+ */
+export function SideFlag({ a }: { a: boolean }) {
+  return <i className={`side-flag side-flag--${a ? "a" : "b"}`} aria-hidden="true" />;
+}
+
+/** "White to move" as a small banner pill in the side's colour (puzzles). */
+export function SidePill({ a, children }: { a: boolean; children: ReactNode }) {
+  return (
+    <span className={`side-pill side-pill--${a ? "a" : "b"}`}>
+      <SideFlag a={a} />
+      {children}
+    </span>
+  );
+}

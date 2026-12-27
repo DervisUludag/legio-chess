@@ -3,6 +3,7 @@ import { ScreenHead } from "./ScreenHead";
 import { Chess, type Square } from "chess.js";
 import { Board } from "./Board";
 import { IconBtn } from "./Icon";
+import { SideFlag } from "./Ui";
 import { MoveList } from "./Play";
 
 import { fromFen } from "../lib/position";
@@ -95,29 +96,42 @@ export function Online({ code, onNewGame }: { code: string; onNewGame: () => voi
   };
 
   let line: string;
+  // army colour of the side the line is about: you = red ("a"), your friend = blue ("b"); a watcher sees White red
+  const mine = you ?? "w";
+  const markOf = (c: "w" | "b") => (c === mine ? "a" : "b");
+  let mark: "a" | "b" | null = null;
   if (!room) line = status === "reconnecting" ? "Reconnecting…" : "Connecting to the game…";
   else if (over) {
     const r = room.result!;
     line = r.winner
       ? `${REASON[r.reason] ?? r.reason}. ${r.winner === you ? "You win!" : you ? `${COLOR[r.winner]} wins.` : `${COLOR[r.winner]} wins.`}`
       : `${REASON[r.reason] ?? r.reason}.`;
+    if (r.winner) mark = markOf(r.winner);
   } else if (!you) line = `This game already has two players. You are watching · ${COLOR[turn]} to move.`;
   else if (waiting) line = "Waiting for your friend to open the link.";
   else if (turn === you) line = `Your move (${COLOR[you]}).`;
   else line = room.online[other] ? `${COLOR[other]} is thinking…` : `${COLOR[other]} to move · your friend is offline.`;
+  if (room && !over && !waiting) mark = markOf(turn);
 
   return (
     <section className="view play">
       <Head conn={status} />
       {room ? (
         <p className="dim online-meta">
-          {room.title} · you are {you ? COLOR[you] : "watching"}
+          {room.title} · {you ? (
+            <>
+              <SideFlag a /> <b className="ink-a">you: {COLOR[you]}</b> · <SideFlag a={false} /> <b className="ink-b">friend: {COLOR[other]}</b>
+            </>
+          ) : (
+            "you are watching"
+          )}
         </p>
       ) : null}
       <div className={`board-wrap${!over ? " board-wrap--sticky" : ""}`}>
         <Board board={fromFen(game.fen())} orientation={you ?? "w"} onSquare={tap} selected={sel} targets={targets} lastMove={last} check={check} />
       </div>
       <p className={`status${over ? " status--end" : ""}`} aria-live="polite">
+        {mark ? <SideFlag a={mark === "a"} /> : null}
         {line}
       </p>
       {note ? <p className="note-line">{note}</p> : null}
@@ -146,7 +160,8 @@ export function Online({ code, onNewGame }: { code: string; onNewGame: () => voi
         ) : (
           <div className="offer" role="alertdialog" aria-label="Draw offer">
             <p>
-              <b>{COLOR[room.drawOffer]}</b> offers a draw. Do you accept?
+              <SideFlag a={false} />
+              <b className="ink-b">{COLOR[room.drawOffer]}</b> (your friend) offers a draw. Do you accept?
             </p>
             <div className="actions">
               <button type="button" className="btn btn--gold" onClick={() => api.current?.answerDraw(true)}>
