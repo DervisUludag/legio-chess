@@ -3,6 +3,7 @@ import { ScreenHead } from "./ScreenHead";
 import { Board } from "./Board";
 import { EngineInfo } from "./EngineInfo";
 import { IconBtn, IconTip } from "./Icon";
+import { FightRow } from "./FightSettings";
 import { pieceUrl, usePieceSet } from "../lib/pieces";
 import { GLYPH, ShortChip, budgetOf, fmtPts, pointsOf } from "./Ui";
 import { Vexillum, VsMedal } from "./Vexillum";
@@ -23,7 +24,6 @@ type Props = {
   /** Runs 2 fast games at once. */
   onRun: () => void;
   /** Opens the simulation settings (more games, deeper search). */
-  onSimulate: () => void;
   onShare: () => void;
   onIcons?: () => void;
 };
@@ -34,7 +34,7 @@ const pawnRankOk = (sq: string) => sq[1] !== "1" && sq[1] !== "8";
  * Army editor. Tap a piece on the board to select it, then Remove, Swap (pick the new piece
  * in the tray) or tap an empty square to move it. Tap a tray piece to place new ones.
  */
-export function Builder({ battle, setBattle, onPlay, onRun, onSimulate, onShare, onIcons }: Props) {
+export function Builder({ battle, setBattle, onPlay, onRun, onShare, onIcons }: Props) {
   const [side, setSide] = useState<Color>("w");
   const [selected, setSelected] = useState<string | null>(null);
   const [tool, setTool] = useState<Kind | null>(null);
@@ -328,10 +328,14 @@ export function Builder({ battle, setBattle, onPlay, onRun, onSimulate, onShare,
         </ul>
       ) : null}
 
-      <div className="actions">
-        <button type="button" className="btn" disabled={errors.length > 0} onClick={onSimulate}>
-          More games…
+      <FightRow />
+      <div className="edit-go">
+        <button type="button" className="btn btn--primary" disabled={errors.length > 0} onClick={onRun}>
+          <span>{errors.length ? "Fix the armies first" : "Watch the fight"}</span> <span aria-hidden="true">→</span>
         </button>
+      </div>
+
+      <div className="actions">
         <button type="button" className="btn" disabled={errors.length > 0} onClick={onPlay}>
           Play it yourself
         </button>
@@ -343,11 +347,6 @@ export function Builder({ battle, setBattle, onPlay, onRun, onSimulate, onShare,
         {battle.preset ? <ShortChip slug={battle.preset.slug} /> : null}
       </div>
 
-      <div className="edit-go">
-        <button type="button" className="btn btn--primary" disabled={errors.length > 0} onClick={onRun}>
-          <span>{errors.length ? "Fix the armies first" : "Watch the fight"}</span> <span aria-hidden="true">→</span>
-        </button>
-      </div>
     </section>
   );
 }

@@ -108,9 +108,8 @@ for (const theme of THEMES) {
   await page.getByRole("radio", { name: "Stockfish" }).click().catch(() => undefined);
 
   // 5c. Battle setup (board first, engine strength vs watch speed) and the engine info panel
-  await page.goto(`${BASE}/?battle=queen-vs-3-minors`);
-  await page.waitForSelector(".tray");
-  await page.getByRole("button", { name: "More games…" }).click();
+  // (the editor's "More games…" became the fight-settings row; the battle screen's setup is ?view=sim)
+  await page.goto(`${BASE}/?battle=queen-vs-3-minors&view=sim`);
   await page.waitForSelector(".sheet > summary");
   await shot("03c-battle-setup");
   await page.getByText("Options ▾").first().click();

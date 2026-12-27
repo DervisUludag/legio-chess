@@ -43,6 +43,7 @@ const ALSO: Partial<Record<IconId, string>> = {
   "skip-to-end": "In a replay it jumps to the last move; turned around, to the first.",
   play: "In the games table it opens that game's moves.",
   mirror: "The editor copies the army you are editing.",
+  options: "In a battle: the fight settings (number of games, engine strength, watch speed).",
 };
 
 export function IconGuide({ onBack }: { onBack: () => void }) {

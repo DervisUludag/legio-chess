@@ -18,7 +18,8 @@ import type { GameRecord } from "./lib/sim";
 import { battleFromPreset, readUrl, writeUrl, type Battle, type View } from "./state";
 
 type Tab = View | "learn" | "puzzles";
-type SimRun = { key: number; autostart: boolean; count: number; speed: SpeedId; guess: "A" | "B" | null };
+// count/speed set: a quick start (a short's link, Home's Today's battle: 2 fast games); unset: the saved fight settings
+type SimRun = { key: number; autostart: boolean; count?: number; speed?: SpeedId; guess: "A" | "B" | null };
 
 export default function App() {
   const [initial] = useState(readUrl);
@@ -28,7 +29,7 @@ export default function App() {
   const [share, setShare] = useState<GameRecord[] | null | undefined>(undefined);
   // A short's link (?battle=<slug>&watch=1) starts 2 fast games at once, with no pick and no setup.
   const [sim, setSim] = useState<SimRun>(
-    initial.watch ? { key: 1, autostart: true, count: 2, speed: "fast", guess: null } : { key: 0, autostart: false, count: 2, speed: "normal", guess: null },
+    initial.watch ? { key: 1, autostart: true, count: 2, speed: "fast", guess: null } : { key: 0, autostart: false, guess: null },
   );
   const [notice, setNotice] = useState(initial.notFound ? "That battle link is not known. Here is today's battle." : "");
   const [drawer, setDrawer] = useState(false);
@@ -53,8 +54,8 @@ export default function App() {
     setPrevTab(tab);
     setTab(t);
   };
-  const runSim = (autostart: boolean, guess: "A" | "B" | null = null) => {
-    setSim((s) => ({ key: s.key + 1, autostart, count: 2, speed: autostart ? "fast" : "normal", guess }));
+  const runSim = (autostart: boolean, guess: "A" | "B" | null = null, quick = false) => {
+    setSim((s) => ({ key: s.key + 1, autostart, guess, ...(quick ? { count: 2, speed: "fast" as const } : {}) }));
     go("sim");
   };
   const openPlay = (from: "standard" | "battle", level?: number) => {
@@ -99,7 +100,7 @@ export default function App() {
           <Home
             onWatch={(p, guess) => {
               setBattle(battleFromPreset(p));
-              runSim(true, guess);
+              runSim(true, guess, true);
             }}
             onEdit={(p) => {
               setBattle(battleFromPreset(p));
@@ -114,7 +115,6 @@ export default function App() {
             setBattle={setBattle}
             onPlay={() => openPlay("battle")}
             onRun={() => runSim(true)}
-            onSimulate={() => runSim(false)}
             onShare={() => setShare(null)}
             onIcons={openIcons}
           />

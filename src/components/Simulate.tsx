@@ -2,18 +2,19 @@ import { useEffect, useRef, useState } from "react";
 import { ScreenHead } from "./ScreenHead";
 import { Chess } from "chess.js";
 import { Board } from "./Board";
-import { EngineInfo } from "./EngineInfo";
 import { Icon, IconBtn } from "./Icon";
-import { Seg, ShortChip, budgetOf } from "./Ui";
+import { FightControls } from "./FightSettings";
+import { fightSettings, fightSummary, setFight, type Fight, type SpeedId } from "../lib/fight";
+import { ShortChip, budgetOf } from "./Ui";
 import { Vexillum, VsMedal } from "./Vexillum";
-import { DEPTHS, Engine, SIM_SPEEDS, WATCH_SPEEDS } from "../lib/engine";
+import { Engine, SIM_SPEEDS } from "../lib/engine";
 import { fromFen, mirror, toFen, type Board as BoardMap } from "../lib/position";
 import { applyUci, playGame, score, type GameRecord } from "../lib/sim";
 import { usePointsSystem } from "../lib/values";
 import { awardCapped } from "../lib/xp";
 import type { Battle } from "../state";
 
-export type SpeedId = (typeof SIM_SPEEDS)[number]["id"] | "depth";
+export type { SpeedId } from "../lib/fight";
 
 type Props = {
   battle: Battle;
@@ -26,9 +27,6 @@ type Props = {
   initialSpeed?: SpeedId;
 };
 
-const GAME_COUNTS = [2, 4, 6, 10, 20];
-const WATCH_KEY = "legio.watch";
-const DEPTH_KEY = "legio.depth";
 
 /** "Three Minors win", "The Queen wins". */
 const wins = (name: string) => `${name} ${/s$/i.test(name) ? "win" : "wins"}`;
@@ -37,15 +35,18 @@ const wins = (name: string) => `${name} ${/s$/i.test(name) ? "win" : "wins"}`;
 type Frame = { kind: "move"; index: number; board: BoardMap; ply: number; last: [string, string] | null } | { kind: "end"; game: GameRecord };
 type Shown = { board: BoardMap; index: number; ply: number; last: [string, string] | null };
 
-export function Simulate({ battle, onEdit, onShare, guess, autostart, initialCount = 6, initialSpeed = "normal" }: Props) {
+export function Simulate({ battle, onEdit, onShare, guess, autostart, initialCount, initialSpeed }: Props) {
   usePointsSystem();
-  const [count, setCount] = useState(initialCount);
-  const [speed, setSpeed] = useState<SpeedId>(initialSpeed);
-  const [depth, setDepthState] = useState<number>(() => Number(localStorage.getItem(DEPTH_KEY)) || 12);
-  const [watch, setWatchState] = useState<number>(() => Number(localStorage.getItem(WATCH_KEY)) || 250);
+  // this run's settings: the saved fight settings (src/lib/fight.ts), or a short's quick start (2 fast games);
+  // a change here is saved too, so the editor's settings row stays in sync
+  const [fight, setFightState] = useState<Fight>(() => ({ ...fightSettings(), ...(initialCount ? { count: initialCount } : {}), ...(initialSpeed ? { speed: initialSpeed } : {}) }));
+  const { count, speed, depth, watch } = fight;
+  const change = (patch: Partial<Fight>) => {
+    setFightState((f) => ({ ...f, ...patch }));
+    setFight(patch);
+  };
   const [paused, setPaused] = useState(false);
   const [turbo, setTurbo] = useState(false);
-  const [moreOpen, setMoreOpen] = useState(false);
   const [running, setRunning] = useState(false); // engine still computing
   const [started, setStarted] = useState(false);
   const [games, setGames] = useState<GameRecord[]>([]); // games already shown to the end
@@ -61,15 +62,6 @@ export function Simulate({ battle, onEdit, onShare, guess, autostart, initialCou
   /** Skipped or jumped to the result: no "battle watched" XP. */
   const skipped = useRef(false);
   const [instantOn, setInstantOn] = useState(false);
-
-  const setDepth = (d: number) => {
-    setDepthState(d);
-    localStorage.setItem(DEPTH_KEY, String(d));
-  };
-  const setWatch = (w: number) => {
-    setWatchState(w);
-    localStorage.setItem(WATCH_KEY, String(w));
-  };
 
   useEffect(
     () => () => {
@@ -184,39 +176,9 @@ export function Simulate({ battle, onEdit, onShare, guess, autostart, initialCou
   const leaderName = leader === "A" ? battle.nameA : leader === "B" ? battle.nameB : null;
   const budget = budgetOf(battle.board);
   const graphed = games[graphGame] ?? games[0];
-  const speedLabel = speed === "depth" ? `depth ${depth}` : SIM_SPEEDS.find((x) => x.id === speed)!.label.toLowerCase();
+  const summary = fightSummary(fight);
 
-  const settings = (
-    <div className="panel sim-settings">
-      <div className="row-between">
-        <span className="field-label">Engine strength · how hard each side thinks per move</span>
-      </div>
-      <Seg
-        label="Engine strength"
-        value={speed}
-        onChange={setSpeed}
-        options={[...SIM_SPEEDS.map((sp) => ({ id: sp.id as SpeedId, label: sp.label })), { id: "depth" as SpeedId, label: "Depth…" }]}
-      />
-      {speed === "depth" ? (
-        <>
-          <Seg label="Exact depth (plies)" value={depth} onChange={setDepth} options={DEPTHS.map((d) => ({ id: d, label: String(d) }))} />
-          <p className="dim">Exact depth per move. 20 and 22 are near full strength but can take several seconds per move on a phone.</p>
-        </>
-      ) : null}
-      <span className="field-label">Watch speed · time between the moves you see</span>
-      <Seg label="Watch speed" value={watch} onChange={setWatch} options={WATCH_SPEEDS.map((w) => ({ id: w, label: `${w / 1000} s` }))} />
-      <button type="button" className="sheet-toggle" aria-expanded={moreOpen} onClick={() => setMoreOpen((o) => !o)}>
-        More settings {moreOpen ? "▴" : "▾"} <span className="dim">{count} games · colours swap every game</span>
-      </button>
-      {moreOpen ? (
-        <>
-          <span className="field-label">Number of games</span>
-          <Seg label="Number of games" value={count} onChange={setCount} options={GAME_COUNTS.map((n) => ({ id: n, label: String(n) }))} />
-        </>
-      ) : null}
-      <EngineInfo />
-    </div>
-  );
+  const settings = <FightControls value={fight} onChange={change} />;
 
   return (
     <section className="view sim">
@@ -365,7 +327,7 @@ export function Simulate({ battle, onEdit, onShare, guess, autostart, initialCou
               </button>
               <details className="sheet">
                 <summary>
-                  <Icon id="options" /> Options ▾ <span className="dim">&nbsp;{count} games · {speedLabel} · {watch / 1000} s</span>
+                  <Icon id="options" /> Options ▾ <span className="dim">&nbsp;{summary}</span>
                 </summary>
                 {settings}
               </details>
@@ -377,7 +339,7 @@ export function Simulate({ battle, onEdit, onShare, guess, autostart, initialCou
       {finished && !replay ? (
         <details className="sheet">
           <summary>
-            <Icon id="options" /> Options ▾ <span className="dim">&nbsp;{count} games · {speedLabel} · {watch / 1000} s</span></summary>
+            <Icon id="options" /> Options ▾ <span className="dim">&nbsp;{summary}</span></summary>
           {settings}
         </details>
       ) : null}
