@@ -1,5 +1,6 @@
 // Drawer account row (Derviş): signed in (name, presence dot, Sign out → toast), signed out (Sign in · save your
-// progress → Settings), in Dark, Light and a wood at 390, and Dark at 360. Uses the local Auth emulator stack
+// progress → Settings), as the drawer's footer below the last item; Themes, Pieces and Icon guide are not in the
+// drawer (Settings has them). Dark and Light at 360 and 390, and a short 360 × 568 screen (the footer scrolls). Uses the local Auth emulator stack
 // (npm run build:emulator && npm run preview:emulator, npm run rooms:auth, the Auth emulator). Real Firebase blocked.
 import { mkdirSync } from "node:fs";
 import { chromium } from "playwright-core";
@@ -12,9 +13,9 @@ const errors = [];
 const expect = (c, m) => c || errors.push(m);
 const stamp = Date.now() % 100000;
 
-for (const [theme, width] of [["dark", 390], ["light", 390], ["walnut", 390], ["dark", 360]]) {
-  const tag = `${theme}${width === 360 ? "-360" : ""}`;
-  const ctx = await browser.newContext({ viewport: { width, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+for (const [theme, width, height] of [["dark", 360, 800], ["light", 360, 800], ["dark", 390, 844], ["light", 390, 844], ["dark", 360, 568]]) {
+  const tag = `${theme}-${width}${height < 700 ? "-short" : ""}`;
+  const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   await ctx.route((u) => /(^|\.)(googleapis|firebaseapp)\.com$/.test(u.hostname), (r) => (errors.push("real Firebase request"), r.abort()));
   await ctx.addInitScript((t) => {
     if (sessionStorage.getItem("seeded")) return;
@@ -31,12 +32,41 @@ for (const [theme, width] of [["dark", 390], ["light", 390], ["walnut", 390], ["
     if (w > width) errors.push(`${tag} ${n}: page ${w} px wide`);
     const small = await p.$$eval(".drawer__account button, .drawer__account .btn", (els) => els.filter((e) => e.getBoundingClientRect().height < 44).length);
     if (small) errors.push(`${tag} ${n}: ${small} account targets under 44 px`);
+    if (await p.locator(".drawer--open").count()) {
+      const items = await p.$$eval(".drawer__list > button, .drawer__list > a", (els) => els.map((e) => e.textContent.trim()));
+      for (const gone of ["Themes", "Pieces", "Icon guide"]) expect(!items.some((t) => t.startsWith(gone)), `${tag} ${n}: "${gone}" is still in the drawer`);
+      expect(items.includes("Settings"), `${tag} ${n}: no Settings item`);
+      // the footer starts below the list's last item (no overlap with the shorts links)
+      const gap = await p.evaluate(() => {
+        const last = [...document.querySelectorAll(".drawer__list > *")].pop().getBoundingClientRect();
+        const foot = document.querySelector(".drawer__foot").getBoundingClientRect();
+        return foot.top - last.bottom;
+      });
+      expect(gap >= 0, `${tag} ${n}: the account footer overlaps the list by ${-gap} px`);
+    }
     await p.screenshot({ path: `${OUT}${tag}-${n}.png` });
+    // the bottom of the drawer (scrolled, on short screens the footer is below the fold)
+    if (await p.locator(".drawer--open").count()) {
+      const scrolls = await p.evaluate(() => {
+        const d = document.querySelector(".drawer__panel");
+        d.scrollTop = d.scrollHeight;
+        return d.scrollHeight > d.clientHeight;
+      });
+      if (scrolls) {
+        await p.waitForTimeout(150);
+        await p.screenshot({ path: `${OUT}${tag}-${n}-bottom.png` });
+      }
+      await p.evaluate(() => (document.querySelector(".drawer__panel").scrollTop = 0));
+    }
   };
   const menu = async () => {
     await p.getByRole("button", { name: "Menu" }).click();
     await p.waitForSelector(".drawer--open");
   };
+  // the Icon guide is still reachable from Settings
+  await p.goto(`${BASE}/?view=about`);
+  await p.getByRole("button", { name: /Icon guide/ }).click();
+  await p.waitForSelector(".icon-guide").catch(() => errors.push(`${tag}: Settings does not open the Icon guide`));
   // signed out
   await p.goto(`${BASE}/`);
   await menu();
@@ -75,4 +105,4 @@ if (errors.length) {
   console.log("Problems:\n" + errors.join("\n"));
   process.exit(1);
 }
-console.log("Drawer account: signed out → Settings, signed in (username link, presence dot), sign out toast; ≥ 44 px, no overflow, no console errors.");
+console.log("Drawer: footer account row below the list, no Themes / Pieces / Icon guide items, Icon guide from Settings; account: signed out → Settings, signed in (username link, presence dot), sign out toast; ≥ 44 px, no overflow, no console errors.");

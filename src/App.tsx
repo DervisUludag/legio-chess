@@ -216,7 +216,6 @@ export default function App() {
         open={drawer}
         current={tab === "sim" ? "build" : tab === "online" ? "play" : tab}
         onClose={() => setDrawer(false)}
-        onIcons={openIcons}
         onNav={(t) => {
           setDrawer(false);
           if (t === "play") openPlay("standard");

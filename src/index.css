@@ -1009,17 +1009,19 @@ html[data-metal][data-theme="neon"] { --tab-shade: 0.33; }
 html[data-metal][data-theme="emerald"] { --tab-shade: 0.38; }
 html[data-metal]:is([data-theme="ice"], [data-theme="mint"]) { --tab-shade: 0.4; }
 /* Drawer account row (signed in: name, presence dot, sign out; signed out: a way to Settings › Save my progress) */
-.drawer__account { display: flex; flex-direction: column; gap: 6px; padding: 10px 0; box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--accent) 30%, transparent); }
+/* the account row is the drawer's footer: pushed to the bottom when the list is short, scrolls with it when not */
+.drawer__foot { margin-top: auto; padding-top: 4px; }
+.drawer__account { display: flex; flex-direction: column; gap: 6px; padding: 6px 0 0; }
 .drawer__acct-name { display: flex; align-items: center; gap: 8px; margin: 0; overflow-wrap: anywhere; }
 .drawer__acct-name b { color: var(--accent-text); }
 .drawer__acct-acts { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .drawer__acct-acts .btn--sm { min-height: 44px; margin-left: auto; }
 .drawer__acct-acts .link { min-height: 44px; }
-button.drawer__account--out { flex-direction: row; align-items: baseline; gap: 8px; min-height: 52px; border: 0; background: none; cursor: pointer; color: var(--text); text-align: left; font: inherit; }
+button.drawer__account--out { width: 100%; flex-direction: row; align-items: baseline; gap: 8px; min-height: 52px; border: 0; background: none; cursor: pointer; color: var(--text); text-align: left; font: inherit; }
 button.drawer__account--out b { color: var(--accent-text); }
 button.drawer__account--out em { font-style: normal; color: var(--muted); font-size: 14px; }
 .drawer__account--note { margin: 0; font-size: 14px; }
-.drawer__toast .verdict { margin: 8px 0 0; }
+.drawer__toast .verdict { margin: 0 0 8px; }
 /* Today's battle: the short's chip on its day, and the countdown to the next battle */
 .featured .short-chip--new { align-self: center; margin: 2px 0 4px; }
 .featured__next { margin: 2px 0 0; text-align: center; }
