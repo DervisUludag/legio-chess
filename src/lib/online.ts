@@ -1,6 +1,8 @@
 // Two-phone games by link (docs/MULTIPLAYER_PLAN.md). The rooms Worker (worker/) is the referee;
 // this file creates rooms, keeps each seat's secret on the device, and holds a reconnecting socket.
 
+import { idToken } from "./cloud";
+
 export type Seat = "w" | "b";
 export type Result = { winner: Seat | null; reason: string } | null;
 export type RoomState = {
@@ -27,7 +29,7 @@ function saved(): Saved {
     return {};
   }
 }
-function remember(code: string, secret: string, seat: Seat) {
+export function remember(code: string, secret: string, seat: Seat) {
   // Keep the last 20 rooms; rooms expire on the server 24 h after the last move anyway.
   const all = Object.entries({ ...saved(), [code]: { secret, seat, at: Date.now() } })
     .sort((a, b) => b[1].at - a[1].at)
@@ -65,10 +67,12 @@ export function joinRoom(code: string, on: RoomEvents) {
   const connect = () => {
     on.status(tries ? "reconnecting" : "connecting");
     ws = new WebSocket(url());
-    ws.onopen = () => {
+    ws.onopen = async () => {
       tries = 0;
       on.status("open");
-      ws!.send(JSON.stringify({ t: "hello", secret: mySeat(code)?.secret }));
+      // signed in: the token links this seat to the account (online wins on the friends' weekly board)
+      const token = await idToken().catch(() => null);
+      ws?.send(JSON.stringify({ t: "hello", secret: mySeat(code)?.secret, ...(token ? { token } : {}) }));
     };
     ws.onmessage = (e) => {
       let m: Record<string, unknown>;

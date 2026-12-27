@@ -4,9 +4,11 @@
 // dropped phone reconnects to its own seat. WebSocket hibernation: an idle room costs nothing.
 import { DurableObject } from "cloudflare:workers";
 import { Chess } from "chess.js";
-import { account, type AccountEnv } from "./account";
+import { account, verifyToken, weekOf } from "./account";
+import { social, type SocialEnv } from "./social";
+export { Hub } from "./hub";
 
-type Env = { ROOMS: DurableObjectNamespace<Room> } & AccountEnv;
+type Env = { ROOMS: DurableObjectNamespace<Room> } & SocialEnv;
 type Seat = "w" | "b";
 type Result = { winner: Seat | null; reason: string } | null;
 type State = {
@@ -18,11 +20,14 @@ type State = {
   result: Result;
   drawOffer: Seat | null;
   last: number;
+  /** Signed-in players' user ids per seat (never sent to the other player): online results for the board. */
+  users?: { w?: string; b?: string };
+  recorded?: boolean;
 };
 
 const TTL = 24 * 60 * 60 * 1000;
 const CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // no 0/O, 1/I/L
-const MAX_MSG = 512;
+const MAX_MSG = 4096; // a hello may carry a Firebase ID token (about 1 KB)
 const MAX_PLIES = 600;
 
 const json = (data: unknown, status = 200) =>
@@ -55,7 +60,20 @@ export default {
       .replace(/^\/api\/?/, "")
       .split("/")
       .filter(Boolean);
+    // a new room: the fen (checked), title and the creator's seat
+    const makeRoom = async (fenIn: string | undefined, titleIn: string, seat: Seat) => {
+      const fen = fenIn && validFen(fenIn) ? fenIn : new Chess().fen();
+      const title = String(titleIn ?? "Normal chess").slice(0, 60);
+      for (let i = 0; i < 5; i++) {
+        const code = randomCode();
+        const stub = env.ROOMS.get(env.ROOMS.idFromName(code));
+        const made = await stub.create(code, fen, title, seat);
+        if (made) return { code, seat, secret: made };
+      }
+      return null;
+    };
     if (parts[0] === "me") return account(req, env, parts);
+    if (parts[0] === "social") return social(req, env, parts, makeRoom);
     if (parts[0] !== "room") return json({ error: "not found" }, 404);
 
     // POST /api/room {fen, title, color: "w" | "b" | "random"} → {code, secret, seat}
@@ -66,16 +84,9 @@ export default {
       } catch {
         /* defaults */
       }
-      const fen = body.fen && validFen(body.fen) ? body.fen : new Chess().fen();
       const seat: Seat = body.color === "w" || body.color === "b" ? body.color : Math.random() < 0.5 ? "w" : "b";
-      const title = String(body.title ?? "Normal chess").slice(0, 60);
-      for (let i = 0; i < 5; i++) {
-        const code = randomCode();
-        const stub = env.ROOMS.get(env.ROOMS.idFromName(code));
-        const made = await stub.create(code, fen, title, seat);
-        if (made) return json({ code, seat, secret: made });
-      }
-      return json({ error: "busy, try again" }, 503);
+      const made = await makeRoom(body.fen, String(body.title ?? "Normal chess"), seat);
+      return made ? json(made) : json({ error: "busy, try again" }, 503);
     }
 
     const code = (parts[1] ?? "").toUpperCase();
@@ -89,6 +100,18 @@ export default {
     // GET /api/room/<code> → {exists, open seats}
     if (parts.length === 2 && req.method === "GET") return json(await stub.info());
     return json({ error: "not found" }, 404);
+  },
+
+  /** Daily clean-up (privacy.html retention): invites 1 day, weekly totals 12 weeks, results and reports 1 year. */
+  async scheduled(_ev, env) {
+    const now = Date.now();
+    const day = 86400_000;
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM invites WHERE at < ?").bind(now - day),
+      env.DB.prepare("DELETE FROM weekly WHERE week < ?").bind(new Date(now - 84 * day).toISOString().slice(0, 10)),
+      env.DB.prepare("DELETE FROM online_results WHERE at < ?").bind(now - 365 * day),
+      env.DB.prepare("DELETE FROM reports WHERE at < ?").bind(now - 365 * day),
+    ]);
   },
 } satisfies ExportedHandler<Env>;
 
@@ -164,7 +187,7 @@ export class Room extends DurableObject<Env> {
 
   async webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer) {
     if (typeof raw !== "string" || raw.length > MAX_MSG) return this.send(ws, { t: "error", error: "bad message" });
-    let msg: { t?: string; secret?: string; uci?: string; ply?: number };
+    let msg: { t?: string; secret?: string; uci?: string; ply?: number; token?: string };
     try {
       msg = JSON.parse(raw);
     } catch {
@@ -196,6 +219,17 @@ export class Room extends DurableObject<Env> {
       if (seat) for (const other of this.ctx.getWebSockets()) if (other !== ws && this.seatOf(other) === seat) other.close(4000, "replaced");
       ws.serializeAttachment({ seat });
       if (secret) this.send(ws, { t: "seat", seat, secret });
+      // a signed-in player: link the seat to the account (for the weekly board's online wins)
+      if (seat && msg.token && !s.users?.[seat]) {
+        const who = await verifyToken(msg.token, this.env).catch(() => null);
+        const row = who
+          ? await this.env.DB.prepare("SELECT user_id FROM logins WHERE provider = 'firebase' AND subject = ?").bind(who.uid).first<{ user_id: string }>()
+          : null;
+        if (row) {
+          s.users = { ...(s.users ?? {}), [seat]: row.user_id };
+          await this.save(s);
+        }
+      }
       this.send(ws, this.snapshot(s, seat));
       // Everyone else learns who is online.
       for (const other of this.ctx.getWebSockets())
@@ -231,6 +265,7 @@ export class Room extends DurableObject<Env> {
       else if (game.isDrawByFiftyMoves()) s.result = { winner: null, reason: "50-move rule" };
       else if (s.moves.length >= MAX_PLIES) s.result = { winner: null, reason: "move limit" };
       await this.save(s);
+      await this.record(s);
       this.broadcast({ t: "move", uci, san, ply: s.moves.length, result: s.result });
       return;
     }
@@ -238,6 +273,7 @@ export class Room extends DurableObject<Env> {
       s.result = { winner: seat === "w" ? "b" : "w", reason: "resignation" };
       s.last = Date.now();
       await this.save(s);
+      await this.record(s);
       return this.broadcast({ t: "end", result: s.result });
     }
     if (msg.t === "draw-offer") {
@@ -252,9 +288,26 @@ export class Room extends DurableObject<Env> {
       if (yes) s.result = { winner: null, reason: "agreement" };
       s.last = Date.now();
       await this.save(s);
+      await this.record(s);
       return this.broadcast(yes ? { t: "end", result: s.result } : { t: "draw-declined" });
     }
     this.send(ws, { t: "error", error: "unknown" });
+  }
+
+  /** A finished game between two signed-in accounts goes to online_results once (the weekly board). */
+  private async record(s: State) {
+    const u = s.users;
+    if (!s.result || s.recorded || !u?.w || !u?.b || u.w === u.b || !this.env.DB) return;
+    const w = s.result.winner;
+    try {
+      await this.env.DB.prepare("INSERT INTO online_results (room, week, winner_id, loser_id, draw, reason, at) VALUES (?, ?, ?, ?, ?, ?, ?)")
+        .bind(s.code, weekOf(), w ? u[w] : u.w, w ? u[w === "w" ? "b" : "w"] : u.b, w ? 0 : 1, s.result.reason, Date.now())
+        .run();
+      s.recorded = true;
+      await this.save(s);
+    } catch {
+      /* the board misses one game; the game itself is fine */
+    }
   }
 
   async webSocketClose(ws: WebSocket) {

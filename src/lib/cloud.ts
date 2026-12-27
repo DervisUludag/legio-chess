@@ -17,14 +17,28 @@ const EMULATOR = import.meta.env.VITE_AUTH_EMULATOR as string | undefined;
 export const CLOUD_ON = Boolean(CONFIG.apiKey && CONFIG.projectId);
 
 const EMAIL_KEY = "legio.signinEmail";
+/** The terms version the player agreed to (13+ and the terms, one checkbox) before the sign-in link was sent. */
+const PENDING_TERMS = "legio.pendingTerms";
+/** The Terms of Use / Privacy Policy version the app asks for (matches the Worker's TERMS_VERSION). */
+export const TERMS_VERSION = "2026-12-27";
+
+/** What the server knows about the signed-in player (GET /api/me/profile). */
+export type Profile = {
+  registered: boolean;
+  needsTerms: boolean;
+  username: string | null;
+  friendCode: string | null;
+  nameChangeAt: number | null;
+};
 
 export type CloudState = {
   status: "off" | "loading" | "signed-out" | "link-sent" | "need-email" | "signing-in" | "signed-in";
   email: string | null;
   synced: number | null;
   error: string;
+  profile: Profile | null;
 };
-let state: CloudState = { status: CLOUD_ON ? "loading" : "off", email: null, synced: null, error: "" };
+let state: CloudState = { status: CLOUD_ON ? "loading" : "off", email: null, synced: null, error: "", profile: null };
 const listeners = new Set<() => void>();
 const set = (s: Partial<CloudState>) => {
   state = { ...state, ...s };
@@ -86,11 +100,11 @@ export function initCloud() {
     fb!.onAuthStateChanged(a, (u) => {
       if (u) {
         set({ status: "signed-in", email: u.email, error: "" });
-        void startSync(u);
+        void afterSignIn(u);
       } else {
         stopSync();
         if (state.status !== "need-email" && state.status !== "link-sent" && state.status !== "signing-in")
-          set({ status: "signed-out", email: null, synced: null });
+          set({ status: "signed-out", email: null, synced: null, profile: null });
       }
     });
   })().catch(() => set({ status: "signed-out", error: "Sign-in is not available right now." }));
@@ -98,9 +112,11 @@ export function initCloud() {
 
 let pendingLink: string | null = null;
 
-export async function sendLink(email: string) {
+/** Sends the sign-in link. `agreed`: the player ticked "I am 13 or older and I agree…" on this screen. */
+export async function sendLink(email: string, agreed = false) {
   set({ error: "" });
   try {
+    if (agreed) localStorage.setItem(PENDING_TERMS, TERMS_VERSION);
     const a = await load();
     await fb!.sendSignInLinkToEmail(a, email.trim(), { url: `${window.location.origin}/?signin=1`, handleCodeInApp: true });
     localStorage.setItem(EMAIL_KEY, email.trim());
@@ -128,7 +144,66 @@ export async function signOutCloud() {
   await pushNow().catch(() => undefined);
   const a = await load();
   await fb!.signOut(a);
-  set({ status: "signed-out", email: null, synced: null });
+  set({ status: "signed-out", email: null, synced: null, profile: null });
+}
+
+/** A valid Firebase ID token for the signed-in player (null when signed out). */
+export async function idToken(): Promise<string | null> {
+  const u = auth?.currentUser;
+  return u ? u.getIdToken() : null;
+}
+
+/** Calls our Worker as the signed-in player. */
+export async function apiCall<T = Record<string, unknown>>(path: string, method: "GET" | "POST" = "GET", body?: unknown): Promise<{ ok: boolean; status: number; data: T }> {
+  const token = await idToken();
+  const res = await fetch(`/api/${path}`, {
+    method,
+    headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), ...(body ? { "content-type": "application/json" } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  let data = {} as T;
+  try {
+    data = (await res.json()) as T;
+  } catch {
+    /* empty */
+  }
+  // the Worker answers ordinary refusals ("That name is taken.") with 200 + {error, code}: no console error
+  const refused = typeof (data as { error?: unknown }).error === "string";
+  return { ok: res.ok && !refused, status: refused ? Number((data as { code?: number }).code) || 400 : res.status, data };
+}
+
+export async function refreshProfile(): Promise<Profile | null> {
+  const r = await apiCall<Profile>("me/profile").catch(() => null);
+  if (!r?.ok) return null;
+  set({ profile: r.data });
+  return r.data;
+}
+
+/** After sign-in: the terms step if it was ticked before the link, then cloud save. */
+async function afterSignIn(u: User) {
+  let p = await refreshProfile();
+  if (p?.needsTerms && localStorage.getItem(PENDING_TERMS) === TERMS_VERSION) {
+    const r = await apiCall("me/register", "POST", { age: "13+", terms: TERMS_VERSION }).catch(() => null);
+    if (r?.ok) {
+      localStorage.removeItem(PENDING_TERMS);
+      p = await refreshProfile();
+    }
+  }
+  // accounts made before the age step keep saving; a brand-new one saves once it is registered
+  if (p?.registered) void startSync(u);
+}
+
+/** The terms step (13+ and the terms) for a signed-in player who has not ticked it yet. */
+export async function register(): Promise<boolean> {
+  const r = await apiCall("me/register", "POST", { age: "13+", terms: TERMS_VERSION }).catch(() => null);
+  if (!r?.ok) {
+    set({ error: "Couldn't save that. Try again." });
+    return false;
+  }
+  const p = await refreshProfile();
+  const u = auth?.currentUser;
+  if (u && p?.registered && !stopWatch) void startSync(u);
+  return true;
 }
 
 /** Deletes the cloud copy and the sign-in. The progress on this device stays. */
@@ -142,7 +217,7 @@ export async function deleteAccount(): Promise<boolean> {
     if (!res.ok) throw new Error("server");
     stopSync();
     await fb!.deleteUser(u);
-    set({ status: "signed-out", email: null, synced: null });
+    set({ status: "signed-out", email: null, synced: null, profile: null });
     return true;
   } catch (e) {
     if ((e as { code?: string })?.code === "auth/requires-recent-login" && auth?.currentUser?.email) await sendLink(auth.currentUser.email);

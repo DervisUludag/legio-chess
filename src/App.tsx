@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { AdSlot } from "./components/AdSlot";
 import { Drawer } from "./components/Drawer";
+import { Friends } from "./components/Friends";
+import { InviteModal } from "./components/InviteModal";
 import { IconGuide } from "./components/IconGuide";
 import { Builder } from "./components/Builder";
 import { Home } from "./components/Home";
@@ -14,6 +16,8 @@ import { ShareModal } from "./components/ShareModal";
 import { Simulate, type SpeedId } from "./components/Simulate";
 import { saveLevel } from "./components/Ui";
 import { PRESETS } from "./lib/battles";
+import { useCloud } from "./lib/cloud";
+import { presence } from "./lib/social";
 import type { GameRecord } from "./lib/sim";
 import { battleFromPreset, readUrl, writeUrl, type Battle, type View } from "./state";
 
@@ -39,6 +43,14 @@ export default function App() {
   // A fresh key on every open, so Learn starts on the map and Puzzles on today's puzzle.
   const [viewKey, setViewKey] = useState(0);
   const [room, setRoom] = useState<string | null>(initial.room ?? null);
+  const cloud = useCloud();
+  // presence (the green dot) and invites: signed in, terms ticked, a username chosen
+  const social = cloud.status === "signed-in" && Boolean(cloud.profile?.username) && !cloud.profile?.needsTerms;
+  useEffect(() => presence(social), [social]);
+  const openRoom = (code: string) => {
+    setRoom(code);
+    go("online");
+  };
   const openFresh = (t: "learn" | "puzzles") => {
     setViewKey((k) => k + 1);
     setDrawer(false);
@@ -144,6 +156,18 @@ export default function App() {
             onShare={(g) => setShare(g)}
           />
         )}
+        {tab === "friends" && (
+          <Friends
+            initialCode={initial.friend}
+            onAccount={() => openSettings("account")}
+            onRoom={openRoom}
+            onLinkGame={() => {
+              // an offline friend: the existing share-link flow (Play › A friend online)
+              localStorage.setItem("legio.playMode", "online");
+              openPlay("standard");
+            }}
+          />
+        )}
         {tab === "learn" && <Learn key={viewKey} />}
         {tab === "puzzles" && <Puzzles key={viewKey} />}
         {tab === "online" && room ? (
@@ -198,6 +222,7 @@ export default function App() {
         onSettings={openSettings}
       />
       <RankUp />
+      <InviteModal onRoom={openRoom} />
       {share !== undefined ? <ShareModal battle={battle} games={share} onClose={() => setShare(undefined)} /> : null}
     </div>
   );

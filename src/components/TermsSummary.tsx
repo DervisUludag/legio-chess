@@ -1,0 +1,40 @@
+// The terms step (docs/SOCIAL_PLAN.md): four plain bullets and ONE required checkbox, "I am 13 or older and I agree
+// to the Terms of Use and Privacy Policy". Shown before an account is created, and once to accounts made before
+// this step. Playing without an account never asks any of this (under-13s play without one).
+import { useId } from "react";
+
+export function TermsSummary({ agreed, onAgree }: { agreed: boolean; onAgree: (v: boolean) => void }) {
+  const id = useId();
+  return (
+    <div className="terms-sum">
+      <ul>
+        <li>
+          <b>What we store:</b> your email, your username and your progress (rank, XP, lamps, puzzles).
+        </li>
+        <li>
+          <b>Who sees what:</b> your username and when you're online are visible to your friends. Nobody else can find you.
+        </li>
+        <li>
+          <b>Rules:</b> no insults, no cheating, no offensive usernames. You can block and report anyone.
+        </li>
+        <li>
+          <b>Your choice:</b> you can delete your account at any time in Settings.
+        </li>
+      </ul>
+      <label className="check" htmlFor={id}>
+        <input id={id} type="checkbox" checked={agreed} onChange={(e) => onAgree(e.target.checked)} />
+        <span>
+          I am 13 or older and I agree to the{" "}
+          <a href="/terms.html" target="_blank" rel="noreferrer">
+            Terms of Use
+          </a>{" "}
+          and{" "}
+          <a href="/privacy.html" target="_blank" rel="noreferrer">
+            Privacy Policy
+          </a>
+          .
+        </span>
+      </label>
+    </div>
+  );
+}

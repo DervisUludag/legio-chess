@@ -4,7 +4,8 @@ import { Icon, IconBtn } from "./Icon";
 import { PointsToggle } from "./Ui";
 import { exportCode, importCode } from "../lib/backup";
 import { CHANNEL } from "../lib/links";
-import { completeSignIn, deleteAccount, sendLink, signOutCloud, useCloud } from "../lib/cloud";
+import { completeSignIn, deleteAccount, register, sendLink, signOutCloud, useCloud } from "../lib/cloud";
+import { TermsSummary } from "./TermsSummary";
 import { PIECE_SETS, setPieceSet, usePieceSet } from "../lib/pieces";
 import { pieceUrl } from "../lib/pieces";
 import { HAS_METAL, savedMetal, setMetal, setTheme, savedTheme, THEMES, type ThemeId } from "../lib/theme";
@@ -294,12 +295,45 @@ function Account() {
   const [email, setEmail] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [done, setDone] = useState("");
+  const [agreed, setAgreed] = useState(false);
   const privacy = (
     <a href="/privacy.html" target="_blank" rel="noreferrer">
       Privacy
     </a>
   );
+  const deleteButton = (
+    <button
+      type="button"
+      className="btn btn--danger"
+      onClick={async () => {
+        if (!confirmDelete) return setConfirmDelete(true);
+        setConfirmDelete(false);
+        if (await deleteAccount()) setDone("Your account and its saved progress are deleted. The progress on this device stays.");
+      }}
+    >
+      {confirmDelete ? "Tap again: delete my account" : "Delete my account"}
+    </button>
+  );
   if (cloud.status === "loading") return <p className="dim">Loading…</p>;
+  if (cloud.status === "signed-in" && cloud.profile?.needsTerms)
+    return (
+      <div className="panel account" id="terms-step">
+        <p>
+          Signed in as <b>{cloud.email}</b>. One step before {cloud.profile.registered ? "friends and the weekly board" : "your progress is saved"}:
+        </p>
+        <TermsSummary agreed={agreed} onAgree={setAgreed} />
+        <button type="button" className="btn btn--primary" disabled={!agreed} onClick={() => void register()}>
+          <span>Continue</span>
+        </button>
+        {cloud.error ? <p className="note-line">{cloud.error}</p> : null}
+        <div className="actions">
+          <button type="button" className="btn" onClick={() => void signOutCloud()}>
+            Sign out
+          </button>
+          {deleteButton}
+        </div>
+      </div>
+    );
   if (cloud.status === "signed-in")
     return (
       <div className="panel account">
@@ -314,64 +348,58 @@ function Account() {
           <button type="button" className="btn" onClick={() => void signOutCloud()}>
             Sign out
           </button>
-          <button
-            type="button"
-            className="btn btn--danger"
-            onClick={async () => {
-              if (!confirmDelete) return setConfirmDelete(true);
-              setConfirmDelete(false);
-              if (await deleteAccount()) setDone("Your account and its saved progress are deleted. The progress on this device stays.");
-            }}
-          >
-            {confirmDelete ? "Tap again: delete my account" : "Delete my account"}
-          </button>
+          {deleteButton}
         </div>
-        <p className="dim">Signing out keeps your progress on this device. {privacy}</p>
+        <p className="dim">
+          Deleting removes your progress, username, friends and weekly scores from our server. Signing out keeps your progress on this device. {privacy}
+        </p>
       </div>
     );
   const asking = cloud.status === "need-email";
+  const linkSent = cloud.status === "link-sent";
+  const emailForm = (
+    <form
+      className="account__form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (asking) void completeSignIn(email);
+        else void sendLink(email, true);
+      }}
+    >
+      <label className="field-label" htmlFor="account-email">
+        Email
+      </label>
+      <input id="account-email" className="field" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
+      <button type="submit" className="btn btn--primary" disabled={!email.includes("@") || cloud.status === "signing-in" || (!asking && !agreed)}>
+        <span>{asking ? "Finish signing in" : linkSent ? "Send the link again" : "Email me a sign-in link"}</span>
+      </button>
+    </form>
+  );
   return (
     <div className="panel account">
       {done ? <p className="verdict verdict--ok">{done}</p> : null}
-      {cloud.status === "link-sent" ? (
+      {linkSent ? (
         <p className="verdict verdict--ok" role="status">
           Check your inbox: we sent a sign-in link to <b>{cloud.email}</b>. Open it on this device. It works once.
         </p>
+      ) : asking ? (
+        <p className="dim">You opened a sign-in link. Type the same email address to finish.</p>
       ) : (
         <p className="dim">
-          {asking
-            ? "You opened a sign-in link. Type the same email address to finish."
-            : "Optional. Sign in with your email and your rank, XP, lamps and stitches are saved to your account and follow you to any device. No password: we email you a link."}
+          Optional, for players 13 and older. With an account your rank, XP, lamps and stitches follow you to any device, and you can add friends. No password: we email you a link. Playing never needs an account.
         </p>
       )}
       {cloud.status === "signing-in" ? <p className="status">Signing you in…</p> : null}
-      <form
-        className="account__form"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (asking) void completeSignIn(email);
-          else void sendLink(email);
-        }}
-      >
-        <label className="field-label" htmlFor="account-email">
-          Email
-        </label>
-        <input
-          id="account-email"
-          className="field"
-          type="email"
-          autoComplete="email"
-          required
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder="you@example.com"
-        />
-        <button type="submit" className="btn btn--primary" disabled={!email.includes("@") || cloud.status === "signing-in"}>
-          <span>{asking ? "Finish signing in" : cloud.status === "link-sent" ? "Send the link again" : "Email me a sign-in link"}</span>
-        </button>
-      </form>
+      {asking || linkSent ? (
+        emailForm
+      ) : (
+        <>
+          <TermsSummary agreed={agreed} onAgree={setAgreed} />
+          {emailForm}
+        </>
+      )}
       {cloud.error ? <p className="note-line">{cloud.error}</p> : null}
-      <p className="dim">We store your email and your progress, nothing else. You can delete the account at any time. {privacy}</p>
+      <p className="dim">You can delete the account at any time. {privacy}</p>
     </div>
   );
 }

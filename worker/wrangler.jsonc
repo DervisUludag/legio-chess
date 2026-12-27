@@ -4,12 +4,23 @@
   "name": "legio-rooms",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-17",
-  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
+  "durable_objects": {
+    "bindings": [
+      { "name": "ROOMS", "class_name": "Room" },
+      // presence + invites for signed-in friends (docs/SOCIAL_PLAN.md)
+      { "name": "HUB", "class_name": "Hub" },
+    ],
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Room"] },
+    { "tag": "v2", "new_sqlite_classes": ["Hub"] },
+  ],
   // Cloud save (optional sign-in). Create with: npx wrangler d1 create legio, then paste the id here.
   "d1_databases": [{ "binding": "DB", "database_name": "legio", "database_id": "540b5054-31b9-4adc-8bfe-c6b4381a111f", "migrations_dir": "migrations" }],
   // The Firebase project whose ID tokens we accept (public, not a secret).
   "vars": { "FIREBASE_PROJECT_ID": "legio-chess" },
+  // daily clean-up of old social rows (retention in public/privacy.html); Cron Triggers are free
+  "triggers": { "crons": ["17 3 * * *"] },
   // Production: served at legiochess.com/api/* (needs Zone › Workers Routes › Edit on the token).
   "routes": [{ "pattern": "legiochess.com/api/*", "zone_name": "legiochess.com" }],
   "workers_dev": false

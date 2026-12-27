@@ -4,6 +4,16 @@
 
 export type AccountEnv = { DB: D1Database; FIREBASE_PROJECT_ID: string; AUTH_EMULATOR?: string };
 
+/** The current Terms of Use / Privacy Policy version the app asks players to accept. */
+export const TERMS_VERSION = "2026-12-27";
+
+/** Monday of the week (UTC) as YYYY-MM-DD: the weekly board's key. */
+export function weekOf(t = Date.now()): string {
+  const d = new Date(t);
+  const day = (d.getUTCDay() + 6) % 7; // Monday = 0
+  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - day)).toISOString().slice(0, 10);
+}
+
 const MAX_DATA = 32 * 1024;
 const JWKS = "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";
 
@@ -28,11 +38,17 @@ async function googleKey(kid: string): Promise<CryptoKey | null> {
 
 /** Returns the Firebase uid for a valid ID token, or null. */
 export async function verifyIdToken(token: string, env: AccountEnv): Promise<string | null> {
+  return (await verifyToken(token, env))?.uid ?? null;
+}
+
+/** The uid and sign-in provider of a valid token. */
+export async function verifyToken(token: string, env: AccountEnv): Promise<{ uid: string; provider: string } | null> {
   const pid = env.FIREBASE_PROJECT_ID;
   if (!pid || pid.startsWith("PASTE")) return null;
   const parts = token.split(".");
   if (parts.length !== 3) return null;
-  let header: { alg?: string; kid?: string }, claims: { iss?: string; aud?: string; sub?: string; exp?: number; iat?: number; auth_time?: number };
+  let header: { alg?: string; kid?: string },
+    claims: { iss?: string; aud?: string; sub?: string; exp?: number; iat?: number; auth_time?: number; firebase?: { sign_in_provider?: string } };
   try {
     header = b64urlJson(parts[0]);
     claims = b64urlJson(parts[1]);
@@ -45,44 +61,105 @@ export async function verifyIdToken(token: string, env: AccountEnv): Promise<str
     return null;
   // The local Firebase Auth emulator issues unsigned tokens. Accepted only when wrangler dev runs with
   // --var AUTH_EMULATOR:1 (npm run rooms:auth); never set in production.
-  if (env.AUTH_EMULATOR === "1" && header.alg === "none") return claims.sub;
+  const who = { uid: claims.sub, provider: claims.firebase?.sign_in_provider ?? "unknown" };
+  if (env.AUTH_EMULATOR === "1" && header.alg === "none") return who;
   if (header.alg !== "RS256" || !header.kid) return null;
   const key = await googleKey(header.kid);
   if (!key) return null;
   const ok = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, b64urlBytes(parts[2]), new TextEncoder().encode(`${parts[0]}.${parts[1]}`));
-  return ok ? claims.sub : null;
+  return ok ? who : null;
 }
 
-async function userFor(env: AccountEnv, uid: string, create: boolean): Promise<string | null> {
+/** The signed-in caller: Firebase uid, provider and our user row (null before the first save / register). */
+export async function caller(req: Request, env: AccountEnv) {
+  const auth = req.headers.get("authorization") ?? "";
+  const who = auth.startsWith("Bearer ") ? await verifyToken(auth.slice(7), env) : null;
+  if (!who) return null;
+  const user = await env.DB.prepare("SELECT u.id, u.terms_version FROM logins l JOIN users u ON u.id = l.user_id WHERE l.provider = 'firebase' AND l.subject = ?")
+    .bind(who.uid)
+    .first<{ id: string; terms_version: string | null }>();
+  return { ...who, user };
+}
+
+/** Deletes a user and every row that belongs to them (progress, social rows, links in results). */
+export async function deleteUser(env: AccountEnv, id: string) {
+  const d = env.DB;
+  await d.batch([
+    d.prepare("DELETE FROM progress WHERE user_id = ?").bind(id),
+    d.prepare("DELETE FROM profiles WHERE user_id = ?").bind(id),
+    d.prepare("DELETE FROM friend_requests WHERE from_id = ?1 OR to_id = ?1").bind(id),
+    d.prepare("DELETE FROM friendships WHERE a = ?1 OR b = ?1").bind(id),
+    d.prepare("DELETE FROM blocks WHERE blocker = ?1 OR blocked = ?1").bind(id),
+    d.prepare("DELETE FROM invites WHERE from_id = ?1 OR to_id = ?1").bind(id),
+    d.prepare("DELETE FROM reports WHERE reporter = ?1 OR reported = ?1").bind(id),
+    d.prepare("DELETE FROM weekly WHERE user_id = ?").bind(id),
+    d.prepare("UPDATE online_results SET winner_id = NULL WHERE winner_id = ?").bind(id),
+    d.prepare("UPDATE online_results SET loser_id = NULL WHERE loser_id = ?").bind(id),
+    d.prepare("DELETE FROM logins WHERE user_id = ?").bind(id),
+    d.prepare("DELETE FROM users WHERE id = ?").bind(id),
+  ]);
+}
+
+export async function userFor(env: AccountEnv, uid: string, create: boolean, terms = false): Promise<string | null> {
   const row = await env.DB.prepare("SELECT user_id FROM logins WHERE provider = 'firebase' AND subject = ?").bind(uid).first<{ user_id: string }>();
   if (row) return row.user_id;
   if (!create) return null;
   const id = crypto.randomUUID();
   await env.DB.batch([
-    env.DB.prepare("INSERT INTO users (id, created_at) VALUES (?, ?)").bind(id, Date.now()),
+    env.DB.prepare("INSERT INTO users (id, created_at, terms_at, terms_version) VALUES (?, ?, ?, ?)").bind(id, Date.now(), terms ? Date.now() : null, terms ? TERMS_VERSION : null),
     env.DB.prepare("INSERT INTO logins (provider, subject, user_id) VALUES ('firebase', ?, ?)").bind(uid, id),
   ]);
   return id;
 }
 
-/** /api/me/progress (GET, PUT) and /api/me (DELETE). */
+/** XP and solved-puzzle counts in a saved progress object (for the weekly board's self-reported gains). */
+function counts(data: unknown): { xp: number; puzzles: number } {
+  const d = (data ?? {}) as { xp?: unknown; puzzles?: unknown };
+  return { xp: Math.max(0, Math.floor(Number(d.xp) || 0)), puzzles: Array.isArray(d.puzzles) ? d.puzzles.length : 0 };
+}
+
+/** /api/me/progress (GET, PUT), /api/me/profile, /api/me/register and /api/me (DELETE). */
 export async function account(req: Request, env: AccountEnv, path: string[]): Promise<Response> {
   // Public check for the app (no token, always 200, so the browser logs no error): is cloud save on?
   if (path[1] === "status" && path.length === 2 && req.method === "GET")
     return json({ cloud: Boolean(env.DB && env.FIREBASE_PROJECT_ID && !env.FIREBASE_PROJECT_ID.startsWith("PASTE")) });
-  const auth = req.headers.get("authorization") ?? "";
-  const uid = auth.startsWith("Bearer ") ? await verifyIdToken(auth.slice(7), env) : null;
-  if (!uid) return json({ error: "sign in again" }, 401);
+  const me = await caller(req, env);
+  if (!me) return json({ error: "sign in again" }, 401);
+  const uid = me.uid;
 
   if (path.length === 1 && req.method === "DELETE") {
-    const id = await userFor(env, uid, false);
-    if (id)
-      await env.DB.batch([
-        env.DB.prepare("DELETE FROM progress WHERE user_id = ?").bind(id),
-        env.DB.prepare("DELETE FROM logins WHERE user_id = ?").bind(id),
-        env.DB.prepare("DELETE FROM users WHERE id = ?").bind(id),
-      ]);
+    if (me.user) await deleteUser(env, me.user.id);
     return json({ deleted: true });
+  }
+
+  // GET /api/me/profile: who am I to the server (nothing is created)
+  if (path[1] === "profile" && path.length === 2 && req.method === "GET") {
+    const p = me.user
+      ? await env.DB.prepare("SELECT username, friend_code, name_at FROM profiles WHERE user_id = ?").bind(me.user.id).first<{ username: string; friend_code: string; name_at: number }>()
+      : null;
+    return json({
+      registered: Boolean(me.user),
+      needsTerms: !me.user || me.user.terms_version !== TERMS_VERSION,
+      termsVersion: TERMS_VERSION,
+      username: p?.username ?? null,
+      friendCode: p?.friend_code ?? null,
+      nameChangeAt: p ? p.name_at + 30 * 86400_000 : null,
+    });
+  }
+
+  // POST /api/me/register {age: "13+", terms}: the one checkbox "I am 13 or older and I agree to the Terms…"
+  if (path[1] === "register" && path.length === 2 && req.method === "POST") {
+    let body: { age?: string; terms?: string } = {};
+    try {
+      body = await req.json();
+    } catch {
+      /* checked below */
+    }
+    if (body.age !== "13+") return json({ error: "age" }, 400);
+    if (body.terms !== TERMS_VERSION) return json({ error: "terms", termsVersion: TERMS_VERSION }, 400);
+    if (me.user) await env.DB.prepare("UPDATE users SET terms_at = ?, terms_version = ? WHERE id = ?").bind(Date.now(), TERMS_VERSION, me.user.id).run();
+    else await userFor(env, uid, true, true);
+    return json({ ok: true });
   }
 
   if (path[1] !== "progress" || path.length !== 2) return json({ error: "not found" }, 404);
@@ -109,6 +186,7 @@ export async function account(req: Request, env: AccountEnv, path: string[]): Pr
     if (data.length > MAX_DATA) return json({ error: "too large" }, 413);
     const id = (await userFor(env, uid, true))!;
     const now = Date.now();
+    const before = await env.DB.prepare("SELECT data FROM progress WHERE user_id = ?").bind(id).first<{ data: string }>();
     // Optimistic concurrency: the write wins only if the device saw the latest version.
     const res = await env.DB.prepare(
       "INSERT INTO progress (user_id, data, version, updated_at) VALUES (?1, ?2, 1, ?3) ON CONFLICT(user_id) DO UPDATE SET data = ?2, version = version + 1, updated_at = ?3 WHERE progress.version = ?4",
@@ -117,6 +195,19 @@ export async function account(req: Request, env: AccountEnv, path: string[]): Pr
       .run();
     const row = await env.DB.prepare("SELECT data, version FROM progress WHERE user_id = ?").bind(id).first<{ data: string; version: number }>();
     if (!res.meta.changes) return json({ conflict: true, data: JSON.parse(row!.data), version: row!.version }, 409);
+    // weekly board (self-reported): only increases count, the first save of an account counts nothing
+    if (before) {
+      const a = counts(JSON.parse(before.data));
+      const b = counts(body.data);
+      const xp = Math.min(5000, Math.max(0, b.xp - a.xp));
+      const pz = Math.min(200, Math.max(0, b.puzzles - a.puzzles));
+      if (xp || pz)
+        await env.DB.prepare(
+          "INSERT INTO weekly (user_id, week, xp, puzzles) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(user_id, week) DO UPDATE SET xp = xp + ?3, puzzles = puzzles + ?4",
+        )
+          .bind(id, weekOf(now), xp, pz)
+          .run();
+    }
     return json({ version: row!.version });
   }
   return json({ error: "method" }, 405);

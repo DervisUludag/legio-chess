@@ -2,7 +2,7 @@ import { armyName } from "./lib/army";
 import { presetBySlug, type Preset } from "./lib/battles";
 import { fromFen, toFen, type Board } from "./lib/position";
 
-export type View = "home" | "build" | "play" | "sim" | "about" | "online" | "icons";
+export type View = "home" | "build" | "play" | "sim" | "about" | "online" | "icons" | "friends";
 
 export type Battle = {
   board: Board;
@@ -22,8 +22,11 @@ export const customBattle = (board: Board): Battle => {
 };
 
 /** Reads ?battle=<slug> or ?fen=<board>&view=<view> from the address bar. */
-export function readUrl(): { battle?: Battle; view: View; watch?: boolean; notFound?: boolean; room?: string; signin?: boolean } {
+export function readUrl(): { battle?: Battle; view: View; watch?: boolean; notFound?: boolean; room?: string; signin?: boolean; friend?: string } {
   const q = new URLSearchParams(window.location.search);
+  // A friend's link: ?friend=LEGIO-7KQ2 opens Friends with the request ready to send.
+  const friend = (q.get("friend") ?? "").toUpperCase();
+  if (/^LEGIO-[A-Z2-9]{4,6}$/.test(friend)) return { view: "friends", friend };
   // Back from the sign-in email: Settings › Save my progress finishes the sign-in.
   if (q.get("signin") === "1") return { view: "about", signin: true };
   // A friend's game link: ?room=<6-letter code>
@@ -59,6 +62,7 @@ export const roomLink = (code: string) => `${window.location.origin}/?room=${cod
 
 export function writeUrl(b: Battle | null, view: View, room?: string) {
   if (view === "online" && room) return window.history.replaceState(null, "", `/?room=${room}`);
-  const url = b && view !== "home" && view !== "about" && view !== "icons" ? battleLink(b, view) : view === "about" || view === "icons" ? `/?view=${view}` : "/";
+  const plain = view === "about" || view === "icons" || view === "friends";
+  const url = b && view !== "home" && !plain ? battleLink(b, view) : plain ? `/?view=${view}` : "/";
   window.history.replaceState(null, "", url.replace(window.location.origin, ""));
 }

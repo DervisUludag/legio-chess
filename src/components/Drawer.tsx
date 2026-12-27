@@ -5,7 +5,7 @@ import { CHANNEL } from "../lib/links";
 import { useCloud } from "../lib/cloud";
 import { RANKS, rankImg, rankProgress, useXp } from "../lib/xp";
 
-export type NavTarget = "home" | "build" | "play" | "learn" | "puzzles";
+export type NavTarget = "home" | "build" | "play" | "learn" | "puzzles" | "friends";
 type Props = { open: boolean; current: string; onClose: () => void; onNav: (t: NavTarget) => void; onSettings: (section: string | null) => void; onIcons: () => void };
 
 const TABS: { id: NavTarget; label: string }[] = [
@@ -72,6 +72,11 @@ export function Drawer({ open, current, onClose, onNav, onSettings, onIcons }: P
           <button type="button" className={current === "puzzles" ? "drawer__item--on" : ""} onClick={() => onNav("puzzles")} tabIndex={open ? 0 : -1}>
             Puzzles <em>Daily Puzzle</em>
           </button>
+          {cloud.status !== "off" ? (
+            <button type="button" className={current === "friends" ? "drawer__item--on" : ""} onClick={() => onNav("friends")} tabIndex={open ? 0 : -1}>
+              Friends <em>Invite · this week</em>
+            </button>
+          ) : null}
           <button type="button" onClick={() => onSettings("themes")} tabIndex={open ? 0 : -1}>
             Themes
           </button>

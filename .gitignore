@@ -15,3 +15,4 @@ codex_log*.txt
 
 # Local env files (Firebase config for dev/tests)
 *.local
+dist-emulator

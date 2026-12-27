@@ -2,7 +2,7 @@
 // A signs in by email link (same device), B signs in with the same email on another "device" (link
 // opened without the stored email → asks for it), progress merges both ways, B deletes the account.
 // Needs: firebase emulators:start --only auth --project demo-legio (port 9099), npm run rooms:auth,
-// and a build made with the emulator config, served by vite preview on :4173.
+// and a build made with the emulator config: npm run build:emulator && npm run preview:emulator (dist-emulator/).
 import { mkdirSync } from "node:fs";
 import { chromium } from "playwright-core";
 
@@ -28,6 +28,11 @@ const phone = async (theme, progress) => {
     },
     [theme, progress],
   );
+  // a test must never reach the real Firebase project: anything but the local emulator fails the run
+  await ctx.route((u) => /(^|\.)(googleapis|firebaseapp)\.com$/.test(u.hostname), (r) => {
+    errors.push(`real Firebase request blocked: ${r.request().url().slice(0, 80)} (build with npm run build:emulator, serve with npm run preview:emulator)`);
+    return r.abort();
+  });
   const page = await ctx.newPage();
   page.on("pageerror", (e) => errors.push(`${theme}: ${e.message}`));
   page.on("console", (m) => m.type() === "error" && errors.push(`${theme}: ${m.text()}`));
@@ -51,6 +56,7 @@ await A.goto(`${BASE}/?view=about`);
 await A.locator("#settings-account").scrollIntoViewIfNeeded();
 await A.shot("01-signed-out");
 await A.fill("#account-email", email);
+await A.getByRole("checkbox", { name: /I am 13 or older and I agree/ }).check();
 await A.getByRole("button", { name: "Email me a sign-in link" }).click();
 await A.waitForSelector("text=Check your inbox");
 await A.shot("02-link-sent");
@@ -68,6 +74,7 @@ const B = await phone("light", {
 });
 await B.goto(`${BASE}/?view=about`);
 await B.fill("#account-email", email);
+await B.getByRole("checkbox", { name: /I am 13 or older and I agree/ }).check();
 await B.getByRole("button", { name: "Email me a sign-in link" }).click();
 await B.waitForSelector("text=Check your inbox");
 await B.evaluate(() => localStorage.removeItem("legio.signinEmail")); // as if opened on another device

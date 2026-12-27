@@ -56,6 +56,6 @@ The sign-in email comes from `noreply@<project-id>.firebaseapp.com`. Sending fro
 ```
 npx firebase-tools emulators:start --only auth --project demo-legio   # port 9099, no Java needed
 npm run rooms:auth                                                     # Worker + local D1, accepts emulator tokens
-npm run build:emulator && npm run preview -- --port 4173
+npm run build:emulator && npm run preview:emulator          # dist-emulator/, never the production dist/
 npm run test:cloud
 ```
