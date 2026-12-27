@@ -88,6 +88,8 @@ export class Engine {
       }
       let cp = 0;
       const onInfo = (l: string) => {
+        // below Skill Level 20 Stockfish searches several lines (multipv); the score is the best line's
+        if (/ multipv (?!1 )\d+/.test(l)) return;
         const m = l.match(/score (cp|mate) (-?\d+)/);
         if (m) cp = m[1] === "mate" ? Math.sign(Number(m[2]) || -1) * 100000 : Number(m[2]);
       };

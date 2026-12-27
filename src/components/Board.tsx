@@ -13,15 +13,17 @@ type Props = {
   small?: boolean;
   /** Squares drawn with the soft "you can place here" marker (army editor). */
   marks?: string[];
+  /** Army editor: "b" draws the selection ring in the blue army ink (editing Black). */
+  tone?: "a" | "b";
 };
 
 /** Board in the C5 style: flat frame with the coordinates on it (1–8, a–h), named squares. */
-export function Board({ board, orientation = "w", onSquare, selected, targets = [], lastMove, check, small, marks = [] }: Props) {
+export function Board({ board, orientation = "w", onSquare, selected, targets = [], lastMove, check, small, marks = [], tone }: Props) {
   usePieceSet();
   const ranks = orientation === "w" ? [7, 6, 5, 4, 3, 2, 1, 0] : [0, 1, 2, 3, 4, 5, 6, 7];
   const files = orientation === "w" ? [0, 1, 2, 3, 4, 5, 6, 7] : [7, 6, 5, 4, 3, 2, 1, 0];
   const grid = (
-    <div className={`board${onSquare ? " board--interactive" : ""}`} role="grid" aria-label="Chess board">
+    <div className={`board${onSquare ? " board--interactive" : ""}${tone ? ` board--tone-${tone}` : ""}`} role="grid" aria-label="Chess board">
       {ranks.map((rank) =>
         files.map((file) => {
           const sq = square(file, rank);

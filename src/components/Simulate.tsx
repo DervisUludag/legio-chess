@@ -7,6 +7,7 @@ import { FightControls } from "./FightSettings";
 import { fightSettings, fightSummary, setFight, type Fight, type SpeedId } from "../lib/fight";
 import { ShortChip, budgetOf } from "./Ui";
 import { Vexillum, VsMedal } from "./Vexillum";
+import { BoardStage } from "./Plates";
 import { Engine, SIM_SPEEDS } from "../lib/engine";
 import { fromFen, mirror, toFen, type Board as BoardMap } from "../lib/position";
 import { applyUci, playGame, score, type GameRecord } from "../lib/sim";
@@ -486,6 +487,25 @@ function Replay({ game, battle, onClose }: { game: GameRecord; battle: Battle; o
     return () => clearTimeout(t);
   }, [auto, ply, game.uci.length]);
 
+  // plates: army A (red) at the bottom, B (blue) at the top; the board turns so A always sits at the bottom
+  const aColor: "w" | "b" = game.aIsWhite ? "w" : "b";
+  const atEnd = ply >= game.uci.length;
+  const toMove = chess.turn();
+  const plate = (x: "A" | "B") => {
+    const colour = (x === "A") === game.aIsWhite ? "w" : "b";
+    const won = atEnd && game.winner === x;
+    return {
+      a: x === "A",
+      name: x === "A" ? battle.nameA : battle.nameB,
+      sub: colour === "w" ? "White" : "Black",
+      active: !atEnd && toMove === colour,
+      tag: won ? "Winner" : !atEnd && toMove === colour ? "To move" : atEnd && game.winner === "draw" ? "Draw" : undefined,
+    };
+  };
+  // the engine's score of this position (recorded during the fight, from White's side), for army A
+  const white = atEnd && game.end === "checkmate" ? (game.winner === "A") === game.aIsWhite ? 100000 : -100000 : atEnd && game.end !== "checkmate" && game.uci.length ? 0 : (game.evals[ply] ?? game.evals[game.evals.length - 1] ?? null);
+  const cpRed = white === null ? null : game.aIsWhite ? white : -white;
+
   return (
     <div className="replay">
       <div className="row-between replay__head">
@@ -495,7 +515,9 @@ function Replay({ game, battle, onClose }: { game: GameRecord; battle: Battle; o
         </p>
         <IconBtn icon="close" label="Close the replay" onClick={onClose} className="ibtn--plain" />
       </div>
-      <Board board={fromFen(chess.fen())} lastMove={last} />
+      <BoardStage top={plate("B")} bottom={plate("A")} evalBar={{ cpRed }}>
+        <Board board={fromFen(chess.fen())} lastMove={last} orientation={aColor} />
+      </BoardStage>
       <div className="toolbar">
         <IconBtn icon="skip-to-end" label="First move" tip="First move" onClick={() => setPly(0)} className="ibtn--flip" />
         <button type="button" className="btn" onClick={() => setPly((p) => Math.max(0, p - 1))} aria-label="Back one move">

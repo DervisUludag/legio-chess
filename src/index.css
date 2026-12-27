@@ -828,3 +828,49 @@ html[data-metal] .icon-list__tile { border: 1.5px solid transparent; background:
 .modal--sheet .modal__body { max-height: 88vh; padding-bottom: max(16px, env(safe-area-inset-bottom)); }
 .fight-sheet .sim-settings { padding: 0; box-shadow: none; background: none; }
 .fight-sheet > .btn { width: 100%; }
+
+/* Blue round 2: the board stage. Enamel name plates (red = you / the first army, blue = the other side) in the
+   army cloth with a gold rim and a swallowtail end; cream text (≥ 9:1 on both cloths). The side to move
+   brightens and glows in its ink and says "To move" / "Your move" in words. */
+.stage { display: flex; flex-direction: column; gap: 5px; }
+.stage__row { display: block; }
+.stage__row--eval { display: grid; grid-template-columns: 1fr 14px; gap: 4px; align-items: stretch; }
+.stage__board { position: relative; min-width: 0; }
+.plate { --cloth: var(--cloth-a); --plate-ink: var(--ink-a); transition: filter 0.25s ease; filter: saturate(0.75) brightness(0.82); }
+.plate--b { --cloth: var(--cloth-b); --plate-ink: var(--ink-b); }
+.plate--on { filter: brightness(1.12) drop-shadow(0 0 5px color-mix(in srgb, var(--plate-ink) 75%, transparent)); }
+.plate__body {
+  display: flex; align-items: center; gap: 6px; height: 38px; padding: 0 26px 0 10px; color: #fcefd6;
+  border: 1.5px solid transparent;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.04) 46%, rgba(0, 0, 0, 0.18) 54%, rgba(0, 0, 0, 0.05) 100%) padding-box,
+    linear-gradient(var(--cloth), var(--cloth)) padding-box,
+    linear-gradient(180deg, #fff8d6 0%, #f2ce5a 30%, #8a6608 55%, #d4a82a 80%, #fbe89a 100%) border-box;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 50%, 100% 100%, 0 100%);
+}
+.plate .side-flag { margin-right: 2px; background: #f0d27a; }
+.plate__name { font-family: var(--display); font-weight: 700; font-size: 15px; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.plate__sub { font-size: 12px; font-weight: 600; opacity: 0.9; white-space: nowrap; }
+.plate__sub::before { content: "· "; }
+.plate__tag { margin-left: auto; flex: none; padding: 1px 7px; font-size: 11px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: #fcefd6; box-shadow: inset 0 0 0 1px rgba(252, 239, 214, 0.75); }
+.plate--on .plate__tag { background: rgba(252, 239, 214, 0.16); }
+/* the advantage bar: red grows from the red plate's end, blue fills the rest */
+.evalbar { position: relative; cursor: help; background: var(--cloth-b); box-shadow: inset 0 0 0 1px var(--accent), 0 0 0 1px rgba(0, 0, 0, 0.35); -webkit-touch-callout: none; user-select: none; }
+.evalbar__red { position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(90deg, color-mix(in oklab, var(--cloth-a) 80%, #fff 20%), var(--cloth-a)); transition: height 0.4s ease; }
+.evalbar--red-top .evalbar__red { bottom: auto; top: 0; }
+.evalbar::after { content: ""; position: absolute; left: -2px; right: -2px; top: 50%; height: 1px; background: var(--accent); opacity: 0.8; }
+.evalbar__num { position: absolute; right: calc(100% + 6px); top: 50%; transform: translateY(-50%); z-index: 4; padding: 3px 8px; white-space: nowrap; font-size: 12px; font-weight: 800; color: var(--text); background: var(--surface); box-shadow: 0 0 0 1px var(--accent), 0 4px 10px rgba(0, 0, 0, 0.4); opacity: 0; pointer-events: none; transition: opacity 0.15s; }
+.evalbar__num--a { color: var(--ink-a); }
+.evalbar__num--b { color: var(--ink-b); }
+.evalbar:hover .evalbar__num, .evalbar:focus-visible .evalbar__num, .evalbar--show .evalbar__num { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .plate, .evalbar__red, .evalbar__num { transition: none; } }
+/* Blue round 2, editor: each army's counter column on a faint ground of its cloth; while editing Black the
+   tray, the selected-square ring and the "Editing Black" label are blue (White keeps the gold ring). */
+.steppers--a li { background: color-mix(in srgb, var(--cloth-a) 20%, var(--surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink-a) 40%, transparent); }
+.steppers--b li { background: color-mix(in srgb, var(--cloth-b) 22%, var(--surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink-b) 45%, transparent); }
+/* a mid blue: ≥ 3:1 against every theme's pale selected-square colour */
+.board--tone-b .sq--selected::after { --c: color-mix(in oklab, var(--cloth-b) 55%, #3f7fd0); }
+.tray--b .chip-piece, html[data-metal] .tray--b .chip-piece { background-color: color-mix(in oklab, var(--cloth-b) 88%, #fff); color: #fcefd6; box-shadow: 0 0 0 1px var(--ink-b), 0 2px 4px rgba(0, 0, 0, 0.3); }
+.tray--b .chip-piece--on, html[data-metal] .tray--b .chip-piece--on { box-shadow: 0 0 0 3px var(--ink-b); }
+.tray--b.tray--swap .chip-piece { box-shadow: 0 0 0 2px var(--ink-b); }
+.edit-hint .side-pill { margin-right: 4px; }

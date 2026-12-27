@@ -198,7 +198,7 @@ export function Settings({ onBack, onIcons, section = null }: { onBack: () => vo
           <strong>Board</strong>: our own component (no third-party board library).
         </li>
         <li>
-          <strong>Chess pieces</strong>: the default "Legion" set was made for this app (design-lab/fable/pieces). The optional "Classic" set is "cburnett" by
+          <strong>Chess pieces</strong>: the default "Legion" set was made for this app (design-lab/fable/pieces); "Vexilla" is the same set recoloured in the army colours. The optional "Classic" set is "cburnett" by
           Colin M.L. Burnett, CC BY-SA 3.0, as distributed by Lichess.{" "}
           <a href="https://commons.wikimedia.org/wiki/Category:SVG_chess_pieces" target="_blank" rel="noreferrer">
             Wikimedia Commons

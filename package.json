@@ -22,6 +22,7 @@
     "art:banners": "node scripts/banner-art.mjs",
     "shots:banners": "node scripts/banner-shots.mjs",
     "test:banners": "node scripts/banner-fit.mjs",
+    "art:vexilla": "node scripts/pieces-vexilla.mjs",
     "art:icons": "node scripts/icons-gen.mjs",
     "shots:icons": "node scripts/icon-shots.mjs"
   },

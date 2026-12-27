@@ -5,7 +5,7 @@ import { EngineInfo } from "./EngineInfo";
 import { IconBtn, IconTip } from "./Icon";
 import { FightRow } from "./FightSettings";
 import { pieceUrl, usePieceSet } from "../lib/pieces";
-import { GLYPH, ShortChip, budgetOf, fmtPts, pointsOf } from "./Ui";
+import { GLYPH, ShortChip, SidePill, budgetOf, fmtPts, pointsOf } from "./Ui";
 import { Vexillum, VsMedal } from "./Vexillum";
 import { armyName } from "../lib/army";
 import { addLimit, clearBoard, mirrorArmy, quickRemoveSquare, quickSquare } from "../lib/quickadd";
@@ -205,7 +205,7 @@ export function Builder({ battle, setBattle, onPlay, onRun, onShare, onIcons }: 
     const cs = counts(board, s);
     const who = s === "w" ? "White" : "Black";
     return (
-      <ul className="steppers" aria-label={`${who} pieces`}>
+      <ul className={`steppers steppers--${s === "w" ? "a" : "b"}`} aria-label={`${who} pieces`}>
         {TRAY.map((k) => {
           const limit = addLimit(board, s, k);
           return (
@@ -288,8 +288,10 @@ export function Builder({ battle, setBattle, onPlay, onRun, onShare, onIcons }: 
         </p>
       ) : null}
 
-      <p className="dim">{hint}</p>
-      <Board board={board} onSquare={tap} selected={selected} marks={marks} />
+      <p className="dim edit-hint">
+        <SidePill a={side === "w"}>Editing {who}</SidePill> {hint}
+      </p>
+      <Board board={board} onSquare={tap} selected={selected} marks={marks} tone={side === "w" ? "a" : "b"} />
 
       <div className="edit-acts">
         <IconBtn

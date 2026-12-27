@@ -4,7 +4,8 @@ import { Chess, type Square } from "chess.js";
 import { Board } from "./Board";
 import { EngineInfo } from "./EngineInfo";
 import { Icon, IconBtn, IconTip } from "./Icon";
-import { Seg, SideFlag, Standards, saveLevel, savedLevel } from "./Ui";
+import { ROMAN, Seg, SideFlag, Standards, saveLevel, savedLevel } from "./Ui";
+import { BoardStage, type PlateInfo } from "./Plates";
 import { DEPTHS, Engine, LEVELS } from "../lib/engine";
 import { fromFen, STANDARD_FEN, toFen } from "../lib/position";
 import { applyUci, endOf } from "../lib/sim";
@@ -13,7 +14,7 @@ import { createRoom, onlineAvailable } from "../lib/online";
 import type { Battle } from "../state";
 
 type Props = { battle: Battle | null; startFrom: "standard" | "battle"; onBack?: () => void; initialLevel?: number; onOnline?: (code: string) => void; onIcons?: () => void };
-type Outcome = { text: string } | null;
+type Outcome = { text: string; winner?: "w" | "b" } | null;
 type Mode = "engine" | "friend" | "online";
 
 const MODE_KEY = "legio.playMode";
@@ -51,6 +52,8 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel, on
   const [level, setLevelState] = useState(initialLevel ?? savedLevel());
   const [exactDepth, setExactDepthState] = useState<number>(() => Number(localStorage.getItem(PDEPTH_KEY)) || 0);
   const [evalText, setEvalText] = useState("");
+  // the engine's own scores, by ply (from White's side): its move searches, hints and draw checks. No extra search.
+  const [evals, setEvals] = useState<Record<number, number>>({});
   const [started, setStarted] = useState(false);
   const [uci, setUci] = useState<string[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
@@ -103,10 +106,13 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel, on
     let cancelled = false;
     setThinking(true);
     const limit = exactDepth ? { depth: exactDepth, skill: 20 } : { movetime: L.movetime, skill: L.skill };
+    const ply = uci.length;
     engine.current
-      .bestMove(startFen, uci, limit)
-      .then((move) => {
-        if (!cancelled && move) setUci((u) => [...u, move]);
+      .search(startFen, uci, limit)
+      .then(({ move, cp }) => {
+        if (cancelled) return;
+        setEvals((e) => ({ ...e, [ply]: turn === "w" ? cp : -cp }));
+        if (move) setUci((u) => [...u, move]);
       })
       .finally(() => !cancelled && setThinking(false));
     return () => {
@@ -147,6 +153,7 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel, on
 
   const newGame = () => {
     setUci([]);
+    setEvals({});
     setSelected(null);
     setHint(null);
     setOutcome(null);
@@ -197,6 +204,7 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel, on
     setThinking(false);
     if (best) setHint([best.slice(0, 2), best.slice(2, 4)]);
     setEvalText(evalLabel(turn === "w" ? cp : -cp));
+    setEvals((e) => ({ ...e, [uci.length]: turn === "w" ? cp : -cp }));
   };
 
   const offerDraw = async () => {
@@ -207,6 +215,7 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel, on
     setThinking(true);
     const { cp } = await engine.current.analyse(startFen, uci, 500);
     setThinking(false);
+    setEvals((e) => ({ ...e, [uci.length]: turn === "w" ? cp : -cp }));
     // cp is for the side to move. The engine accepts when it is not better than about +0.3 for itself.
     const engineScore = turn === side ? -cp : cp;
     if (engineScore <= 30) setOutcome({ text: "Draw agreed." });
@@ -218,8 +227,8 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel, on
     if (over) return;
     if (confirm !== "resign") return setConfirm("resign");
     setConfirm(null);
-    if (friend) setOutcome({ text: `${turn === "w" ? nameW : nameB} resigned. ${turn === "w" ? nameB : nameW} wins.` });
-    else setOutcome({ text: "You resigned. Stockfish wins." });
+    if (friend) setOutcome({ text: `${turn === "w" ? nameW : nameB} resigned. ${turn === "w" ? nameB : nameW} wins.`, winner: turn === "w" ? "b" : "w" });
+    else setOutcome({ text: "You resigned. Stockfish wins.", winner: side === "w" ? "b" : "w" });
   };
 
   const restart = () => {
@@ -256,6 +265,33 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel, on
   } else {
     status = thinking ? "Stockfish is thinking…" : turn === side ? "Your move." : "…";
     mark = turn === side ? "a" : "b";
+  }
+
+  // Plates: red = you (vs Stockfish) or White's army (a friend), blue = the other side; each sits on its side of the board.
+  const winnerColor = end === "checkmate" ? (turn === "w" ? "b" : "w") : (outcome?.winner ?? null);
+  const live = started && !over;
+  const plateOf = (c: "w" | "b"): PlateInfo => {
+    const colour = c === "w" ? "White" : "Black";
+    const tag = winnerColor === c ? "Winner" : live && turn === c ? (friend ? "To move" : c === side ? "Your move" : thinking ? "Thinking…" : "To move") : undefined;
+    if (friend) {
+      const name = c === "w" ? nameW : nameB;
+      return { a: c === "w", name, sub: name === colour ? undefined : colour, active: live && turn === c, tag };
+    }
+    if (c === side) return { a: true, name: "You", sub: (c === "w" ? nameW : nameB) === colour ? colour : `${c === "w" ? nameW : nameB} · ${colour}`, active: live && turn === c, tag };
+    return { a: false, name: "Stockfish", sub: exactDepth ? `depth ${exactDepth}` : `${ROMAN[level - 1]}/X`, active: live && turn === c, tag };
+  };
+  const bottomColor = orientation;
+  const topColor = orientation === "w" ? "b" : "w";
+  // the advantage bar (vs Stockfish only): the engine's latest score at or before this position, for red (you)
+  let cpRed: number | null = null;
+  if (end === "checkmate") cpRed = winnerColor === side ? 100000 : -100000;
+  else if (end) cpRed = 0;
+  else {
+    const known = Object.keys(evals).map(Number).filter((k) => k <= uci.length);
+    if (known.length) {
+      const w = evals[Math.max(...known)];
+      cpRed = side === "w" ? w : -w;
+    }
   }
 
   const strength = exactDepth ? `depth ${exactDepth}` : `level ${level}/10 · ${L.label}`;
@@ -368,15 +404,17 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel, on
       <ScreenHead title={friend ? "Play a friend" : "Play"} extra={started && !friend ? <span className="dim">{exactDepth ? `Depth ${exactDepth}` : `Level ${level}/10`}</span> : null} />
 
       <div className={`board-wrap${started && !over ? " board-wrap--sticky" : ""}`}>
-        <Board
-          board={fromFen(game.fen())}
-          orientation={orientation}
-          onSquare={tap}
-          selected={selected ?? hint?.[0] ?? null}
-          targets={hint && !selected ? [hint[1]] : targets}
-          lastMove={last}
-          check={check}
-        />
+        <BoardStage top={plateOf(topColor)} bottom={plateOf(bottomColor)} evalBar={friend ? null : { cpRed }}>
+          <Board
+            board={fromFen(game.fen())}
+            orientation={orientation}
+            onSquare={tap}
+            selected={selected ?? hint?.[0] ?? null}
+            targets={hint && !selected ? [hint[1]] : targets}
+            lastMove={last}
+            check={check}
+          />
+        </BoardStage>
       </div>
       {started ? (
         <p className={`status${over ? " status--end" : ""}`} aria-live="polite">

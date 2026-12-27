@@ -4,6 +4,7 @@ import { Chess, type Square } from "chess.js";
 import { Board } from "./Board";
 import { IconBtn } from "./Icon";
 import { SideFlag } from "./Ui";
+import { BoardStage, type PlateInfo } from "./Plates";
 import { MoveList } from "./Play";
 
 import { fromFen } from "../lib/position";
@@ -113,6 +114,16 @@ export function Online({ code, onNewGame }: { code: string; onNewGame: () => voi
   else line = room.online[other] ? `${COLOR[other]} is thinking…` : `${COLOR[other]} to move · your friend is offline.`;
   if (room && !over && !waiting) mark = markOf(turn);
 
+  // plates: you = red at the bottom, your friend = blue at the top (a watcher: White red at the bottom)
+  const live = Boolean(room && !over && !waiting);
+  const plateOf = (c: "w" | "b"): PlateInfo => {
+    const winner = room?.result?.winner === c;
+    const isYou = you === c;
+    const tag = winner ? "Winner" : live && turn === c ? (isYou ? "Your move" : "To move") : room && you && !isYou && !waiting && !over && !room.online[c] ? "Offline" : undefined;
+    return { a: markOf(c) === "a", name: you ? (isYou ? "You" : "Friend") : COLOR[c], sub: you ? COLOR[c] : undefined, active: live && turn === c, tag };
+  };
+  const bottom = you ?? "w";
+
   return (
     <section className="view play">
       <Head conn={status} />
@@ -128,7 +139,9 @@ export function Online({ code, onNewGame }: { code: string; onNewGame: () => voi
         </p>
       ) : null}
       <div className={`board-wrap${!over ? " board-wrap--sticky" : ""}`}>
-        <Board board={fromFen(game.fen())} orientation={you ?? "w"} onSquare={tap} selected={sel} targets={targets} lastMove={last} check={check} />
+        <BoardStage top={plateOf(bottom === "w" ? "b" : "w")} bottom={plateOf(bottom)}>
+          <Board board={fromFen(game.fen())} orientation={bottom} onSquare={tap} selected={sel} targets={targets} lastMove={last} check={check} />
+        </BoardStage>
       </div>
       <p className={`status${over ? " status--end" : ""}`} aria-live="polite">
         {mark ? <SideFlag a={mark === "a"} /> : null}
