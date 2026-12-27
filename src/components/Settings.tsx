@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { ScreenHead } from "./ScreenHead";
 import { Icon, IconBtn } from "./Icon";
-import { PointsToggle } from "./Ui";
+import { PointsToggle, Seg } from "./Ui";
 import { exportCode, importCode } from "../lib/backup";
 import { CHANNEL } from "../lib/links";
-import { completeSignIn, deleteAccount, register, sendLink, signOutCloud, useCloud } from "../lib/cloud";
+import { completeSignIn, deleteAccount, MIN_PASSWORD, register, resetPassword, sendLink, setPassword, signInPassword, signOutCloud, signUpPassword, useCloud } from "../lib/cloud";
 import { TermsSummary } from "./TermsSummary";
 import { PIECE_SETS, setPieceSet, usePieceSet } from "../lib/pieces";
 import { pieceUrl } from "../lib/pieces";
@@ -344,6 +344,7 @@ function Account() {
           {cloud.synced ? `Saved to your account · ${new Date(cloud.synced).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : "Saving…"}
         </p>
         {cloud.error ? <p className="note-line">{cloud.error}</p> : null}
+        <SetPassword />
         <div className="actions">
           <button type="button" className="btn" onClick={() => void signOutCloud()}>
             Sign out
@@ -357,49 +358,242 @@ function Account() {
     );
   const asking = cloud.status === "need-email";
   const linkSent = cloud.status === "link-sent";
-  const emailForm = (
-    <form
-      className="account__form"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (asking) void completeSignIn(email);
-        else void sendLink(email, true);
-      }}
-    >
+  // after a link: finish it (another device asks for the address again)
+  if (asking || linkSent)
+    return (
+      <div className="panel account">
+        {linkSent ? (
+          <p className="verdict verdict--ok" role="status">
+            Check your inbox: we sent a sign-in link to <b>{cloud.email}</b>. Open it on this device. It works once.
+          </p>
+        ) : (
+          <p className="dim">You opened a sign-in link. Type the same email address to finish.</p>
+        )}
+        {cloud.status === "signing-in" ? <p className="status">Signing you in…</p> : null}
+        <form
+          className="account__form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (asking) void completeSignIn(email);
+            else void sendLink(email, agreed);
+          }}
+        >
+          <label className="field-label" htmlFor="account-email">
+            Email
+          </label>
+          <input id="account-email" className="field" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
+          <button type="submit" className="btn btn--primary" disabled={!email.includes("@") || cloud.status === "signing-in"}>
+            <span>{asking ? "Finish signing in" : "Send the link again"}</span>
+          </button>
+        </form>
+        {cloud.error ? <p className="note-line">{cloud.error}</p> : null}
+      </div>
+    );
+  return <SignIn done={done} privacy={privacy} />;
+}
+
+/** Password field with a show / hide toggle (44 px). `create`: autocomplete new-password, else current-password. */
+function PasswordField({ id, value, onChange, create }: { id: string; value: string; onChange: (v: string) => void; create?: boolean }) {
+  const [show, setShow] = useState(false);
+  return (
+    <span className="pw-field">
+      <input
+        id={id}
+        className="field"
+        type={show ? "text" : "password"}
+        autoComplete={create ? "new-password" : "current-password"}
+        minLength={create ? MIN_PASSWORD : undefined}
+        required
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        aria-describedby={create ? `${id}-help` : undefined}
+      />
+      <button type="button" className="pw-field__eye" aria-pressed={show} aria-label={show ? "Hide password" : "Show password"} onClick={() => setShow((v) => !v)}>
+        {show ? "Hide" : "Show"}
+      </button>
+    </span>
+  );
+}
+
+type Mode = "signin" | "create" | "forgot" | "link";
+
+/** Signed out: email + password first (it stays inside the app, also on an iOS home screen), the email link second. */
+function SignIn({ done, privacy }: { done: string; privacy: React.ReactNode }) {
+  const cloud = useCloud();
+  const [mode, setMode] = useState<Mode>("signin");
+  const [email, setEmail] = useState("");
+  const [pw, setPw] = useState("");
+  const [agreed, setAgreed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState("");
+  const [err, setErr] = useState("");
+  const run = async (job: () => Promise<unknown>) => {
+    setBusy(true);
+    setErr("");
+    try {
+      await job();
+    } finally {
+      setBusy(false);
+    }
+  };
+  const go = (m: Mode) => {
+    setMode(m);
+    setErr("");
+    setSent("");
+  };
+  const emailField = (
+    <>
       <label className="field-label" htmlFor="account-email">
         Email
       </label>
       <input id="account-email" className="field" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
-      <button type="submit" className="btn btn--primary" disabled={!email.includes("@") || cloud.status === "signing-in" || (!asking && !agreed)}>
-        <span>{asking ? "Finish signing in" : linkSent ? "Send the link again" : "Email me a sign-in link"}</span>
-      </button>
-    </form>
+    </>
   );
+  const okEmail = email.includes("@");
   return (
-    <div className="panel account">
+    <div className="panel account" id="sign-in">
       {done ? <p className="verdict verdict--ok">{done}</p> : null}
-      {linkSent ? (
-        <p className="verdict verdict--ok" role="status">
-          Check your inbox: we sent a sign-in link to <b>{cloud.email}</b>. Open it on this device. It works once.
-        </p>
-      ) : asking ? (
-        <p className="dim">You opened a sign-in link. Type the same email address to finish.</p>
-      ) : (
-        <p className="dim">
-          Optional, for players 13 and older. With an account your rank, XP, lamps and stitches follow you to any device, and you can add friends. No password: we email you a link. Playing never needs an account.
-        </p>
-      )}
-      {cloud.status === "signing-in" ? <p className="status">Signing you in…</p> : null}
-      {asking || linkSent ? (
-        emailForm
-      ) : (
-        <>
+      <p className="dim">
+        Optional, for players 13 and older. With an account your rank, XP, lamps and stitches follow you to any device, and you can add friends. Playing never needs an account.
+      </p>
+      {mode === "signin" || mode === "create" ? (
+        <Seg
+          label="Account"
+          value={mode}
+          onChange={go}
+          options={[
+            { id: "signin", label: "Sign in" },
+            { id: "create", label: "Create account" },
+          ]}
+        />
+      ) : null}
+      {mode === "signin" ? (
+        <form className="account__form" onSubmit={(e) => (e.preventDefault(), void run(() => signInPassword(email, pw)))}>
+          {emailField}
+          <label className="field-label" htmlFor="account-password">
+            Password
+          </label>
+          <PasswordField id="account-password" value={pw} onChange={setPw} />
+          <button type="submit" className="btn btn--primary" disabled={busy || !okEmail || !pw}>
+            <span>{busy ? "Signing in…" : "Sign in"}</span>
+          </button>
+          <span className="account__links">
+            <button type="button" className="link link--inline" onClick={() => go("forgot")}>
+              Forgot your password?
+            </button>
+          </span>
+        </form>
+      ) : mode === "create" ? (
+        <form className="account__form" onSubmit={(e) => (e.preventDefault(), void run(() => signUpPassword(email, pw)))}>
+          {emailField}
+          <label className="field-label" htmlFor="account-new-password">
+            Password · at least {MIN_PASSWORD} characters
+          </label>
+          <PasswordField id="account-new-password" value={pw} onChange={setPw} create />
+          <span id="account-new-password-help" className={pw && pw.length < MIN_PASSWORD ? "note-line" : "dim"}>
+            {pw && pw.length < MIN_PASSWORD ? `${MIN_PASSWORD - pw.length} more character${MIN_PASSWORD - pw.length === 1 ? "" : "s"}.` : "Your device can remember it for you."}
+          </span>
           <TermsSummary agreed={agreed} onAgree={setAgreed} />
-          {emailForm}
-        </>
+          <button type="submit" className="btn btn--primary" disabled={busy || !okEmail || pw.length < MIN_PASSWORD || !agreed}>
+            <span>{busy ? "Creating…" : "Create my account"}</span>
+          </button>
+        </form>
+      ) : mode === "forgot" ? (
+        <form
+          className="account__form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void run(async () => {
+              const r = await resetPassword(email);
+              if (r) setErr(r);
+              else setSent(email.trim());
+            });
+          }}
+        >
+          <p>
+            <b>Forgot your password?</b> We'll email you a reset link. Set the new password in your browser, then come back and sign in here.
+          </p>
+          {emailField}
+          <button type="submit" className="btn btn--primary" disabled={busy || !okEmail}>
+            <span>{busy ? "Sending…" : sent ? "Send it again" : "Email me a reset link"}</span>
+          </button>
+          {sent ? (
+            <p className="verdict verdict--ok" role="status">
+              If <b>{sent}</b> has an account, a reset link is on its way. Check your inbox (and spam).
+            </p>
+          ) : null}
+        </form>
+      ) : (
+        <form className="account__form" onSubmit={(e) => (e.preventDefault(), void run(() => sendLink(email, agreed)))}>
+          <p>
+            <b>Sign in with an email link.</b> No password: we email you a link that signs you in on this device.
+          </p>
+          <p className="dim">On an iPhone home-screen app the link opens in Safari, so use your password there.</p>
+          {emailField}
+          <TermsSummary agreed={agreed} onAgree={setAgreed} />
+          <button type="submit" className="btn btn--primary" disabled={busy || !okEmail || !agreed}>
+            <span>Email me a sign-in link</span>
+          </button>
+        </form>
       )}
-      {cloud.error ? <p className="note-line">{cloud.error}</p> : null}
+      {err || cloud.error ? (
+        <p className="note-line" role="alert">
+          {err || cloud.error}
+        </p>
+      ) : null}
+      <span className="account__links">
+        {mode === "link" || mode === "forgot" ? (
+          <button type="button" className="link link--inline" onClick={() => go("signin")}>
+            Back to sign in with a password
+          </button>
+        ) : (
+          <button type="button" className="link link--inline" onClick={() => go("link")}>
+            Email me a sign-in link instead
+          </button>
+        )}
+      </span>
       <p className="dim">You can delete the account at any time. {privacy}</p>
     </div>
+  );
+}
+
+/** Signed in: set (or change) a password, e.g. for an account made with an email link. */
+function SetPassword() {
+  const [open, setOpen] = useState(false);
+  const [pw, setPw] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  return (
+    <details className="sheet sheet--inner set-pw" open={open} onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}>
+      <summary>Set a password ▾</summary>
+      <form
+        className="account__form"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          setBusy(true);
+          const r = await setPassword(pw);
+          setBusy(false);
+          setMsg(r ? { ok: false, text: r } : { ok: true, text: "Password saved. You can now sign in with your email and this password, also in the home-screen app." });
+          if (!r) setPw("");
+        }}
+      >
+        <p className="dim">Sign in with a password next time instead of an email link. It is the same account.</p>
+        <label className="field-label" htmlFor="set-password">
+          New password · at least {MIN_PASSWORD} characters
+        </label>
+        <PasswordField id="set-password" value={pw} onChange={setPw} create />
+        <span id="set-password-help" className="dim">
+          Your device can remember it for you.
+        </span>
+        <button type="submit" className="btn btn--primary" disabled={busy || pw.length < MIN_PASSWORD}>
+          <span>{busy ? "Saving…" : "Save the password"}</span>
+        </button>
+        {msg ? (
+          <p className={msg.ok ? "verdict verdict--ok" : "note-line"} role="status">
+            {msg.text}
+          </p>
+        ) : null}
+      </form>
+    </details>
   );
 }

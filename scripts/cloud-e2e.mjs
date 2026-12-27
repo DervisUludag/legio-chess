@@ -55,6 +55,7 @@ const A = await phone("dark", { "legio.xp": "150", "legio.stitches": JSON.string
 await A.goto(`${BASE}/?view=about`);
 await A.locator("#settings-account").scrollIntoViewIfNeeded();
 await A.shot("01-signed-out");
+await A.getByRole("button", { name: "Email me a sign-in link instead" }).click();
 await A.fill("#account-email", email);
 await A.getByRole("checkbox", { name: /I am 13 or older and I agree/ }).check();
 await A.getByRole("button", { name: "Email me a sign-in link" }).click();
@@ -73,6 +74,7 @@ const B = await phone("light", {
   "legio.lamps": JSON.stringify({ days: { "2026-12-20": "gold" }, best: 0, extras: [] }),
 });
 await B.goto(`${BASE}/?view=about`);
+await B.getByRole("button", { name: "Email me a sign-in link instead" }).click();
 await B.fill("#account-email", email);
 await B.getByRole("checkbox", { name: /I am 13 or older and I agree/ }).check();
 await B.getByRole("button", { name: "Email me a sign-in link" }).click();

@@ -2,7 +2,7 @@
 
 The code is built and tested locally against the Firebase Auth emulator (`npm run test:cloud`). It stays hidden until the four `VITE_FIREBASE_*` values are in the production build, so a deploy without them changes nothing.
 
-Why email **link** and not email and password: there is no password to forget, reuse or leak, there is no reset flow to build, and every address is verified automatically. The one catch is that a link opened on another device asks for the address again; the app handles that ("Type the same email address to finish").
+Sign-in methods (28 Dec 2026): **email + password first**, the **email link** second. The link alone was not enough: on an iOS home-screen app (PWA) the link opens in Safari, which has separate storage, so the app itself never got signed in; a password sign-in stays inside the app (and the iOS keychain fills it, thanks to `autocomplete="current-password"` / `"new-password"`). Firebase handles the password (hashing, its own rate limits) and the reset email (`sendPasswordResetEmail`); the new password is set on Firebase's page in the browser. A link-made account can add a password in Settings › Set a password (`updatePassword`, after a recent sign-in). Same email = same account. Error messages stay generic ("Wrong email or password") so the app never reveals whether an address has an account. Both providers must stay enabled in Firebase › Authentication › Sign-in method (Email/Password with "Email link" on).
 
 ## 1. Firebase console (Derviş, project "Legio Chess", Spark plan, no billing)
 

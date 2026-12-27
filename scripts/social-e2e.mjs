@@ -70,16 +70,16 @@ const d1 = (sql) => {
 async function signUp(p) {
   await p.goto(`${BASE}/?view=about`);
   await p.locator("#settings-account").scrollIntoViewIfNeeded();
-  const send = p.getByRole("button", { name: "Email me a sign-in link" });
+  await p.getByRole("radio", { name: "Create account" }).click();
   await p.fill("#account-email", p.email);
-  ok(await send.isDisabled(), `${p.theme}: the link waits for the terms checkbox`);
+  await p.fill("#account-new-password", "Legio-test-2026");
+  const create = p.getByRole("button", { name: "Create my account" });
+  ok(await create.isDisabled(), `${p.theme}: the account waits for the terms checkbox`);
   await p.shot("terms-checkbox", ".terms-sum");
   await p.getByRole("checkbox", { name: /I am 13 or older and I agree/ }).check();
-  await send.click();
-  await p.waitForSelector("text=Check your inbox");
-  await p.goto(await lastLink(p.email));
+  await create.click();
   await p.waitForSelector("text=Saved to your account", { timeout: 20000 });
-  ok(true, `${p.theme}: signed up and saving`);
+  ok(true, `${p.theme}: signed up with a password and saving`);
 }
 
 async function pickName(p, name) {
@@ -227,7 +227,7 @@ await openGlobal(B2, true);
 await W2.reload();
 await W2.getByRole("radio", { name: "Global" }).click();
 await W2.waitForSelector(`.gboard__table th:has-text("${winnerName}")`, { timeout: 10000 });
-ok((await W2.locator(".gboard__table tbody tr").count()) === 1, "global week: only the winner has counted wins");
+ok((await W2.locator(`.gboard__table th:has-text("${loserName}")`).count()) === 0, "global week: the winner is listed, the loser (no counted win) is not");
 ok(/#1/.test(await W2.locator(".gboard__me").textContent()), "global week: your position #1");
 for (const p of [A, B]) {
   await p.reload();

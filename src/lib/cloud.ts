@@ -66,8 +66,20 @@ const MESSAGES: Record<string, string> = {
   "auth/expired-action-code": "This sign-in link has expired. Ask for a new one.",
   "auth/too-many-requests": "Too many tries. Please wait a few minutes.",
   "auth/network-request-failed": "No connection. Try again when you're online.",
-  "auth/requires-recent-login": "For safety, sign in again with a new link, then tap Delete once more.",
+  "auth/requires-recent-login": "For safety, sign in again (password or a new link), then try once more.",
+  // generic on purpose: never tells whether an email has an account
+  "auth/invalid-credential": "Wrong email or password.",
+  "auth/invalid-login-credentials": "Wrong email or password.",
+  "auth/wrong-password": "Wrong email or password.",
+  "auth/user-not-found": "Wrong email or password.",
+  "auth/user-disabled": "Wrong email or password.",
+  "auth/missing-password": "Type your password.",
+  "auth/weak-password": "Use at least 8 characters.",
+  "auth/email-already-in-use":
+    "This email already has an account. Sign in with your password, or tap “Email me a sign-in link instead” once and then set a password in Settings.",
 };
+/** Passwords: at least 8 characters (Firebase itself asks for 6). */
+export const MIN_PASSWORD = 8;
 const message = (e: unknown) => MESSAGES[(e as { code?: string })?.code ?? ""] ?? "Something went wrong. Please try again.";
 
 async function load() {
@@ -145,6 +157,67 @@ export async function signOutCloud() {
   const a = await load();
   await fb!.signOut(a);
   set({ status: "signed-out", email: null, synced: null, profile: null });
+}
+
+/** Creates an account with email + password. `agreed`: the 13+ / terms checkbox was ticked on this screen. */
+export async function signUpPassword(email: string, password: string): Promise<boolean> {
+  set({ error: "" });
+  if (password.length < MIN_PASSWORD) {
+    set({ error: MESSAGES["auth/weak-password"] });
+    return false;
+  }
+  try {
+    const a = await load();
+    localStorage.setItem(PENDING_TERMS, TERMS_VERSION);
+    await fb!.createUserWithEmailAndPassword(a, email.trim(), password);
+    return true;
+  } catch (e) {
+    set({ error: message(e) });
+    return false;
+  }
+}
+
+/** Signs in with email + password (stays inside the app: works in an iOS home-screen app). */
+export async function signInPassword(email: string, password: string): Promise<boolean> {
+  set({ error: "" });
+  try {
+    const a = await load();
+    await fb!.signInWithEmailAndPassword(a, email.trim(), password);
+    return true;
+  } catch (e) {
+    set({ error: message(e) });
+    return false;
+  }
+}
+
+/**
+ * "Forgot password": Firebase emails a reset link. The answer is the same whether or not the address has an
+ * account (only a malformed address or rate limit shows an error).
+ */
+export async function resetPassword(email: string): Promise<string | null> {
+  set({ error: "" });
+  try {
+    const a = await load();
+    await fb!.sendPasswordResetEmail(a, email.trim(), { url: `${window.location.origin}/?view=about`, handleCodeInApp: false });
+  } catch (e) {
+    const code = (e as { code?: string })?.code ?? "";
+    if (code !== "auth/user-not-found") return message(e);
+  }
+  return null;
+}
+
+/** Sets (or changes) the password of the signed-in account, e.g. one made with an email link. */
+export async function setPassword(password: string): Promise<string | null> {
+  if (password.length < MIN_PASSWORD) return MESSAGES["auth/weak-password"];
+  try {
+    const a = await load();
+    const u = a.currentUser;
+    if (!u) return "Sign in first.";
+    await fb!.updatePassword(u, password);
+    return null;
+  } catch (e) {
+    return message(e);
+  }
 }
 
 /** A valid Firebase ID token for the signed-in player (null when signed out). */
