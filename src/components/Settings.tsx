@@ -6,6 +6,7 @@ import { exportCode, importCode } from "../lib/backup";
 import { CHANNEL } from "../lib/links";
 import { completeSignIn, deleteAccount, MIN_PASSWORD, register, resetPassword, sendLink, setPassword, signInPassword, signOutCloud, signUpPassword, useCloud } from "../lib/cloud";
 import { TermsSummary } from "./TermsSummary";
+import { setWave, useWave } from "../lib/motion";
 import { PIECE_SETS, setPieceSet, usePieceSet } from "../lib/pieces";
 import { pieceUrl } from "../lib/pieces";
 import { GROUP_LABEL, HAS_METAL, savedMetal, setMetal, setTheme, savedTheme, THEMES, type ThemeId } from "../lib/theme";
@@ -111,6 +112,7 @@ export function Settings({ onBack, onIcons, section = null }: { onBack: () => vo
           <span className="toggle__knob" aria-hidden="true" />
         </button>
       ) : null}
+      <WaveToggle />
       <p className="dim">Saved on this device. Dark is the default.</p>
 
       <h2 className="display-h">Scoring</h2>
@@ -595,5 +597,19 @@ function SetPassword() {
         ) : null}
       </form>
     </details>
+  );
+}
+
+/** "Animated banners": the Vexilla banners' cloth waves (off: today's still banners). Reduced motion always wins. */
+function WaveToggle() {
+  const on = useWave();
+  return (
+    <button type="button" role="switch" aria-checked={on} className={`toggle${on ? " toggle--on" : ""}`} onClick={() => setWave(!on)}>
+      <span className="toggle__text">
+        <b>Animated banners</b>
+        <span className="dim">The army banners wave in the wind. Off, or "reduce motion" on your device = still banners.</span>
+      </span>
+      <span className="toggle__knob" aria-hidden="true" />
+    </button>
   );
 }
