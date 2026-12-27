@@ -874,3 +874,26 @@ html[data-metal] .icon-list__tile { border: 1.5px solid transparent; background:
 .tray--b .chip-piece--on, html[data-metal] .tray--b .chip-piece--on { box-shadow: 0 0 0 3px var(--ink-b); }
 .tray--b.tray--swap .chip-piece { box-shadow: 0 0 0 2px var(--ink-b); }
 .edit-hint .side-pill { margin-right: 4px; }
+
+/* Levels round: beginner rows above Stockfish I-X, the ladder line, odds, the "next opponent" line and the toast.
+   Buttons keep the app's own selected colours (no blue on buttons); blue marks only the opponent's name. */
+.lvl-pick { display: flex; flex-direction: column; gap: 8px; }
+.beginners { display: grid; gap: 6px; }
+.beginner { display: flex; align-items: baseline; gap: 10px; min-height: 44px; padding: 8px 12px; border: 0; cursor: pointer; text-align: left; background: var(--surface-muted); color: var(--muted-on-surface); font-size: 15px; }
+.beginner b { font-family: var(--display); font-weight: 700; min-width: 5.2em; color: inherit; }
+.beginner .dim { color: inherit; opacity: 0.85; font-size: 14px; }
+.beginner--on { background: var(--active-bg); color: var(--active-fg); }
+.beginner--on b { font-weight: 900; }
+.beginner:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--focus); }
+.ladder-where { margin: 0; line-height: 1.45; }
+.ladder-where .lab { margin-right: 4px; }
+.next-opp { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 15px; line-height: 1.35; }
+.next-opp .side-flag { flex: none; }
+.odds-line { margin: 0; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font-size: 14px; color: var(--muted); }
+.odds-chip { padding: 1px 6px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text); box-shadow: inset 0 0 0 1px currentColor; }
+.odds-note { margin: 0; }
+.ladder-line { margin: 0; }
+.toast-region { position: fixed; left: 0; right: 0; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 40; display: flex; justify-content: center; padding: 0 12px; pointer-events: none; }
+.toast { display: flex; align-items: center; gap: 10px; max-width: 420px; padding: 12px 16px; background: var(--metal-plate, var(--panel)), var(--bg); color: var(--text); font-weight: 700; font-size: 15px; box-shadow: inset 0 0 0 1px var(--gold-line), 0 6px 20px rgba(0, 0, 0, 0.35); animation: toast-in 0.25s ease-out; }
+@keyframes toast-in { from { transform: translateY(12px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .toast { animation: none; } }

@@ -1,6 +1,8 @@
 // Stockfish 19 (lite NNUE, single-threaded WASM) in a Web Worker, spoken to over UCI.
 // The engine is a separate program from the app: the UI only sends and receives UCI text.
 
+import { lineCollector, type Line } from "./bot";
+
 const ENGINE_URL = "/engine/stockfish-19-lite-single.js";
 
 export type SearchLimit = { nodes?: number; movetime?: number; depth?: number; skill?: number };
@@ -11,6 +13,7 @@ export class Engine {
   private queue: Promise<unknown> = Promise.resolve();
   private ready: Promise<void>;
   private skill: number | undefined;
+  private multipv = 1;
   dead = false;
 
   constructor() {
@@ -53,6 +56,20 @@ export class Engine {
     await this.waitFor((l) => l.startsWith("readyok"));
   }
 
+  private setSkill(skill: number) {
+    if (skill !== this.skill) {
+      this.send(`setoption name Skill Level value ${skill}`);
+      this.skill = skill;
+    }
+  }
+
+  private setMultiPv(n: number) {
+    if (n !== this.multipv) {
+      this.send(`setoption name MultiPV value ${n}`);
+      this.multipv = n;
+    }
+  }
+
   /** Runs calls one after another, never interleaved. */
   private serial<T>(job: () => Promise<T>): Promise<T> {
     const next = this.queue.then(job, job);
@@ -81,11 +98,8 @@ export class Engine {
   search(startFen: string, moves: string[], limit: SearchLimit): Promise<{ move: string | null; cp: number }> {
     return this.serial(async () => {
       await this.ready;
-      const skill = limit.skill ?? 20;
-      if (skill !== this.skill) {
-        this.send(`setoption name Skill Level value ${skill}`);
-        this.skill = skill;
-      }
+      this.setSkill(limit.skill ?? 20);
+      this.setMultiPv(1);
       let cp = 0;
       const onInfo = (l: string) => {
         // below Skill Level 20 Stockfish searches several lines (multipv); the score is the best line's
@@ -110,10 +124,8 @@ export class Engine {
   analyse(startFen: string, moves: string[], movetime = 600): Promise<{ best: string | null; cp: number }> {
     return this.serial(async () => {
       await this.ready;
-      if (this.skill !== 20) {
-        this.send("setoption name Skill Level value 20");
-        this.skill = 20;
-      }
+      this.setSkill(20);
+      this.setMultiPv(1);
       let cp = 0;
       const onInfo = (l: string) => {
         const m = l.match(/score (cp|mate) (-?\d+)/);
@@ -126,6 +138,29 @@ export class Engine {
       this.listeners.delete(onInfo);
       const move = line.split(" ")[1];
       return { best: !move || move === "(none)" ? null : move, cp };
+    });
+  }
+
+  /**
+   * Scores up to `multipv` moves at a fixed depth (full strength, MultiPV): the beginner bots pick from these.
+   * Each line's cp is for the side to move.
+   */
+  lines(startFen: string, moves: string[], depth: number, multipv: number): Promise<Line[]> {
+    return this.serial(async () => {
+      await this.ready;
+      this.setSkill(20);
+      this.setMultiPv(Math.max(1, multipv));
+      const c = lineCollector();
+      const feed = (l: string) => c.feed(l);
+      this.listeners.add(feed);
+      this.send(`position fen ${startFen}${moves.length ? ` moves ${moves.join(" ")}` : ""}`);
+      this.send(`go depth ${depth}`);
+      try {
+        await this.waitFor((l) => l.startsWith("bestmove"));
+        return c.done();
+      } finally {
+        this.listeners.delete(feed);
+      }
     });
   }
 

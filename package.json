@@ -24,7 +24,9 @@
     "test:banners": "node scripts/banner-fit.mjs",
     "art:vexilla": "node scripts/pieces-vexilla.mjs",
     "art:icons": "node scripts/icons-gen.mjs",
-    "shots:icons": "node scripts/icon-shots.mjs"
+    "shots:icons": "node scripts/icon-shots.mjs",
+    "test:ladder": "node scripts/ladder-selfplay.mjs",
+    "shots:levels": "node scripts/levels-shots.mjs"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^6.0.0",

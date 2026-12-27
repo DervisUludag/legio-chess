@@ -4,9 +4,13 @@ import { Chess, type Square } from "chess.js";
 import { Board } from "./Board";
 import { EngineInfo } from "./EngineInfo";
 import { Icon, IconBtn, IconTip } from "./Icon";
-import { ROMAN, Seg, SideFlag, Standards, saveLevel, savedLevel } from "./Ui";
+import { ROMAN, Seg, SideFlag } from "./Ui";
 import { BoardStage, type PlateInfo } from "./Plates";
-import { DEPTHS, Engine, LEVELS } from "../lib/engine";
+import { LevelPicker } from "./LevelPicker";
+import { DEPTHS, Engine } from "../lib/engine";
+import { LINES_MAX, pickMove } from "../lib/bot";
+import { ladderWords, recordLadder, setLadderOn, setManualStep, STEPS, stepOfLevel, TWO_WINS_FROM, useLadder } from "../lib/ladder";
+import { ODDS, oddsFen, saveOdds, savedOdds, type OddsId } from "../lib/odds";
 import { fromFen, STANDARD_FEN, toFen } from "../lib/position";
 import { applyUci, endOf } from "../lib/sim";
 import { award } from "../lib/xp";
@@ -22,12 +26,14 @@ const FLIP_KEY = "legio.autoFlip";
 const PDEPTH_KEY = "legio.playDepth";
 
 /**
- * Play: against Stockfish (10 levels, or an exact depth under Advanced) or a friend on the same
- * device (pass & play, optional board flip every turn). Board first; settings in a compact panel.
+ * Play: against the opponent ladder (four beginner bots, then Stockfish levels I-X, or an exact depth under
+ * Advanced) or a friend on the same device (pass & play, optional board flip every turn). Odds games: Stockfish
+ * starts without its queen, a rook or a knight. Board first; settings in a compact panel.
  */
 export function Play({ battle, startFrom: initialStart, onBack, initialLevel, onOnline, onIcons }: Props) {
   const [startFrom, setStartFrom] = useState<"standard" | "battle">(battle ? initialStart : "standard");
-  const startFen = startFrom === "battle" && battle ? toFen(battle.board) : STANDARD_FEN.replace(" - - ", " KQkq - ");
+  const [side, setSide] = useState<"w" | "b">("w");
+  const [odds, setOddsState] = useState<OddsId>(savedOdds);
   const [mode, setModeState] = useState<Mode>(() => {
     const m = localStorage.getItem(MODE_KEY);
     return m === "friend" || m === "online" ? m : "engine";
@@ -48,8 +54,11 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel, on
   }, []);
   const [autoFlip, setAutoFlipState] = useState(() => localStorage.getItem(FLIP_KEY) === "1"); // off by default
   const [flipped, setFlipped] = useState(false);
-  const [side, setSide] = useState<"w" | "b">("w");
-  const [level, setLevelState] = useState(initialLevel ?? savedLevel());
+  const ladder = useLadder();
+  // the opponent of the game being played (fixed at Start, so the ladder moving at the end doesn't change it)
+  const [gameStep, setGameStep] = useState<number | null>(null);
+  const [toast, setToast] = useState("");
+  const [ladderLine, setLadderLine] = useState("");
   const [exactDepth, setExactDepthState] = useState<number>(() => Number(localStorage.getItem(PDEPTH_KEY)) || 0);
   const [evalText, setEvalText] = useState("");
   // the engine's own scores, by ply (from White's side): its move searches, hints and draw checks. No extra search.
@@ -65,6 +74,8 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel, on
   const [confirm, setConfirm] = useState<"resign" | "restart" | null>(null);
   const undos = useRef(0);
   const paid = useRef(false);
+  /** This game moves the ladder (set at Start). */
+  const ladderGame = useRef(false);
   const engine = useRef<Engine | null>(null);
 
   const setMode = (m: Mode) => {
@@ -75,10 +86,15 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel, on
     setAutoFlipState(on);
     localStorage.setItem(FLIP_KEY, on ? "1" : "0");
   };
-  const setLevel = (n: number) => {
-    setLevelState(n);
-    saveLevel(n);
+  const setOdds = (o: OddsId) => {
+    setOddsState(o);
+    saveOdds(o);
   };
+  useEffect(() => {
+    if (!toast) return;
+    const t = window.setTimeout(() => setToast(""), 4500);
+    return () => window.clearTimeout(t);
+  }, [toast]);
   const setExactDepth = (d: number) => {
     setExactDepthState(d);
     localStorage.setItem(PDEPTH_KEY, String(d));
@@ -89,6 +105,21 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel, on
     return () => engine.current?.terminate();
   }, []);
 
+  const friend = mode === "friend";
+  const online = mode === "online";
+  const engineMode = mode === "engine";
+  // the ladder picks the opponent unless it is off or an exact depth is set
+  const useLadderNow = engineMode && ladder.on && !exactDepth;
+  const pickedStep = initialLevel && !ladder.on ? stepOfLevel(initialLevel) : useLadderNow ? ladder.state.step : ladder.manual;
+  const step = gameStep ?? pickedStep;
+  const S = STEPS[step];
+  const level = S.level?.level ?? 0;
+  const oppName = exactDepth || !S.beginner ? "Stockfish" : S.name;
+  const oddsOn = engineMode && startFrom === "standard" && odds !== "none";
+  const oddsShort = ODDS.find((o) => o.id === odds)!.short;
+  const baseFen = startFrom === "battle" && battle ? toFen(battle.board) : STANDARD_FEN.replace(" - - ", " KQkq - ");
+  const startFen = oddsOn ? oddsFen(baseFen, odds, side === "w" ? "b" : "w") : baseFen;
+
   // The game is rebuilt from the move list, so undo is just "drop the last moves".
   const game = new Chess(startFen);
   const sanList: string[] = [];
@@ -96,41 +127,88 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel, on
   const end = endOf(game, uci.length);
   const turn = game.turn();
   const over = Boolean(end || outcome);
-  const L = LEVELS.find((l) => l.level === level)!;
-  const friend = mode === "friend";
-  const online = mode === "online";
+  const fen = game.fen();
   const myTurn = friend || turn === side;
 
   useEffect(() => {
     if (!started || friend || over || turn === side || !engine.current) return;
     let cancelled = false;
     setThinking(true);
-    const limit = exactDepth ? { depth: exactDepth, skill: 20 } : { movetime: L.movetime, skill: L.skill };
     const ply = uci.length;
-    engine.current
-      .search(startFen, uci, limit)
-      .then(({ move, cp }) => {
+    const record = (cp: number) => setEvals((e) => ({ ...e, [ply]: turn === "w" ? cp : -cp }));
+    const b = exactDepth ? undefined : STEPS[step].beginner;
+    const L = STEPS[step].level;
+    let job: Promise<string | null>;
+    if (b) {
+      // a beginner bot: Stockfish scores the moves at a low depth, the bot picks like a learner;
+      // it waits 0.4-0.8 s in all so its replies never feel instant
+      const pos = new Chess(fen);
+      const legal = pos.moves({ verbose: true });
+      const wait = new Promise((r) => setTimeout(r, 400 + Math.random() * 400));
+      job = engine.current
+        .lines(startFen, uci, b.depth, Math.min(LINES_MAX, legal.length))
+        .then((lines) => {
+          if (lines.length) record(Math.max(...lines.map((l) => l.cp)));
+          const m = pickMove(lines, b, (sq) => pos.get(sq as Square));
+          if (m && legal.some((x) => x.lan === m || `${x.from}${x.to}` === m.slice(0, 4))) return m;
+          // never stall: any legal move
+          const r = legal[Math.floor(Math.random() * legal.length)];
+          return r ? `${r.from}${r.to}${r.promotion ?? ""}` : null;
+        })
+        .then(async (m) => {
+          await wait;
+          return m;
+        });
+    } else {
+      const limit = exactDepth || !L ? { depth: exactDepth || 12, skill: 20 } : { movetime: L.movetime, skill: L.skill };
+      job = engine.current.search(startFen, uci, limit).then(({ move, cp }) => {
+        record(cp);
+        return move;
+      });
+    }
+    job
+      .then((move) => {
         if (cancelled) return;
-        setEvals((e) => ({ ...e, [ply]: turn === "w" ? cp : -cp }));
         if (move) setUci((u) => [...u, move]);
       })
       .finally(() => !cancelled && setThinking(false));
     return () => {
       cancelled = true;
     };
-  }, [started, friend, over, turn, side, startFen, uci, L.movetime, L.skill, exactDepth]);
+  }, [started, friend, over, turn, side, startFen, fen, uci, step, exactDepth]);
 
-  // XP vs Stockfish only: win 10 × level, draw 5 × level (an exact depth counts as level depth/2).
+  // XP vs the computer only: a Stockfish level wins 10 × level, draws 5 × level (an exact depth counts as
+  // level depth/2); the beginner bots win 2 / 4 / 6 / 8 (half for a draw). Odds games earn half.
   // No XP for games against a friend, losses, or games with more than 3 undos.
+  // The ladder moves on the same games, except odds games (and only when the ladder chose the opponent).
   useEffect(() => {
     if (!started || friend || paid.current || !(end || outcome)) return;
     paid.current = true;
-    if (undos.current > 3) return;
-    const lv = exactDepth ? Math.min(10, Math.max(1, Math.round(exactDepth / 2))) : level;
-    const winner = end === "checkmate" ? (turn === "w" ? "b" : "w") : null;
-    if (winner === side) award(`Win vs Stockfish · level ${lv}`, 10 * lv);
-    else if ((end && end !== "checkmate") || outcome?.text === "Draw agreed.") award(`Draw vs Stockfish · level ${lv}`, 5 * lv);
-  }, [started, friend, end, outcome, exactDepth, level, turn, side]);
+    const winner = end === "checkmate" ? (turn === "w" ? "b" : "w") : (outcome?.winner ?? null);
+    const result = winner ? (winner === side ? "win" : "loss") : "draw";
+    // the messages appear right after this render (the ladder itself is saved now)
+    const say = (line: string, toastText?: string | null) =>
+      window.setTimeout(() => {
+        setLadderLine(line);
+        if (toastText) setToast(toastText);
+      }, 0);
+    if (undos.current > 3) {
+      if (ladderGame.current) say("More than 3 undos: this game doesn't move the ladder.");
+      return;
+    }
+    const st = STEPS[step];
+    const lv = exactDepth ? Math.min(10, Math.max(1, Math.round(exactDepth / 2))) : (st.level?.level ?? 0);
+    const who = exactDepth || st.level ? `Stockfish · level ${lv}` : st.name;
+    const base = exactDepth || st.level ? 10 * lv : st.beginner!.xp;
+    const k = oddsOn ? 0.5 : 1;
+    const tag = oddsOn ? ` · odds (${oddsShort})` : "";
+    if (result === "win") award(`Win vs ${who}${tag}`, Math.max(1, Math.round(base * k)));
+    else if (result === "draw") award(`Draw vs ${who}${tag}`, Math.max(1, Math.round((base / 2) * k)));
+    if (ladderGame.current) {
+      const words = ladderWords(recordLadder(result));
+      say(words.line, words.toast);
+    } else if (oddsOn && ladder.on && !exactDepth) say("Odds game: the ladder doesn't move.");
+  }, [started, friend, end, outcome, exactDepth, step, turn, side, oddsOn, oddsShort, ladder.on]);
 
   const targets = selected ? game.moves({ square: selected as Square, verbose: true }).map((m) => m.to as string) : [];
 
@@ -153,6 +231,7 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel, on
 
   const newGame = () => {
     setUci([]);
+    setLadderLine("");
     setEvals({});
     setSelected(null);
     setHint(null);
@@ -180,6 +259,9 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel, on
 
   const start = () => {
     newGame();
+    // the next opponent: the ladder's current step (it may have moved at the end of the last game)
+    setGameStep(pickedStep);
+    ladderGame.current = useLadderNow && !oddsOn && startFrom === "standard";
     setStarted(true);
     setFlipped(false);
   };
@@ -219,7 +301,7 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel, on
     // cp is for the side to move. The engine accepts when it is not better than about +0.3 for itself.
     const engineScore = turn === side ? -cp : cp;
     if (engineScore <= 30) setOutcome({ text: "Draw agreed." });
-    else setNote("Stockfish declines the draw. It thinks it's better.");
+    else setNote(`${oppName} declines the draw. It thinks it's better.`);
   };
 
   // Destructive actions take a second tap.
@@ -228,13 +310,14 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel, on
     if (confirm !== "resign") return setConfirm("resign");
     setConfirm(null);
     if (friend) setOutcome({ text: `${turn === "w" ? nameW : nameB} resigned. ${turn === "w" ? nameB : nameW} wins.`, winner: turn === "w" ? "b" : "w" });
-    else setOutcome({ text: "You resigned. Stockfish wins.", winner: side === "w" ? "b" : "w" });
+    else setOutcome({ text: `You resigned. ${oppName} wins.`, winner: side === "w" ? "b" : "w" });
   };
 
   const restart = () => {
     if (uci.length && confirm !== "restart") return setConfirm("restart");
     newGame();
     setStarted(false);
+    setGameStep(null);
   };
 
   const history = game.history({ verbose: true });
@@ -254,7 +337,7 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel, on
   else if (end) {
     const winner = end === "checkmate" ? (turn === "w" ? "b" : "w") : null;
     if (friend) status = winner ? `Checkmate. ${winner === "w" ? nameW : nameB} wins!` : `Draw: ${end}.`;
-    else status = winner ? (winner === side ? "Checkmate. You win!" : "Checkmate. Stockfish wins.") : `Draw: ${end}.`;
+    else status = winner ? (winner === side ? "Checkmate. You win!" : `Checkmate. ${oppName} wins.`) : `Draw: ${end}.`;
     if (winner) mark = friend ? (winner === "w" ? "a" : "b") : winner === side ? "a" : "b";
   } else if (friend) {
     mark = turn === "w" ? "a" : "b";
@@ -263,7 +346,7 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel, on
         ? `${turn === "w" ? nameW : nameB} to move (${turn === "w" ? "White" : "Black"})`
         : `${turn === "w" ? "White" : "Black"} to move`;
   } else {
-    status = thinking ? "Stockfish is thinking…" : turn === side ? "Your move." : "…";
+    status = thinking ? `${oppName} is thinking…` : turn === side ? "Your move." : "…";
     mark = turn === side ? "a" : "b";
   }
 
@@ -278,7 +361,15 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel, on
       return { a: c === "w", name, sub: name === colour ? undefined : colour, active: live && turn === c, tag };
     }
     if (c === side) return { a: true, name: "You", sub: (c === "w" ? nameW : nameB) === colour ? colour : `${c === "w" ? nameW : nameB} · ${colour}`, active: live && turn === c, tag };
-    return { a: false, name: "Stockfish", sub: exactDepth ? `depth ${exactDepth}` : `${ROMAN[level - 1]}/X`, active: live && turn === c, tag };
+    const strengthSub = exactDepth ? `depth ${exactDepth}` : S.beginner ? "beginner bot" : `${ROMAN[level - 1]}/X`;
+    const nextTag = !started && useLadderNow ? "Next opponent" : undefined;
+    return {
+      a: false,
+      name: oppName,
+      sub: oddsOn ? `${strengthSub} · ${oddsShort}` : strengthSub,
+      active: live && turn === c,
+      tag: tag ?? nextTag,
+    };
   };
   const bottomColor = orientation;
   const topColor = orientation === "w" ? "b" : "w";
@@ -294,8 +385,12 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel, on
     }
   }
 
-  const strength = exactDepth ? `depth ${exactDepth}` : `level ${level}/10 · ${L.label}`;
-  const summary = friend ? `Friend · same device${autoFlip ? " · board turns each move" : ""}` : `vs Stockfish · you ${side === "w" ? "White" : "Black"} · ${strength}`;
+  const strength = exactDepth ? `depth ${exactDepth}` : S.beginner ? `${S.name} (beginner)` : `level ${level}/10 · ${S.level!.label}`;
+  const oddsWords = oddsOn ? ` · odds: ${oddsShort}` : "";
+  const summary = friend
+    ? `Friend · same device${autoFlip ? " · board turns each move" : ""}`
+    : `vs ${oppName} · you ${side === "w" ? "White" : "Black"} · ${strength}${oddsWords}`;
+  const opponentShort = exactDepth ? `depth ${exactDepth}` : S.beginner ? S.name : `level ${level}`;
 
   // A friend on the same device: the board stays put unless the players turn this on.
   const flipToggle = (
@@ -367,17 +462,49 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel, on
               { id: "b", label: nameB === "Black" ? "Black" : `${nameB} (Black)` },
             ]}
           />
-          <span className="field-label">
-            Difficulty {level}/10 · {L.label}
-          </span>
-          <Standards
-            level={level}
-            onPick={(n) => {
-              setLevel(n);
-              setExactDepth(0);
+          <button
+            type="button"
+            role="switch"
+            aria-checked={ladder.on}
+            className={`toggle${ladder.on ? " toggle--on" : ""}`}
+            onClick={() => {
+              setLadderOn(!ladder.on);
+              if (!ladder.on) setExactDepth(0);
             }}
-            label="Difficulty"
-          />
+          >
+            <span className="toggle__text">
+              <b>Climb the ladder</b>
+              <span className="dim">Win to face the next opponent, lose to step down. Off: choose any opponent.</span>
+            </span>
+            <span className="toggle__knob" aria-hidden="true" />
+          </button>
+          {ladder.on ? (
+            <p className="ladder-where">
+              <span className="lab">
+                Step {ladder.state.step + 1} of {STEPS.length}
+              </span>{" "}
+              Next opponent: <b className="ink-b">{STEPS[ladder.state.step].name}</b> · {STEPS[ladder.state.step].hint}.
+              {ladder.state.step >= TWO_WINS_FROM ? " From Level V up, two wins in a row move you up." : ""}
+            </p>
+          ) : (
+            <>
+              <LevelPicker
+                step={ladder.manual}
+                onPick={(n) => {
+                  setManualStep(n);
+                  setExactDepth(0);
+                }}
+              />
+            </>
+          )}
+          {startFrom === "standard" ? (
+            <>
+              <span className="field-label">Odds · Stockfish starts without its…</span>
+              <Seg label="Odds: Stockfish starts without a piece" value={odds} onChange={setOdds} options={ODDS.map((o) => ({ id: o.id, label: o.label }))} />
+              {oddsOn ? <p className="dim odds-note">Not normal chess: Stockfish starts without its {oddsShort.replace("no ", "")}. Odds games earn half the XP and don't move the ladder.</p> : null}
+            </>
+          ) : null}
+          {ladder.on ? null : (
           <details className="sheet sheet--inner" open={exactDepth > 0}>
             <summary>Advanced: exact depth {exactDepth ? `(${exactDepth})` : "(off)"} ▾</summary>
             <Seg
@@ -388,6 +515,7 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel, on
             />
             <p className="dim">Full strength, searching exactly this many plies per move. Overrides the level. 20+ can take seconds per move on a phone.</p>
           </details>
+          )}
         </>
       )}
       <EngineInfo />
@@ -401,7 +529,13 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel, on
 
   return (
     <section className="view play">
-      <ScreenHead title={friend ? "Play a friend" : "Play"} extra={started && !friend ? <span className="dim">{exactDepth ? `Depth ${exactDepth}` : `Level ${level}/10`}</span> : null} />
+      <ScreenHead title={friend ? "Play a friend" : "Play"} extra={
+          started && !friend ? (
+            <span className="dim">
+              {exactDepth ? `Depth ${exactDepth}` : S.beginner ? S.name : `Level ${level}/10`}
+            </span>
+          ) : null
+        } />
 
       <div className={`board-wrap${started && !over ? " board-wrap--sticky" : ""}`}>
         <BoardStage top={plateOf(topColor)} bottom={plateOf(bottomColor)} evalBar={friend ? null : { cpRed }}>
@@ -422,9 +556,24 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel, on
           {status}
         </p>
       ) : null}
+      {started && oddsOn ? (
+        <p className="odds-line">
+          <span className="odds-chip">Odds game</span> Not normal chess: {oppName} started without its {oddsShort.replace("no ", "")}.
+        </p>
+      ) : null}
 
       {!started ? (
         <>
+          {engineMode ? (
+            <p className="next-opp">
+              <SideFlag a={false} />
+              <span>
+                {useLadderNow ? "Next opponent: " : "Opponent: "}
+                <b className="ink-b">{exactDepth ? `Stockfish · depth ${exactDepth}` : S.beginner ? S.name : `Stockfish ${S.name}`}</b>
+                <span className="dim"> · {exactDepth ? "full strength" : S.hint}{oddsOn ? ` · odds: ${oddsShort}` : ""}</span>
+              </span>
+            </p>
+          ) : null}
           <button type="button" className="btn btn--primary" onClick={online ? startOnline : start} disabled={creating === "Creating the game…"}>
             <span>{online ? "Create a game link" : friend ? "Start (2 players)" : "Start the game"}</span> <span aria-hidden="true">→</span>
           </button>
@@ -435,7 +584,7 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel, on
                 ? `A friend online · you ${onlineColor === "random" ? "random colour" : onlineColor === "w" ? "White" : "Black"}`
                 : friend
                   ? "A friend, same device"
-                  : `Computer · you ${side === "w" ? "White" : "Black"} · ${exactDepth ? `depth ${exactDepth}` : `level ${level}`}`}{" "}
+                  : `Computer · you ${side === "w" ? "White" : "Black"} · ${opponentShort}${useLadderNow ? " · ladder" : ""}${oddsWords}`}{" "}
               ▾
             </summary>
             {settingsPanel}
@@ -443,8 +592,9 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel, on
         </>
       ) : over ? (
         <>
+          {ladderLine ? <p className="note-line ladder-line">{ladderLine}</p> : null}
           <button type="button" className="btn btn--primary" onClick={start}>
-            <span>New game</span> <span aria-hidden="true">→</span>
+            <span>{useLadderNow && !friend ? `New game · vs ${STEPS[ladder.state.step].name}` : "New game"}</span> <span aria-hidden="true">→</span>
           </button>
           <div className="actions">
             <button
@@ -453,6 +603,7 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel, on
               onClick={() => {
                 newGame();
                 setStarted(false);
+                setGameStep(null);
               }}
             >
               Change settings
@@ -552,6 +703,14 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel, on
           </details>
         </>
       )}
+      <div className="toast-region" role="status" aria-live="polite">
+        {toast ? (
+          <div className="toast">
+            <SideFlag a />
+            <span>{toast}</span>
+          </div>
+        ) : null}
+      </div>
     </section>
   );
 }
