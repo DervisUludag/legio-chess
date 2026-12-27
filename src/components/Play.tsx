@@ -362,7 +362,7 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel, on
       return { a: c === "w", name, sub: name === colour ? undefined : colour, active: live && turn === c, tag };
     }
     if (c === side) return { a: true, name: "You", sub: (c === "w" ? nameW : nameB) === colour ? colour : `${c === "w" ? nameW : nameB} · ${colour}`, active: live && turn === c, tag };
-    const strengthSub = exactDepth ? `depth ${exactDepth}` : S.beginner ? "beginner" : S.name;
+    const strengthSub = exactDepth ? `depth ${exactDepth}` : S.beginner ? "beginner bot" : S.name;
     const nextTag = !started && useLadderNow ? "Next opponent" : undefined;
     return {
       a: false,

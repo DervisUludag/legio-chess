@@ -179,7 +179,7 @@ export class Engine {
  * The labels are a rough guide, not measured ratings.
  */
 export const LEVELS = [
-  { level: 1, label: "Beginner", skill: 0, movetime: 50 },
+  { level: 1, label: "Easiest", skill: 0, movetime: 50 },
   { level: 2, label: "Novice", skill: 2, movetime: 80 },
   { level: 3, label: "Casual", skill: 4, movetime: 100 },
   { level: 4, label: "Improving", skill: 6, movetime: 150 },

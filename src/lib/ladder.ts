@@ -21,7 +21,8 @@ export type Step = {
 
 export const STEPS: readonly Step[] = [
   ...BEGINNERS.map((b, i) => ({ step: i, name: b.name, hint: b.hint, beginner: b })),
-  ...LEVELS.map((l, i) => ({ step: BEGINNERS.length + i, name: `Level ${ROMAN[i]}`, hint: l.label.toLowerCase(), level: l })),
+  // Level I is "Stockfish's easiest": "beginner" belongs to the four beginner bots only
+  ...LEVELS.map((l, i) => ({ step: BEGINNERS.length + i, name: `Level ${ROMAN[i]}`, hint: i === 0 ? "Stockfish's easiest" : l.label.toLowerCase(), level: l })),
 ];
 export const TOP = STEPS.length - 1;
 /** From this step (Level V) up, two wins in a row move you up. */

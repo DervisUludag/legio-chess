@@ -79,6 +79,36 @@ for (const theme of ["dark", "light"])
     await t2.shot(`${tag}no-pawn`, ".duel-steps");
     await t2.ctx.close();
   }
+// the open (pressed) promote button keeps its glyph readable (≥ 3:1) for both armies in all nine themes
+for (const theme of ["dark", "light", "steel", "neon", "emerald", "ice", "blossom", "mint", "lilac"]) {
+  const { ctx, page } = await open(theme, 390);
+  await page.goto(`${BASE}/?view=build&fen=${encodeURIComponent("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR")}`);
+  const ratios = [];
+  for (const who of ["White", "Black"]) {
+    await page.getByRole("button", { name: `Promote a ${who} pawn` }).click();
+    await page.waitForSelector(".promote-btn--open");
+    ratios.push(
+      await page.evaluate(() => {
+        const b = document.querySelector(".promote-btn--open");
+        const rgb = (c) => {
+          const cv = document.createElement("canvas").getContext("2d");
+          cv.fillStyle = c;
+          cv.fillRect(0, 0, 1, 1);
+          return [...cv.getImageData(0, 0, 1, 1).data].slice(0, 3);
+        };
+        const lum = ([r, g, bl]) => [r, g, bl].map((v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((t, v, i) => t + v * [0.2126, 0.7152, 0.0722][i], 0);
+        const st = getComputedStyle(b);
+        const [x, y] = [lum(rgb(st.color)), lum(rgb(st.backgroundColor))].sort((p, q) => q - p);
+        return (x + 0.05) / (y + 0.05);
+      }),
+    );
+    await page.keyboard.press("Escape");
+  }
+  console.log(`${theme.padEnd(8)} open promote glyph  White ${ratios[0].toFixed(2)}  Black ${ratios[1].toFixed(2)}`);
+  if (ratios.some((r) => r < 3)) errors.push(`${theme}: open promote glyph contrast ${ratios.map((r) => r.toFixed(2)).join(" / ")} < 3`);
+  await ctx.close();
+}
+
 await browser.close();
 if (errors.length) {
   console.log("Problems:\n" + errors.join("\n"));
