@@ -48,7 +48,7 @@ export function Vexillum({ board, side, name, budget, lit, seal, onClick, verb, 
         <img src={`${SRC}shade-${i}.webp`} alt="" />
       </div>
       {/* wave v2: the WebGL cloth replaces the picture layers while it runs (the text stays in the DOM above) */}
-      <ClothLayer i={i as 0 | 1} host={box} />
+      <ClothLayer i={i as 0 | 1} host={box} lit={Boolean(lit)} />
       <div className="vex__body" aria-hidden="true">
         <div className="vex__emblem">
           <img src={`${SRC}${emblem === "K" ? "laurel" : `emblem-${emblem}`}.webp`} alt="" />

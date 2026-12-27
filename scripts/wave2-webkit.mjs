@@ -90,10 +90,43 @@ async function scene(tag, url, prepare) {
   await page.evaluate((t) => window.__cloth.forEach((c) => (c.pause(), c.frame(t))), tMax);
   await page.waitForTimeout(100);
   const shown = await goldInEdges(page);
-  // the pick glow (soft radial image) must be showing behind a lit banner
-  const glow = await page.$$eval(".vex--lit > .vex__glow", (els) => els.map((e) => Number(getComputedStyle(e).opacity)));
-  if (glow.length) report.push(`${tag}: pick glow opacity ${glow.join(", ")}`);
-  expect(glow.every((o) => o > 0.7), `${tag}: the pick glow is hidden (${glow.join(", ")})`);
+  // the pick glow is drawn in the canvas (it waves with the cloth): warm pixels just outside the lit banner
+  // (measured from screenshots: the band 4–10 px left of the picked banner, middle third, canvas shown vs hidden)
+  const band = await page.evaluate(() => {
+    const lit = document.querySelector(".vex--lit");
+    if (!lit) return null;
+    const r = lit.getBoundingClientRect();
+    return { x: r.left - 10, y: r.top + r.height / 3, width: 6, height: r.height / 3 };
+  });
+  const lum = async () => {
+    const png = await page.screenshot({ type: "png", clip: band });
+    return page.evaluate(async (data) => {
+      const img = new Image();
+      img.src = `data:image/png;base64,${data}`;
+      await img.decode();
+      const c = document.createElement("canvas");
+      c.width = img.width;
+      c.height = img.height;
+      const g = c.getContext("2d");
+      g.drawImage(img, 0, 0);
+      const d = g.getImageData(0, 0, c.width, c.height).data;
+      let s = 0;
+      for (let i = 0; i < d.length; i += 4) s += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+      return s / (d.length / 4);
+    }, png.toString("base64"));
+  };
+  let litGlow = null;
+  if (band) {
+    const on = await lum();
+    await page.evaluate(() => document.querySelectorAll(".vex__cloth").forEach((c) => (c.style.visibility = "hidden")));
+    const off = await lum();
+    await page.evaluate(() => document.querySelectorAll(".vex__cloth").forEach((c) => (c.style.visibility = "")));
+    litGlow = on - off;
+  }
+  if (litGlow !== null) {
+    report.push(`${tag}: glow drawn beside the picked banner, brighter by ${litGlow.toFixed(1)} luminance`);
+    expect(litGlow > 4, `${tag}: no glow beside the picked banner (${litGlow.toFixed(2)})`);
+  }
   // canvas hidden (and the VS medal and the soft glow, which has no edges): only still art could be left
   await page.evaluate(() => document.querySelectorAll(".vex__cloth, .vs-medal, .vex__glow").forEach((c) => (c.style.visibility = "hidden")));
   const hidden = await goldInEdges(page);
@@ -108,6 +141,16 @@ async function scene(tag, url, prepare) {
     return { x: 0, y: Math.max(0, r.y - 24), width: 390, height: Math.min(700, r.height + 48) };
   });
   await page.screenshot({ path: `${OUT}${tag}-max-sway.png`, clip: area });
+  // close-ups of every banner's lower-left and lower-right edges at the largest sway (no straight bright line)
+  const edges = await page.$$eval(".vex", (els) => els.map((e) => e.getBoundingClientRect()).map((r) => ({ x: r.x, y: r.y, w: r.width, h: r.height })));
+  let n = 0;
+  for (const r of edges) {
+    for (const side of ["left", "right"]) {
+      const x = side === "left" ? r.x - 26 : r.x + r.w - 26;
+      await page.screenshot({ path: `${OUT}edges/${tag}-${n}-${side}.png`, clip: { x: Math.max(0, x), y: r.y + r.h * 0.55, width: 52, height: r.h * 0.5 } });
+    }
+    n++;
+  }
   // 8 s film
   const dir = `${OUT}frames-${tag}/`;
   rmSync(dir, { recursive: true, force: true });
@@ -121,7 +164,15 @@ async function scene(tag, url, prepare) {
   await ctx.close();
 }
 
-await scene("home", "/");
+mkdirSync(`${OUT}edges/`, { recursive: true });
+await scene("home-red", "/", async (p) => {
+  await p.locator(".duel--vex .vex-btn").first().click();
+  await p.waitForSelector(".vex--0.vex--lit");
+});
+await scene("home-blue", "/", async (p) => {
+  await p.locator(".duel--vex .vex-btn").nth(1).click();
+  await p.waitForSelector(".vex--1.vex--lit");
+});
 await scene("editor-white", "/?view=build");
 await scene("editor-black", "/?view=build", async (p) => {
   await p.getByRole("button", { name: /^Edit Black/ }).click();

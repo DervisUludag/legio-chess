@@ -3,10 +3,11 @@
 // paused while off screen or the tab is hidden; rebuilt when the banner changes size. The still layers stay until the
 // first frame is drawn, then cross-fade out (fully hidden: no second outline under the moving cloth).
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { loadManifest, loadSide, startCloth, webglOk } from "../lib/clothGL";
+import { loadManifest, loadSide, ROOM_UNITS, startCloth, webglOk } from "../lib/clothGL";
 import { useWave } from "../lib/motion";
 
-const MARGIN = 14; // CSS px of room around the picture for the sway
+/** CSS px of canvas room around the banner: the glow's reach plus the sway (ROOM_UNITS banner units). */
+const margin = (w: number) => Math.ceil((ROOM_UNITS * w) / 180);
 
 const reduceQuery = typeof window !== "undefined" ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
 const useReducedMotion = () =>
@@ -26,11 +27,29 @@ type Running = NonNullable<ReturnType<typeof startCloth>>;
 const live = new Set<Running>();
 if (typeof window !== "undefined") (window as unknown as { __cloth?: Set<Running> }).__cloth = live;
 
-export function ClothLayer({ i, host }: { i: 0 | 1; host: React.RefObject<HTMLDivElement | null> }) {
+/** Marks the banner element (a DOM side effect of the cloth's effect): data-cloth = state, data-gl = canvas shown. */
+function mark(el: HTMLElement, key: "cloth" | "gl", value: string | null) {
+  if (value === null) delete el.dataset[key];
+  else el.dataset[key] = value;
+}
+
+/** The pick glow is drawn in the scene (it waves with the cloth), at the theme's strength (--vex-glow). */
+function glowOf(el: Element | null): number {
+  const v = parseFloat(getComputedStyle(el ?? document.documentElement).getPropertyValue("--vex-glow"));
+  return Number.isFinite(v) ? v : 1;
+}
+
+export function ClothLayer({ i, host, lit }: { i: 0 | 1; host: React.RefObject<HTMLDivElement | null>; lit: boolean }) {
   const wave = useWave();
   const reduce = useReducedMotion();
   const on = wave && !reduce && glAvailable();
   const canvas = useRef<HTMLCanvasElement>(null);
+  const running = useRef<Running | null>(null);
+  const litRef = useRef(lit);
+  useEffect(() => {
+    litRef.current = lit;
+    running.current?.setGlow(lit ? glowOf(host.current) : 0);
+  }, [lit, host]);
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
 
   // the banner's size (rebuild the cloth when it changes)
@@ -67,44 +86,48 @@ export function ClothLayer({ i, host }: { i: 0 | 1; host: React.RefObject<HTMLDi
     // a lost context (GPU reset, too many contexts): back to the still banner
     const lost = (e: Event) => {
       e.preventDefault();
-      delete el.dataset.gl;
+      mark(el, "gl", null);
     };
     cv.addEventListener("webglcontextlost", lost);
     // the state is kept on the banner (data-cloth) for QA: loading, running or failed:<why>
-    el.dataset.cloth = "loading";
+    mark(el, "cloth", "loading");
     Promise.all([loadManifest(), loadSide(i ? "blue" : "red")])
       .then(([man, pics]) => {
         if (gone) return;
-        cloth = startCloth(cv, man, i ? "blue" : "red", pics, { w: size.w, h: size.h, margin: MARGIN });
+        cloth = startCloth(cv, man, i ? "blue" : "red", pics, { w: size.w, h: size.h, margin: margin(size.w) });
         if (!cloth) {
-          el.dataset.cloth = "failed:no-context";
+          mark(el, "cloth", "failed:no-context");
           return;
         }
-        el.dataset.cloth = "running";
+        mark(el, "cloth", "running");
+        running.current = cloth;
+        cloth.setGlow(litRef.current ? glowOf(el) : 0, true);
         live.add(cloth);
         // the first complete frame is drawn: cross-fade the still layers out and the canvas in
         // a data attribute, not a class: React rewrites className when the pick state changes
         requestAnimationFrame(() => {
-          if (!gone) el.dataset.gl = "";
+          if (!gone) mark(el, "gl", "");
         });
         sync();
       })
       .catch((e: unknown) => {
-        el.dataset.cloth = `failed:${String((e as Error)?.message ?? e).slice(0, 60)}`;
+        mark(el, "cloth", `failed:${String((e as Error)?.message ?? e).slice(0, 60)}`);
       });
     return () => {
       gone = true;
       io.disconnect();
       document.removeEventListener("visibilitychange", sync);
       cv.removeEventListener("webglcontextlost", lost);
-      delete el.dataset.gl;
+      mark(el, "gl", null);
       if (cloth) {
         live.delete(cloth);
         cloth.dispose();
       }
+      running.current = null;
     };
   }, [on, size, i, host]);
 
   if (!on) return null;
-  return <canvas ref={canvas} className="vex__cloth" style={{ left: -MARGIN, top: -MARGIN }} aria-hidden="true" />;
+  const m = size ? margin(size.w) : 0;
+  return <canvas ref={canvas} className="vex__cloth" style={{ left: -m, top: -m }} aria-hidden="true" />;
 }

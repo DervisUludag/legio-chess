@@ -1,5 +1,6 @@
 // Banner wave v2 (Derviş: the cloth really waves, the text stays readable on top), built from Astra's separate
 // layers (design-lab/astra-banners-layers → public/banners/wave/, scripts/wave-layers.mjs):
+//   z -1 pick glow: today's soft radial glow image, warped with the cloth so it never parts from it
 //   z 0  static: eagle, finials, poles, crossbar, sleeves (never moves)
 //   z 5  top tassels: rotate about their pivots on the fixed cords
 //   z 10 fringe: follows the hem, plus a flutter toward the thread tips
@@ -48,7 +49,15 @@ const img = (src: string) => {
 };
 /** The layer pictures of one side (cached; both themes use the same textures). */
 export const loadSide = (side: Side) =>
-  Promise.all([...DRAW, "shading"].map((id) => img(`${BASE}${side}/${id}.webp`).then((i) => [id, i] as const))).then((l) => Object.fromEntries(l) as Record<string, HTMLImageElement>);
+  Promise.all([
+    ...[...DRAW, "shading"].map((id) => img(`${BASE}${side}/${id}.webp`).then((i) => [id, i] as const)),
+    img(`/banners/glow-${side === "red" ? 0 : 1}.webp`).then((i) => ["glow", i] as const),
+  ]).then((l) => Object.fromEntries(l) as Record<string, HTMLImageElement>);
+
+/** The pick glow's box in banner units (scripts/banner-art.mjs GLOW [-128, 118, 256, 352] minus the art origin). */
+export const GLOW_BOX: [number, number, number, number] = [-38, -18, 256, 352];
+/** Canvas room around the banner (units): the glow's reach plus the sway, so nothing is ever clipped into a box. */
+export const ROOM_UNITS = 50;
 
 const VS = `
 attribute vec2 aPos;    // banner units
@@ -68,6 +77,7 @@ precision mediump float;
 uniform sampler2D uTex;
 uniform sampler2D uGuide;
 uniform float uUseGuide;
+uniform float uAlpha;
 varying vec2 vUv;
 varying vec2 vGuide;
 varying float vLight;
@@ -78,12 +88,12 @@ void main() {
     vec4 g = texture2D(uGuide, vGuide);
     f = mix(0.62, 0.78 + 0.42 * g.r, g.a);
   }
-  gl_FragColor = vec4(c.rgb * (1.0 + vLight * f), c.a);
+  gl_FragColor = vec4(c.rgb * (1.0 + vLight * f), c.a) * uAlpha;
 }`;
 
 type Mesh = {
   id: string;
-  kind: "rigid" | "cloth" | "fringe";
+  kind: "rigid" | "cloth" | "fringe" | "glow";
   rest: Float32Array; // x, y per vertex (banner units)
   hemY: Float32Array; // per vertex (cloth / fringe)
   dyn: Float32Array; // x, y, light per vertex (this frame)
@@ -145,7 +155,7 @@ export function startCloth(canvas: HTMLCanvasElement, man: WaveManifest, side: S
   const g = S.layers["shading"].bbox;
 
   const mesh = (id: string, kind: Mesh["kind"], nx: number, ny: number): Mesh => {
-    const L = S.layers[id];
+    const L = id === "glow" ? { bbox: GLOW_BOX, parent: "cloth", pivot: [90, 59] as [number, number] } : S.layers[id];
     const [bx, by, bw, bh] = L.bbox;
     const n = (nx + 1) * (ny + 1);
     const rest = new Float32Array(n * 2);
@@ -178,7 +188,17 @@ export function startCloth(canvas: HTMLCanvasElement, man: WaveManifest, side: S
     gl.bufferData(gl.ARRAY_BUFFER, dyn, gl.DYNAMIC_DRAW);
     return { id, kind, rest, hemY, dyn, dynBuf, statBuf, idx: ib, count: idx.length, tex: texture(pics[id], true), low: L.parent === "cloth", pivot: L.pivot };
   };
-  const meshes: Mesh[] = DRAW.map((id) => (id === "cloth-blank" ? mesh(id, "cloth", 48, 72) : id === "fringe" ? mesh(id, "fringe", 48, 10) : mesh(id, "rigid", 1, 1)));
+  const meshes: Mesh[] = [
+    mesh("glow", "glow", 24, 34),
+    ...DRAW.map((id) => (id === "cloth-blank" ? mesh(id, "cloth", 48, 72) : id === "fringe" ? mesh(id, "fringe", 48, 10) : mesh(id, "rigid", 1, 1))),
+  ];
+  const uAlpha = uni("uAlpha");
+  // the pick glow's strength, eased toward its target (0 when not picked)
+  let glow = 0;
+  let glowTarget = 0;
+  let glowFrom = 0;
+  let glowAt = 0;
+  const GLOW_MS = 250;
 
   gl.viewport(0, 0, canvas.width, canvas.height);
   gl.enable(gl.BLEND);
@@ -190,10 +210,25 @@ export function startCloth(canvas: HTMLCanvasElement, man: WaveManifest, side: S
     const b = breeze(S.appSide, turn);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
+    const now = performance.now();
+    glow = glowAt ? glowFrom + (glowTarget - glowFrom) * Math.min(1, (now - glowAt) / GLOW_MS) : glowTarget;
     for (const m of meshes) {
       const { rest, dyn, hemY } = m;
       const n = hemY.length;
-      if (m.kind === "rigid") {
+      if (m.kind === "glow") {
+        if (glow <= 0.001) continue;
+        // the halo follows the nearest cloth point, so it moves with the cloth and fades to still at the crossbar
+        for (let k = 0; k < n; k++) {
+          const x = rest[2 * k];
+          const y = rest[2 * k + 1];
+          const cx = x < 16 ? 16 : x > 163 ? 163 : x;
+          const cy = y < 59 ? 59 : y > 290 ? 290 : y;
+          const p = b.cloth(cx, cy, hem(S.hem, cx));
+          dyn[3 * k] = x + p[0] - cx;
+          dyn[3 * k + 1] = y + p[1] - cy;
+          dyn[3 * k + 2] = 0;
+        }
+      } else if (m.kind === "rigid") {
         if (m.id === "static") {
           for (let k = 0; k < n; k++) dyn.set([rest[2 * k], rest[2 * k + 1], 0], 3 * k);
         } else {
@@ -228,6 +263,7 @@ export function startCloth(canvas: HTMLCanvasElement, man: WaveManifest, side: S
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, m.tex);
       gl.uniform1f(uUseGuide, m.kind === "cloth" ? 1 : 0);
+      gl.uniform1f(uAlpha, m.kind === "glow" ? glow : 1);
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.idx);
       gl.drawElements(gl.TRIANGLES, m.count, gl.UNSIGNED_SHORT, 0);
     }
@@ -239,11 +275,21 @@ export function startCloth(canvas: HTMLCanvasElement, man: WaveManifest, side: S
   let raf = 0;
   let running = false;
   const LOOP = 6000;
+  let lastTurn = 0;
   const loop = (now: number) => {
-    draw(((acc + now - since) % LOOP) / LOOP);
+    lastTurn = ((acc + now - since) % LOOP) / LOOP;
+    draw(lastTurn);
     if (running) raf = requestAnimationFrame(loop);
   };
   draw(0);
+  // while paused, a glow change still animates (a few frames on the paused pose)
+  const fadeWhilePaused = () => {
+    if (running) return;
+    // checked before drawing, so the last frame drawn is the finished fade
+    const more = glowAt > 0 && performance.now() - glowAt < GLOW_MS;
+    draw(lastTurn);
+    if (more) requestAnimationFrame(fadeWhilePaused);
+  };
   return {
     gl,
     play() {
@@ -257,10 +303,21 @@ export function startCloth(canvas: HTMLCanvasElement, man: WaveManifest, side: S
       running = false;
       cancelAnimationFrame(raf);
       acc += performance.now() - since;
+      // a pick fade still in progress finishes on the paused pose
+      if (glowAt > 0 && performance.now() - glowAt < GLOW_MS) requestAnimationFrame(fadeWhilePaused);
     },
     /** Draws the frame at t seconds (tests and films). */
     frame(t: number) {
-      draw(((t * 1000) % LOOP) / LOOP);
+      lastTurn = ((t * 1000) % LOOP) / LOOP;
+      draw(lastTurn);
+    },
+    /** The pick glow's strength (0 = off, 1 = full); eases over 250 ms. instant: no easing (first frame, tests). */
+    setGlow(target: number, instant = false) {
+      glowFrom = instant ? target : glow;
+      glowTarget = target;
+      glowAt = instant ? 0 : performance.now();
+      if (instant) glow = target;
+      if (!running) fadeWhilePaused();
     },
     dispose() {
       running = false;

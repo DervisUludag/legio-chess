@@ -673,7 +673,10 @@ html[data-metal] .btn--primary:active::after { animation: legio-sweep-once 0.5s 
 @keyframes vex-wave { from { transform: skewX(0deg); } to { transform: skewX(0.4deg); } }
 
 /* Home duel with the banners */
-.duel--vex { position: relative; overflow-x: clip; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 6px -4px 0; align-items: start; }
+/* The banners' glow reaches ~40 px past them: the clip box bleeds out to the screen edge (phones) or up to 48 px
+   past main's padding (wide screens, 16 px kept for a scrollbar), so the glow is never cut at a straight line. */
+.duel--vex, .result-vex { --bleed: clamp(20px, calc((100vw - 520px) / 2 + 4px), 48px); margin-inline: calc(-1 * var(--bleed)); padding-inline: calc(var(--bleed) - 4px); }
+.duel--vex { position: relative; overflow-x: clip; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; align-items: start; }
 .duel--vex .vs-medal { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); z-index: 2; }
 .featured .note { text-align: center; }
 .featured .note--pick { color: var(--accent-text); font-weight: 600; }
@@ -697,12 +700,12 @@ html[data-metal] .btn--primary:active::after { animation: legio-sweep-once 0.5s 
 .edit-go .btn { box-shadow: inset 0 0 0 1px var(--primary-inline), inset 0 0 0 4px var(--primary), inset 0 0 0 5px color-mix(in srgb, var(--primary-inline) 50%, transparent), 0 6px 18px rgba(0, 0, 0, 0.45); }
 
 /* Result: the winner's banner larger and lit, the loser's smaller and dimmed; equal on a draw */
-.result-vex { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; align-items: end; margin: 2px -4px 0; overflow-x: clip; }
+.result-vex { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; align-items: end; margin-top: 2px; overflow-x: clip; }
 .result-vex--a { grid-template-columns: 1.2fr 0.8fr; }
 .result-vex--b { grid-template-columns: 0.8fr 1.2fr; }
 .result-vex .vs-medal { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 2; }
-.result-vex--a .vs-medal { left: 60%; top: 62%; width: 68.4px; height: 68.4px; }
-.result-vex--b .vs-medal { left: 40%; top: 62%; width: 68.4px; height: 68.4px; }
+.result-vex--a .vs-medal { left: calc(60% - 0.2 * (var(--bleed) - 4px)); top: 62%; width: 68.4px; height: 68.4px; }
+.result-vex--b .vs-medal { left: calc(40% + 0.2 * (var(--bleed) - 4px)); top: 62%; width: 68.4px; height: 68.4px; }
 .rv { display: flex; flex-direction: column; align-items: stretch; text-align: center; gap: 2px; min-width: 0; }
 .rv--lose .vex { filter: saturate(0.55) brightness(0.72); }
 .rv__score { margin: 0; font-weight: 600; color: var(--muted); }
@@ -1027,15 +1030,14 @@ button.drawer__account--out em { font-style: normal; color: var(--muted); font-s
 .featured__next { margin: 2px 0 0; text-align: center; }
 
 /* Banner wave v2 (WebGL cloth from Astra's layers, src/components/ClothLayer.tsx). While the canvas runs it replaces
-   the still picture layers: art and tint fade out completely (no second outline under the moving cloth). The pick glow
-   (soft radial glow-*.webp) stays behind it at full strength, with a subtle contour on the moving silhouette. */
+   the still picture layers: art, tint and the still glow fade out completely (no second outline, no glow rim left
+   behind when the cloth sways). The pick glow is the same soft glow image, drawn in the scene and warped with the
+   cloth. */
 .vex__cloth { position: absolute; pointer-events: none; opacity: 0; transition: opacity 0.3s ease; }
 .vex[data-gl] > .vex__cloth { opacity: 1; }
 .vex > .vex__art, .vex > .vex__tint { transition: opacity 0.3s ease, visibility 0s linear 0s; }
-.vex[data-gl] > .vex__art, .vex[data-gl] > .vex__tint { opacity: 0 !important; visibility: hidden; transition: opacity 0.3s ease, visibility 0s linear 0.3s; }
-/* the still radial glow (soft, edge alpha 0) stays behind the canvas at its own strength; a subtle contour on the
-   moving silhouette is added on top of it */
-.vex[data-gl].vex--lit > .vex__cloth { filter: drop-shadow(0 0 2.5px rgba(255, 226, 140, calc(0.7 * var(--vex-glow)))); }
+.vex[data-gl] > .vex__art, .vex[data-gl] > .vex__tint, .vex[data-gl] > .vex__glow { opacity: 0 !important; visibility: hidden; transition: opacity 0.3s ease, visibility 0s linear 0.3s; }
+/* the pick glow is drawn in the WebGL scene behind the cloth and waves with it (theme strength from --vex-glow) */
 @media (prefers-reduced-motion: reduce) { .vex__cloth, .vex > .vex__art, .vex > .vex__tint { transition: none; } }
 /* the still text sits over moving cloth: a dark 1–1.4 px shadow keeps it readable (Astra's notes) */
 .vex[data-gl] .vex__name, .vex[data-gl] .vex__pts { filter: drop-shadow(0 1.2px 1.4px rgba(10, 2, 6, 0.7)); }
