@@ -1,7 +1,7 @@
 // "Vexilla" army banner (Astra O1, picked by Derviş 26 Dec 2026). Static layers come from
 // scripts/banner-art.mjs (public/banners/); everything about the army is live: the signature emblem,
 // the name, the composition rows, the points stripe and the total. Cloth colours: --cloth-a / --cloth-b.
-import type { CSSProperties } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
 import { counts, type Board, type Color } from "../lib/position";
 import { stripeValue, usePointsSystem } from "../lib/values";
 import { bannerCount, bannerLabel, bannerNameSize, kindsOf, pieceCount, signature } from "../lib/army";
@@ -37,14 +37,27 @@ export function Vexillum({ board, side, name, budget, lit, seal, onClick, verb, 
   // stripe: one gold segment per piece type, width = its points / budget; the rest stays dark
   const segs = kinds.map((k) => ({ k, share: stripeValue(k, c[k]) / Math.max(budget, 1e-9) }));
   const used = segs.reduce((t, s) => t + s.share, 0);
+  // the wave runs only while the banner is on screen (and the CSS adds: setting on, motion allowed, tab visible)
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = box.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([e]) => el.classList.toggle("vex--seen", e.isIntersecting), { rootMargin: "40px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
   const art = (
-    <div className={`vex vex--${i}${multi ? " vex--multi" : ""}${kinds.length >= 4 ? " vex--dense" : ""}${lit ? " vex--lit" : ""}`} style={style}>
+    <div ref={box} className={`vex vex--${i}${multi ? " vex--multi" : ""}${kinds.length >= 4 ? " vex--dense" : ""}${lit ? " vex--lit" : ""}`} style={style}>
       <img className="vex__glow" src={`${SRC}glow-${i}.webp`} alt="" aria-hidden="true" />
       <img className="vex__art" src={`${SRC}art-${i}.webp`} alt="" aria-hidden="true" />
       <div className="vex__tint" aria-hidden="true">
         <img src={`${SRC}shade-${i}.webp`} alt="" />
       </div>
+      {/* moving light and shade, masked to the cloth (not the pole, eagle, trim or text) */}
+      <span className="vex__sheen" aria-hidden="true">
+        <i />
+      </span>
       <div className="vex__body" aria-hidden="true">
         <div className="vex__emblem">
           <img src={`${SRC}${emblem === "K" ? "laurel" : `emblem-${emblem}`}.webp`} alt="" />
