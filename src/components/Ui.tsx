@@ -1,8 +1,8 @@
-// Shared C5 pieces: the banner logo, army flags (stripe width = points), level standards I–X.
+// Shared C5 pieces: the banner logo, points helpers, level standards I–X. Army banners: Vexillum.tsx.
 import type { ReactNode } from "react";
 import { BATTLE_SHORTS, SHORTS } from "../lib/links";
 import { counts, type Board, type Color, type Kind } from "../lib/position";
-import { armyValue, fmtPts, stripeValue, usePointsSystem, setPointsSystem, type PointsSystem } from "../lib/values";
+import { armyValue, fmtPts, usePointsSystem, setPointsSystem, type PointsSystem } from "../lib/values";
 
 export const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
 
@@ -10,7 +10,6 @@ export const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X
 export const GLYPH: Record<Kind, string> = { K: "♚︎", Q: "♛︎", R: "♜︎", B: "♝︎", N: "♞︎", P: "♟︎" };
 const NAME: Record<Kind, string> = { K: "king", Q: "queen", R: "rook", B: "bishop", N: "knight", P: "pawn" };
 const ORDER: Kind[] = ["Q", "R", "B", "N", "P"];
-const TONE: Record<Kind, string> = { K: "queen", Q: "queen", R: "rook", B: "bishop", N: "knight", P: "pawn" };
 
 /**
  * Header mark. Default: the Scutum shield (Astra C1 final, design-lab/astra-logos/C1_final).
@@ -40,47 +39,6 @@ export const pointsOf = (board: Board, side: Color) => armyValue(board, side);
 export { fmtPts };
 
 export const pieceLabel = (k: Kind, n: number) => `${n} ${NAME[k]}${n === 1 ? "" : "s"}`;
-
-/** Army flag: one stripe per piece type, stripe width = its points / budget. Hatched = points not used. */
-export function Flag({ board, side, budget, banner, width = 170 }: { board: Board; side: Color; budget: number; banner?: boolean; width?: number }) {
-  usePointsSystem();
-  const c = counts(board, side);
-  const parts = ORDER.filter((k) => c[k] > 0);
-  const label = parts.map((k) => pieceLabel(k, c[k])).join(", ") || "no pieces";
-  return (
-    <div className={`flag flag--${side}${banner ? " flag--banner" : ""}`} role="img" aria-label={`${side === "w" ? "White" : "Black"}: ${label}`}>
-      {parts.map((k) => {
-        const share = stripeValue(k, c[k]) / budget;
-        const px = share * width;
-        return (
-          <i key={k} style={{ width: `${share * 100}%`, background: `var(--army-${side === "w" ? "white" : "black"}-${TONE[k]})` }}>
-            {px >= 30 ? <b>{c[k]}</b> : null}
-            {px >= 12 ? <span className="pc">{GLYPH[k]}</span> : null}
-          </i>
-        );
-      })}
-    </div>
-  );
-}
-
-/** Legend under the flag of the side being edited: "2 rooks · 10 pts". */
-export function Legend({ board, side }: { board: Board; side: Color }) {
-  usePointsSystem();
-  const c = counts(board, side);
-  const parts = ORDER.filter((k) => c[k] > 0);
-  return (
-    <ul className="legend">
-      {parts.map((k) => (
-        <li key={k}>
-          <s style={{ background: `var(--army-${side === "w" ? "white" : "black"}-${TONE[k]})` }} className={`flag--${side}`}>
-            <span className="pc">{GLYPH[k]}</span>
-          </s>
-          {pieceLabel(k, c[k])} · {fmtPts(stripeValue(k, c[k]))} pts
-        </li>
-      ))}
-    </ul>
-  );
-}
 
 /** Ten level standards in two rows. done = levels below the current one. */
 export function Standards({ level, onPick, label = "Stockfish level" }: { level: number; onPick: (n: number) => void; label?: string }) {

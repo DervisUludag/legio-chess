@@ -4,7 +4,7 @@
 import type { CSSProperties } from "react";
 import { counts, type Board, type Color } from "../lib/position";
 import { stripeValue, usePointsSystem } from "../lib/values";
-import { bannerLabel, kindsOf, pieceCount, signature } from "../lib/army";
+import { bannerCount, bannerLabel, bannerNameSize, kindsOf, pieceCount, signature } from "../lib/army";
 import { fmtPts, pointsOf } from "./Ui";
 
 const SRC = "/banners/";
@@ -32,13 +32,8 @@ export function Vexillum({ board, side, name, budget, lit, seal, onClick, verb, 
   const emblem = signature(board, side);
   const multi = kinds.length > 1;
   const pts = pointsOf(board, side);
-  const len = name.length;
-  // longest word decides too: "Knights" must fit on one line of the cloth
-  const word = Math.max(...name.split(/\s+/).map((w) => w.length));
-  const nameSize = multi
-    ? len <= 9 ? 18 : len <= 12 ? 16 : len <= 16 ? 14.5 : 13
-    : len <= 10 ? 21 : len <= 13 ? 18.5 : len <= 18 ? 16 : 14;
-  const style = { "--cloth": `var(--cloth-${side === "w" ? "a" : "b"})`, "--name": word > 11 ? Math.min(nameSize, 13) : nameSize } as CSSProperties;
+  const style = { "--cloth": `var(--cloth-${side === "w" ? "a" : "b"})`, "--name": bannerNameSize(name, multi) } as CSSProperties;
+  const count = bannerCount(c, name);
   // stripe: one gold segment per piece type, width = its points / budget; the rest stays dark
   const segs = kinds.map((k) => ({ k, share: stripeValue(k, c[k]) / Math.max(budget, 1e-9) }));
   const used = segs.reduce((t, s) => t + s.share, 0);
@@ -56,9 +51,7 @@ export function Vexillum({ board, side, name, budget, lit, seal, onClick, verb, 
           {emblem === "K" ? <span className="pc">♚︎</span> : null}
         </div>
         <b className="vex__name">{name}</b>
-        {!multi && kinds.length === 1 && c[kinds[0]] > 1 && !name.toLowerCase().includes(pieceCount(kinds[0], c[kinds[0]]).toLowerCase()) ? (
-          <span className="vex__count">{pieceCount(kinds[0], c[kinds[0]])}</span>
-        ) : null}
+        {count ? <span className="vex__count">{count}</span> : null}
         {multi ? (
           <ul className="vex__rows">
             {kinds.map((k) => (

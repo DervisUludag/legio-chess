@@ -70,3 +70,19 @@ export function bannerLabel(board: Board, side: Color, name: string) {
   const comp = rows.length > 1 || (rows.length === 1 && rows[0].toLowerCase() !== name.toLowerCase()) ? `: ${rows.join(", ") || "king only"}` : "";
   return `${name}${comp}, ${pts} points`;
 }
+
+/** Name size on a banner, in mockup units (the banner is 180 wide); the longest word must fit too. */
+export function bannerNameSize(name: string, multi: boolean) {
+  const len = name.length;
+  const word = Math.max(...name.split(/\s+/).map((w) => w.length));
+  const size = multi ? (len <= 9 ? 18 : len <= 12 ? 16 : len <= 16 ? 14.5 : len <= 22 ? 13 : 11.5) : len <= 10 ? 21 : len <= 13 ? 18.5 : len <= 18 ? 16 : len <= 24 ? 14 : 12.5;
+  return word > 11 ? Math.min(size, 13) : size;
+}
+
+/** The count under the name of a one-type army when the name doesn't already say it ("8 Queens"). */
+export function bannerCount(c: Record<Kind, number>, name: string) {
+  const kinds = kindsOf(c);
+  if (kinds.length !== 1 || c[kinds[0]] < 2) return "";
+  const t = pieceCount(kinds[0], c[kinds[0]]);
+  return name.toLowerCase().includes(t.toLowerCase()) ? "" : t;
+}

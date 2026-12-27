@@ -1,7 +1,7 @@
 // Screenshots of the "Vexilla" banners: Home's Today's battle for several presets (the clock is set so
 // each preset is the daily one), picked and unpicked, in each theme; then the army editor.
 // BASE=http://localhost:5173 THEMES=dark,light node scripts/banner-shots.mjs  → screenshots/banners/
-import { mkdirSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { chromium } from "playwright-core";
 
 const BASE = process.env.BASE ?? "http://localhost:4173";
@@ -74,6 +74,41 @@ for (const theme of THEMES) {
   await shot("4-board");
   // the Home banners for a custom army: share link → not needed; the editor banners are the same component
   await ctx.close();
+}
+// Results: A wins, B wins, a draw (insufficient material); then the share card of each
+const RESULTS = {
+  "a-wins": "nb2k3/ppp5/8/8/8/8/3PPPP1/R1BQKBNR",
+  "b-wins": "r1bqkbnr/3pppp1/8/8/8/8/PPP5/NB2K3",
+  draw: "5bk1/8/8/8/8/8/8/2B1K3",
+};
+for (const theme of THEMES) {
+  for (const [name, fenStr] of Object.entries(RESULTS)) {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+    await ctx.addInitScript((t) => localStorage.setItem("legio.theme", t), theme);
+    const page = await ctx.newPage();
+    page.on("pageerror", (e) => errors.push(`${theme} result ${name}: ${e.message}`));
+    page.on("console", (m) => m.type() === "error" && errors.push(`${theme} result ${name}: ${m.text()}`));
+    await page.goto(`${BASE}/?fen=${encodeURIComponent(fenStr)}`);
+    await page.getByRole("button", { name: /Watch the fight/ }).click();
+    const show = page.getByRole("button", { name: "Show the result" });
+    await show.click({ timeout: 20000 }).catch(() => undefined);
+    await page.waitForSelector(".result-vex", { timeout: 180000 });
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(700);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.screenshot({ path: `${OUT}${theme}-result-${name}.png` });
+    await page.getByRole("button", { name: "Share", exact: true }).first().click();
+    await page.waitForSelector(".card-preview", { timeout: 20000 });
+    const b64 = await page.evaluate(async () => {
+      const src = document.querySelector(".card-preview").src;
+      const buf = await (await fetch(src)).arrayBuffer();
+      let bin = "";
+      new Uint8Array(buf).forEach((x) => (bin += String.fromCharCode(x)));
+      return btoa(bin);
+    });
+    writeFileSync(`${OUT}${theme}-card-${name}.png`, Buffer.from(b64, "base64"));
+    await ctx.close();
+  }
 }
 await browser.close();
 if (errors.length) {

@@ -1,6 +1,8 @@
-// Share card: a 1080 x 1350 PNG in the current theme (C5): banner logo, title, board,
-// both army flags with points, the score and the deep link.
-import { counts, POINTS, square, type Board, type Color, type Kind } from "./position";
+// Share card: a 1080 x 1350 PNG in the current theme (C5): brand, title, the two Vexilla banners with
+// the board between them, the score and the deep link.
+import { counts, square, type Board, type Color } from "./position";
+import { bannerCount, bannerNameSize, kindsOf, pieceCount, signature } from "./army";
+import { armyValue, fmtPts, stripeValue } from "./values";
 import type { Score } from "./sim";
 import { themeColor } from "./theme";
 import { pieceUrl } from "./pieces";
@@ -10,8 +12,6 @@ const H = 1350;
 const DISPLAY = "Cinzel, Georgia, serif";
 const ITALIC = "'Cormorant Garamond', Georgia, serif";
 const UI = "'Inter Variable', Inter, system-ui, sans-serif";
-const ORDER: Kind[] = ["Q", "R", "B", "N", "P"];
-const TONE: Record<Kind, string> = { K: "queen", Q: "queen", R: "rook", B: "bishop", N: "knight", P: "pawn" };
 
 const images = new Map<string, Promise<HTMLImageElement>>();
 const loadImage = (src: string) => {
@@ -47,57 +47,151 @@ function fit(ctx: CanvasRenderingContext2D, text: string, maxWidth: number, size
   } while (ctx.measureText(text).width > maxWidth && s > 18);
 }
 
-const pts = (b: Board, side: Color) => {
-  const c = counts(b, side);
-  return ORDER.reduce((s, k) => s + POINTS[k] * c[k], 0);
-};
+const B = "/banners/";
+const GEORGIA = "Georgia, 'Times New Roman', serif";
 
-/** Swallow-tail banner path. */
-function banner(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, notch: number) {
-  ctx.beginPath();
-  ctx.moveTo(x, y);
-  ctx.lineTo(x + w, y);
-  ctx.lineTo(x + w, y + h);
-  ctx.lineTo(x + w / 2, y + h - notch);
-  ctx.lineTo(x, y + h);
-  ctx.closePath();
+/** Lines of `text` that fit `max` px at the current font (words broken only when a word alone is too long). */
+function wrap(ctx: CanvasRenderingContext2D, text: string, max: number) {
+  const lines: string[] = [];
+  let line = "";
+  for (const word of text.split(/\s+/)) {
+    const next = line ? `${line} ${word}` : word;
+    if (ctx.measureText(next).width <= max || !line) line = next;
+    else {
+      lines.push(line);
+      line = word;
+    }
+  }
+  if (line) lines.push(line);
+  return lines;
 }
 
-async function flag(ctx: CanvasRenderingContext2D, b: Board, side: Color, budget: number, x: number, y: number, w: number, h: number) {
+/**
+ * One "Vexilla" banner, drawn like src/components/Vexillum.tsx: art, tinted cloth, emblem, name,
+ * rows, stripe and points. w = banner width (180 mockup units), height = w × 300 / 180.
+ */
+async function vexillum(ctx: CanvasRenderingContext2D, b: Board, side: Color, name: string, budget: number, x: number, y: number, w: number, lit: boolean) {
+  const u = w / 180;
+  const h = 300 * u;
+  const i = side === "w" ? 0 : 1;
+  const [art, shade, glow, seal] = await Promise.all([loadImage(`${B}art-${i}.webp`), loadImage(`${B}shade-${i}.webp`), loadImage(`${B}glow-${i}.webp`), loadImage(`${B}seal.webp`)]);
+  if (lit) ctx.drawImage(glow, x - 38 * u, y - 18 * u, 256 * u, 352 * u);
+  ctx.drawImage(art, x, y, w, h);
+  // cloth colour token through the grey shading map (hard-light), cut to the cloth's coverage
+  const off = document.createElement("canvas");
+  off.width = Math.round(w);
+  off.height = Math.round(h);
+  const o = off.getContext("2d")!;
+  o.fillStyle = themeColor(side === "w" ? "--cloth-a" : "--cloth-b") || (side === "w" ? "#860a21" : "#0e2b4d");
+  o.fillRect(0, 0, off.width, off.height);
+  o.globalCompositeOperation = "hard-light";
+  o.drawImage(shade, 0, 0, off.width, off.height);
+  o.globalCompositeOperation = "destination-in";
+  o.drawImage(shade, 0, 0, off.width, off.height);
+  ctx.drawImage(off, x, y);
+
   const c = counts(b, side);
-  ctx.save();
-  banner(ctx, x, y, w, h, 34);
-  ctx.clip();
-  ctx.fillStyle = themeColor("--flag-unspent");
-  ctx.fillRect(x, y, w, h);
-  ctx.fillStyle = themeColor("--bg");
-  for (let i = -h; i < w; i += 18) {
-    ctx.beginPath();
-    ctx.moveTo(x + i + 4, y);
-    ctx.lineTo(x + i + 18, y);
-    ctx.lineTo(x + i + 18 + h, y + h);
-    ctx.lineTo(x + i + 4 + h, y + h);
-    ctx.fill();
+  const kinds = kindsOf(c);
+  const multi = kinds.length > 1;
+  const dense = kinds.length >= 4;
+  const bx = x + 0.14 * w;
+  const bw = 0.72 * w;
+  const top = y + 0.223 * h;
+  const bh = (1 - 0.223 - 0.134) * h;
+  const gap = 3 * u;
+  const nameSize = bannerNameSize(name, multi) * u;
+  ctx.font = `700 ${nameSize}px ${GEORGIA}`;
+  const lines = wrap(ctx, name, 122 * u);
+  const count = bannerCount(c, name);
+  const rowH = (dense ? 14.3 : 17.2) * u;
+  const parts = [4 * u + lines.length * nameSize * 1.08, count ? 12 * 1.2 * u - 3 * u : 0, multi ? kinds.length * rowH + 1.4 * u : 0, 10 * u, 18 * 1.1 * u, multi ? 0 : 6 * u].filter((v) => v > 0);
+  const fixed = parts.reduce((t, v) => t + v, 0) + gap * parts.length;
+  const eh = Math.max(34 * u, Math.min(98 * u, bh - fixed));
+  let cy = top + Math.max(0, (bh - fixed - eh) / 2);
+  // emblem (piece + laurel), contain-fit
+  const sig = signature(b, side);
+  const em = await loadImage(`${B}${sig === "K" ? "laurel" : `emblem-${sig}`}.webp`);
+  const ew = Math.min(bw, (eh * 132) / 104);
+  ctx.drawImage(em, x + w / 2 - ew / 2, cy + eh / 2 - (ew * 104) / 132 / 2, ew, (ew * 104) / 132);
+  if (sig === "K") {
+    ctx.font = `${58 * u}px "Apple Symbols", "Segoe UI Symbol", serif`;
+    ctx.fillStyle = "#f5cd73";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("♚\uFE0E", x + w / 2, cy + eh / 2);
   }
-  let cx = x;
-  for (const k of ORDER) {
-    if (!c[k]) continue;
-    const sw = ((POINTS[k] * c[k]) / budget) * w;
-    ctx.fillStyle = themeColor(`--army-${side === "w" ? "white" : "black"}-${TONE[k]}`);
-    ctx.fillRect(cx, y, sw, h);
-    ctx.fillStyle = themeColor("--accent");
-    ctx.fillRect(cx, y, 2, h);
-    if (sw > 60) {
-      const img = await loadImage(pieceUrl(`${side}${k}`));
-      ctx.drawImage(img, cx + sw / 2 - 26, y + 22, 52, 52);
-      ctx.fillStyle = themeColor(side === "w" ? "--army-white-fg" : "--army-black-fg");
-      ctx.font = `700 30px ${UI}`;
-      ctx.textAlign = "center";
-      ctx.fillText(`${c[k]}`, cx + sw / 2, y + 110);
+  cy += eh + gap + 4 * u;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "alphabetic";
+  ctx.font = `700 ${nameSize}px ${GEORGIA}`;
+  for (const line of lines) {
+    cy += nameSize * 1.08;
+    ctx.fillStyle = "#260812";
+    ctx.fillText(line, x + w / 2, cy - nameSize * 0.22 + 1.4 * u);
+    ctx.fillStyle = "#fff3cd";
+    ctx.fillText(line, x + w / 2, cy - nameSize * 0.22);
+  }
+  cy += gap;
+  if (count) {
+    ctx.font = `600 ${12 * u}px ${UI}`;
+    ctx.fillStyle = "#ffdf9a";
+    cy += 12 * 1.2 * u - 3 * u;
+    ctx.fillText(count, x + w / 2, cy - 3 * u);
+    cy += gap;
+  }
+  if (multi) {
+    const fs = (dense ? 11 : 12) * u;
+    ctx.font = `600 ${fs}px ${UI}`;
+    ctx.textAlign = "left";
+    for (const k of kinds) {
+      ctx.fillStyle = "rgba(10, 2, 6, 0.22)";
+      ctx.fillRect(bx, cy, bw, rowH);
+      ctx.fillStyle = "rgba(243, 199, 118, 0.55)";
+      ctx.fillRect(bx, cy + rowH - 0.7 * u, bw, 0.7 * u);
+      const mini = await loadImage(`${B}mini-${k}.webp`);
+      ctx.drawImage(mini, bx + 8 * u, cy + rowH / 2 - 6 * u, 11 * u, 12 * u);
+      ctx.fillStyle = "#fff3cd";
+      ctx.fillText(pieceCount(k, c[k]), bx + 24 * u, cy + rowH / 2 + fs * 0.36);
+      cy += rowH;
     }
-    cx += sw;
+    cy += 1.4 * u + gap;
+    ctx.textAlign = "center";
   }
-  ctx.restore();
+  // stripe: one gold segment per piece type, width = points / budget
+  const sx = x + w / 2 - 42 * u;
+  cy += 2 * u;
+  ctx.fillStyle = "#e8af54";
+  ctx.fillRect(sx - 0.6 * u, cy - 0.6 * u, 84 * u + 1.2 * u, 8 * u + 1.2 * u);
+  ctx.fillStyle = "#240a0c";
+  ctx.fillRect(sx, cy, 84 * u, 8 * u);
+  let segX = sx + u;
+  const GOLD = [
+    ["#fffbce", "#ffdf86", "#b76b1c", "#ffeb95"],
+    ["#ffe7a6", "#f1b244", "#924510", "#f8c662"],
+    ["#ffd9a0", "#d58a39", "#6a2a0c", "#e8a15c"],
+  ];
+  kinds.forEach((k, n) => {
+    const sw = Math.max(2 * u, Math.min(1, stripeValue(k, c[k]) / Math.max(budget, 1e-9)) * 82 * u);
+    const g = ctx.createLinearGradient(0, cy + u, 0, cy + 7 * u);
+    GOLD[n % 3].forEach((col, j) => g.addColorStop([0, 0.35, 0.7, 1][j], col));
+    ctx.fillStyle = g;
+    ctx.fillRect(segX, cy + u, Math.min(sw, sx + 83 * u - segX), 6 * u);
+    segX += sw;
+  });
+  cy += 8 * u + gap;
+  // points
+  cy += 18 * 1.1 * u;
+  ctx.font = `700 ${18 * u}px ${GEORGIA}`;
+  ctx.fillStyle = "#260812";
+  const label = `${fmtPts(armyValue(b, side))} pts`;
+  ctx.fillText(label, x + w / 2, cy - 4 * u + 1.2 * u);
+  const pg = ctx.createLinearGradient(0, cy - 18 * u, 0, cy);
+  pg.addColorStop(0, "#ffffde");
+  pg.addColorStop(0.5, "#ffe2a1");
+  pg.addColorStop(1, "#eeb762");
+  ctx.fillStyle = pg;
+  ctx.fillText(label, x + w / 2, cy - 4 * u);
+  if (lit) ctx.drawImage(seal, x + 0.3889 * w, y + 0.8567 * h, 0.2222 * w, 0.1333 * h);
 }
 
 export async function renderCard(input: CardInput): Promise<HTMLCanvasElement> {
@@ -134,13 +228,19 @@ export async function renderCard(input: CardInput): Promise<HTMLCanvasElement> {
   fit(ctx, input.title.toUpperCase(), W - 300, 42, 700, DISPLAY);
   ctx.fillText(input.title.toUpperCase(), 72, 300);
 
-  // Board
-  const size = 560;
-  const x0 = 72;
-  const y0 = 340;
+  // Two banners with the board between them (A left, B right); the winner's banner lit
+  const budget = Math.max(1, armyValue(input.board, "w"), armyValue(input.board, "b"));
+  const winner = input.score && input.games ? (input.score.a === input.score.b ? null : input.score.a > input.score.b ? "A" : "B") : null;
+  const vw = 330;
+  const vy = 340;
+  await vexillum(ctx, input.board, "w", input.nameA, budget, 56, vy, vw, winner === "A");
+  await vexillum(ctx, input.board, "b", input.nameB, budget, W - 56 - vw, vy, vw, winner === "B");
+  const size = 248;
+  const x0 = (W - size) / 2;
+  const y0 = vy + 300;
   const cell = size / 8;
   ctx.fillStyle = themeColor("--frame");
-  ctx.fillRect(x0 - 10, y0 - 10, size + 20, size + 20);
+  ctx.fillRect(x0 - 6, y0 - 6, size + 12, size + 12);
   for (let rank = 7; rank >= 0; rank--) {
     for (let file = 0; file < 8; file++) {
       const x = x0 + file * cell;
@@ -148,32 +248,14 @@ export async function renderCard(input: CardInput): Promise<HTMLCanvasElement> {
       ctx.fillStyle = (file + rank) % 2 === 0 ? themeColor("--board-dark") : themeColor("--board-light");
       ctx.fillRect(x, y, cell, cell);
       const p = input.board[square(file, rank)];
-      if (p) ctx.drawImage(await loadImage(pieceUrl(p)), x + 3, y + 3, cell - 6, cell - 6);
+      if (p) ctx.drawImage(await loadImage(pieceUrl(p)), x + 1, y + 1, cell - 2, cell - 2);
     }
   }
-
-  // Flags (right of the board)
-  const budget = Math.max(1, pts(input.board, "w"), pts(input.board, "b"));
-  const fx = x0 + size + 40;
-  const fw = W - 72 - fx;
-  const side = async (y: number, name: string, s: Color, label: string) => {
-    ctx.textAlign = "left";
-    ctx.fillStyle = accentText;
-    ctx.font = `700 24px ${UI}`;
-    ctx.fillText(label, fx, y);
-    ctx.fillStyle = text;
-    fit(ctx, name, fw, 34, 700, UI);
-    ctx.fillText(name, fx, y + 40);
-    ctx.fillStyle = muted;
-    ctx.font = `600 26px ${UI}`;
-    ctx.fillText(`${pts(input.board, s)} pts`, fx, y + 76);
-    await flag(ctx, input.board, s, budget, fx, y + 96, fw, 150);
-  };
-  await side(y0 + 14, input.nameA, "w", "WHITE");
-  await side(y0 + 300, input.nameB, "b", "BLACK");
+  const vs = await loadImage(`${B}vs.webp`);
+  ctx.drawImage(vs, W / 2 - 54, y0 - 150, 108, 108);
 
   // Score
-  const yScore = y0 + size + 130;
+  const yScore = 1080;
   ctx.textAlign = "left";
   if (input.score && input.games) {
     const { a, b, draws } = input.score;

@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { Chess } from "chess.js";
 import { Board } from "./Board";
 import { EngineInfo } from "./EngineInfo";
-import { Flag, Logo, Seg, ShortChip, budgetOf } from "./Ui";
+import { Logo, Seg, ShortChip, budgetOf } from "./Ui";
+import { Vexillum, VsMedal } from "./Vexillum";
 import { DEPTHS, Engine, SIM_SPEEDS, WATCH_SPEEDS } from "../lib/engine";
 import { fromFen, mirror, toFen, type Board as BoardMap } from "../lib/position";
 import { applyUci, playGame, score, type GameRecord } from "../lib/sim";
@@ -235,28 +236,21 @@ export function Simulate({ battle, onEdit, onShare, guess, autostart, initialCou
             {s.b}
           </p>
           <p className="score-line">{scoreLine}</p>
-          <div className="podium-names">
-            <span className={leader === "A" ? "w" : ""}>
-              {battle.nameA}
-              <b>
-                {s.a} win{s.a === 1 ? "" : "s"}
-              </b>
-            </span>
-            <span className={leader === "B" ? "w" : ""}>
-              {battle.nameB}
-              <b>
-                {s.b} win{s.b === 1 ? "" : "s"}
-              </b>
-            </span>
-          </div>
-          <div className="podium">
-            <div className="rod" />
-            <div className={`podium__flag${leader === "A" ? " podium__flag--win" : ""}`}>
-              <Flag board={battle.board} side="w" budget={budget} banner />
-            </div>
-            <div className={`podium__flag${leader === "B" ? " podium__flag--win" : ""}`}>
-              <Flag board={battle.board} side="b" budget={budget} banner />
-            </div>
+          <div className={`result-vex${leader ? ` result-vex--${leader.toLowerCase()}` : " result-vex--draw"}`}>
+            {(["A", "B"] as const).map((x) => {
+              const won = leader === x;
+              const lost = leader !== null && !won;
+              const n = x === "A" ? s.a : s.b;
+              return (
+                <div key={x} className={`rv${won ? " rv--win" : lost ? " rv--lose" : ""}`}>
+                  <Vexillum board={battle.board} side={x === "A" ? "w" : "b"} name={x === "A" ? battle.nameA : battle.nameB} budget={budget} lit={won} seal={won} />
+                  <p className="rv__score">
+                    <b>{n}</b> win{n === 1 ? "" : "s"}
+                  </p>
+                </div>
+              );
+            })}
+            <VsMedal />
           </div>
           <p className="verdict-line">{leaderName ? `The field goes to ${leaderName}.` : "Neither army breaks."}</p>
           {guess ? (
@@ -410,6 +404,8 @@ function EvalGraph({ game, nameA, nameB }: { game: GameRecord; nameA: string; na
   const H = 108;
   const vals = game.evals.map((e) => (game.aIsWhite ? e : -e));
   if (game.end === "checkmate") vals.push(game.winner === "A" ? 100000 : -100000);
+  // a game that ended before any evaluation (e.g. a dead draw at move 0): a flat line at 0
+  while (vals.length < 2) vals.push(0);
   const n = Math.max(2, vals.length);
   const y = (v: number) => H / 2 - (Math.tanh(v / 600) * H) / 2;
   const x = (i: number) => (i / (n - 1)) * W;

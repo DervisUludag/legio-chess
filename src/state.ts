@@ -1,3 +1,4 @@
+import { armyName } from "./lib/army";
 import { presetBySlug, type Preset } from "./lib/battles";
 import { fromFen, toFen, type Board } from "./lib/position";
 
@@ -14,7 +15,11 @@ export type Battle = {
 
 export const battleFromPreset = (p: Preset): Battle => ({ board: fromFen(p.fen), title: p.title, nameA: p.a, nameB: p.b, preset: p });
 
-export const customBattle = (board: Board): Battle => ({ board, title: "Custom battle", nameA: "White army", nameB: "Black army" });
+export const customBattle = (board: Board): Battle => {
+  const nameA = armyName(board, "w");
+  const nameB = armyName(board, "b");
+  return { board, title: `${nameA} vs ${nameB}`, nameA, nameB };
+};
 
 /** Reads ?battle=<slug> or ?fen=<board>&view=<view> from the address bar. */
 export function readUrl(): { battle?: Battle; view: View; watch?: boolean; notFound?: boolean; room?: string; signin?: boolean } {
