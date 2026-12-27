@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { cardBlob } from "../lib/shareCard";
+import { Icon, IconBtn } from "./Icon";
 import type { GameRecord } from "../lib/sim";
 import { score } from "../lib/sim";
 import { battleLink, type Battle } from "../state";
@@ -53,9 +54,7 @@ export function ShareModal({ battle, games, onClose }: Props) {
       <div className="modal__body">
         <div className="modal__head">
           <h2 id="share-title">Share this battle</h2>
-          <button type="button" className="iconbtn" onClick={onClose} aria-label="Close">
-            ×
-          </button>
+          <IconBtn icon="close" onClick={onClose} className="ibtn--plain" />
         </div>
         {url ? <img className="card-preview" src={url} alt={`Share card: ${battle.title}`} /> : <p className="status">Drawing the card…</p>}
         {canShareLink ? (
@@ -63,14 +62,15 @@ export function ShareModal({ battle, games, onClose }: Props) {
             <span>Share</span> <span aria-hidden="true">→</span>
           </button>
         ) : null}
-        <button type="button" className={canShareLink ? "btn" : "btn btn--primary"} onClick={copy}>
-          <span>{copied ? "Link copied" : "Copy link"}</span>
-        </button>
+        <IconBtn icon={copied ? "done" : "copy-link"} onClick={copy} className={canShareLink ? "" : "ibtn--main"}>
+          {copied ? "Link copied" : "Copy link"}
+        </IconBtn>
         {url ? (
           <details className="sheet">
             <summary>More ▾</summary>
-            <a className="btn" href={url} download="legio-chess.png">
-              Save the image
+            <a className="btn ibtn ibtn--text" href={url} download="legio-chess.png">
+              <Icon id="save-image" />
+              <span className="ibtn__text">Save the image</span>
             </a>
           </details>
         ) : null}

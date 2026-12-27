@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { AdSlot } from "./components/AdSlot";
 import { Drawer } from "./components/Drawer";
+import { IconGuide } from "./components/IconGuide";
 import { Builder } from "./components/Builder";
 import { Home } from "./components/Home";
 import { Learn } from "./components/Learn";
@@ -75,6 +76,11 @@ export default function App() {
     go("about");
   };
 
+  const openIcons = () => {
+    setDrawer(false);
+    go("icons");
+  };
+
   return (
     <div className="app">
       <button type="button" className="menu-btn" onClick={() => setDrawer(true)} aria-label="Menu" aria-expanded={drawer} aria-controls="drawer">
@@ -110,6 +116,7 @@ export default function App() {
             onRun={() => runSim(true)}
             onSimulate={() => runSim(false)}
             onShare={() => setShare(null)}
+            onIcons={openIcons}
           />
         )}
         {tab === "play" && (
@@ -122,6 +129,7 @@ export default function App() {
               setRoom(code);
               go("online");
             }}
+            onIcons={openIcons}
           />
         )}
         {tab === "sim" && (
@@ -148,7 +156,10 @@ export default function App() {
             }}
           />
         ) : null}
-        {tab === "about" && <Settings key={settingsAt ?? "top"} section={settingsAt} onBack={() => setTab(prevTab === "about" ? "home" : prevTab)} />}
+        {tab === "about" && (
+          <Settings key={settingsAt ?? "top"} section={settingsAt} onBack={() => setTab(prevTab === "about" || prevTab === "icons" ? "home" : prevTab)} onIcons={openIcons} />
+        )}
+        {tab === "icons" && <IconGuide onBack={() => setTab(prevTab === "icons" ? "about" : prevTab)} />}
       </main>
 
       <AdSlot />
@@ -177,6 +188,7 @@ export default function App() {
         open={drawer}
         current={tab === "sim" ? "build" : tab === "online" ? "play" : tab}
         onClose={() => setDrawer(false)}
+        onIcons={openIcons}
         onNav={(t) => {
           setDrawer(false);
           if (t === "play") openPlay("standard");

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="url(#lc-swap-colours-gold)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="lc-swap-colours-gold" gradientUnits="userSpaceOnUse" x1="9" y1="1" x2="14" y2="23">
+      <stop offset="0%" stop-color="#ffe49a"/>
+      <stop offset="17%" stop-color="#fff8c5"/>
+      <stop offset="31%" stop-color="#f3c15a"/>
+      <stop offset="47%" stop-color="#d89639"/>
+      <stop offset="53%" stop-color="#fff1a2"/>
+      <stop offset="69%" stop-color="#f4cb73"/>
+      <stop offset="85%" stop-color="#d49438"/>
+      <stop offset="100%" stop-color="#ffe597"/>
+    </linearGradient>
+    <linearGradient id="lc-swap-colours-ruby" x1="0" y1="0" x2="0.15" y2="1">
+      <stop offset="0%" stop-color="#ff9478"/>
+      <stop offset="50%" stop-color="#e74748"/>
+      <stop offset="100%" stop-color="#a20d25"/>
+    </linearGradient>
+    <linearGradient id="lc-swap-colours-azure" x1="0" y1="0" x2="0.15" y2="1">
+      <stop offset="0%" stop-color="#99efff"/>
+      <stop offset="50%" stop-color="#419feb"/>
+      <stop offset="100%" stop-color="#095aaa"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(0 .38)" stroke="#743610" stroke-width="2.15">
+    <path d="M2.7 7 8 2.6v2.9h10L20.6 8.5H8v2.9ZM21.3 17 16 21.4v-2.9H6l-2.6-3H16v-2.9Z"/>
+  </g>
+  <path d="M2.7 7 8 2.6v2.9h10L20.6 8.5H8v2.9ZM21.3 17 16 21.4v-2.9H6l-2.6-3H16v-2.9Z" fill="url(#lc-swap-colours-gold)"/>
+  <path d="M3.6 7 7.42 3.85V5.94H17.8L19.6 8.06H7.42v2.09Z" fill="url(#lc-swap-colours-ruby)" stroke="none"/>
+  <path d="M20.4 17 16.58 20.15V18.06H6.2L4.4 15.94H16.58v-2.09Z" fill="url(#lc-swap-colours-azure)" stroke="none"/>
+  <g transform="translate(-.12 -.48)" stroke="#fffbd2" stroke-width=".45" opacity=".86">
+    <path d="M2.7 7 8 2.6v2.9h10L20.6 8.5H8v2.9ZM21.3 17 16 21.4v-2.9H6l-2.6-3H16v-2.9Z"/>
+  </g>
+</svg>

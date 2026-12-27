@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { ScreenHead } from "./ScreenHead";
+import { Icon, IconBtn } from "./Icon";
 import { PointsToggle } from "./Ui";
 import { exportCode, importCode } from "../lib/backup";
 import { CHANNEL } from "../lib/links";
@@ -8,7 +9,7 @@ import { PIECE_SETS, setPieceSet, usePieceSet } from "../lib/pieces";
 import { pieceUrl } from "../lib/pieces";
 import { HAS_METAL, savedMetal, setMetal, setTheme, savedTheme, THEMES, type ThemeId } from "../lib/theme";
 
-export function Settings({ onBack, section = null }: { onBack: () => void; section?: string | null }) {
+export function Settings({ onBack, onIcons, section = null }: { onBack: () => void; onIcons: () => void; section?: string | null }) {
   const cloudOn = useCloud().status !== "off";
   useEffect(() => {
     if (section) document.getElementById(`settings-${section}`)?.scrollIntoView({ block: "start" });
@@ -30,11 +31,19 @@ export function Settings({ onBack, section = null }: { onBack: () => void; secti
       <ScreenHead
         title="Settings"
         extra={
-          <button type="button" className="btn btn--sm" onClick={onBack}>
-            Done
-          </button>
+          <IconBtn icon="done" label="Done, close the settings" tip="Done" onClick={onBack} />
         }
       />
+
+      <button type="button" className="set-row" onClick={onIcons}>
+        <Icon id="more" />
+        <span>
+          <b>Icon guide</b> · what each button means
+        </span>
+        <span className="set-row__go" aria-hidden="true">
+          ›
+        </span>
+      </button>
 
       {cloudOn ? (
         <>

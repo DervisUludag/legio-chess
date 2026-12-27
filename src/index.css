@@ -753,3 +753,53 @@ html[data-metal] .btn--primary:active::after { animation: legio-sweep-once 0.5s 
 .drawer__coin { width: 34px; height: 34px; flex: none; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5)); }
 .drawer__head .scutum { width: 34px; }
 .drawer__head .iconbtn { flex: none; margin-left: -10px; }
+
+/* Toolbar icons (Astra set, src/components/Icon.tsx). Plain buttons: the icon takes var(--accent-text).
+   Enamel buttons (primary colour): the gold variant replaces it while the metal finish is on. */
+.ico { display: inline-grid; place-items: center; flex: none; line-height: 0; }
+.ico > * { grid-area: 1 / 1; display: block; }
+.ico__gold { display: none; }
+html[data-metal] .ico--enamel .ico__plain { display: none; }
+html[data-metal] .ico--enamel .ico__gold { display: block; }
+.ibtn { min-width: 44px; min-height: 44px; padding: 0 10px; gap: 8px; color: var(--accent-text); -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+.ibtn--text { padding: 0 14px 0 10px; }
+.ibtn.btn--primary { min-height: 44px; justify-content: center; padding: 0 10px; color: var(--primary-fg); }
+.ibtn.btn--on { color: var(--active-fg); }
+.ibtn.btn--danger { color: var(--bad); }
+.ibtn[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; }
+.ibtn--plain, html[data-metal] .ibtn--plain { width: 44px; padding: 0; border: 0; background: none; box-shadow: none; }
+.ibtn--flip .ico { transform: scaleX(-1); }
+.ibtn--main { color: var(--primary-fg); background: var(--primary); box-shadow: inset 0 0 0 1px var(--primary-inline); }
+.ibtn__text { min-width: 0; }
+.modal__head .ibtn--plain, .drawer__head .ibtn--plain { color: var(--muted); }
+.tip { position: fixed; z-index: 50; max-width: min(260px, calc(100vw - 16px)); padding: 6px 10px; border-radius: 6px; background: var(--text); color: var(--bg); font: 600 13px/1.25 var(--ui); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35); pointer-events: none; }
+.edit-tools .ibtn { flex: 1 1 0; }
+.edit-acts { grid-template-columns: 1.6fr 1fr 1fr; }
+.toolbar--icons .ibtn, .playback .ibtn, .toolbar .ibtn { padding: 0; }
+.playback { display: flex; gap: 6px; }
+.playback > * { flex: 1 1 0; }
+.result-acts { grid-template-columns: 1fr auto auto; }
+.result-acts .btn--primary { grid-column: auto; }
+.result-acts .ibtn { width: 52px; min-height: 52px; }
+.replay__head { gap: 6px; align-items: flex-start; }
+.replay__head .status { margin: 0; flex: 1; min-width: 0; }
+.replay__head .ibtn--plain { margin: -6px -10px 0 0; }
+.sheet > summary .ico, .short-chip .ico { margin-right: 6px; }
+.short-chip .ico svg { width: 20px; height: 20px; }
+.short-chip .ico { margin-right: 6px; }
+.icon-tip { display: flex; align-items: center; gap: 4px; margin: 0; padding: 2px 0 2px 12px; font-size: 14px; color: var(--muted); box-shadow: inset 2px 0 0 var(--accent); }
+.icon-tip > span { flex: 1; min-width: 0; }
+.icon-tip .ibtn--plain { color: var(--muted); }
+.set-row { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 12px; border: 0; background: none; color: var(--text); font: 500 16px/1.3 var(--ui); text-align: left; cursor: pointer; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 60%, transparent); }
+.set-row .ico { color: var(--accent-text); }
+.set-row > span:not(.ico) { flex: 1; min-width: 0; }
+.set-row__go { flex: none !important; color: var(--accent-text); font-size: 22px; }
+.icon-group { display: flex; flex-direction: column; gap: 8px; }
+.icon-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.icon-list li { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid color-mix(in srgb, var(--accent) 25%, transparent); }
+.icon-list li > span:last-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.icon-list li .dim { font-size: 14px; line-height: 1.35; }
+.icon-list__tile { flex: none; width: 44px; height: 44px; display: grid; place-items: center; color: var(--accent-text); box-shadow: inset 0 0 0 1px var(--accent); }
+html[data-metal] .icon-list__tile { border: 1.5px solid transparent; background: var(--metal-plate) padding-box, var(--metal-rim) border-box; box-shadow: var(--metal-bevel-plate); }
+.actions .ibtn:not(.ibtn--text) { flex: 0 0 52px; }
+.set-row { margin-bottom: 6px; }

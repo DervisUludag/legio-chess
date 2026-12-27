@@ -1,4 +1,5 @@
 // Shared C5 pieces: the banner logo, points helpers, level standards I–X. Army banners: Vexillum.tsx.
+import { Icon } from "./Icon";
 import type { ReactNode } from "react";
 import { BATTLE_SHORTS, SHORTS } from "../lib/links";
 import { counts, type Board, type Color, type Kind } from "../lib/position";
@@ -119,11 +120,12 @@ export function PointsToggle({ onLearn }: { onLearn?: () => void }) {
 /** Small secondary link to the matching short. The app stands on its own; this is a footnote. */
 export function ShortChip({ code, slug, note }: { code?: string; slug?: string; note?: string }) {
   const url = slug ? BATTLE_SHORTS[slug] : code ? SHORTS[code]?.url : "";
-  const label = `▶ Watch the short${note ? ` · ${note}` : ""}`;
+  const label = `Watch the short${note ? ` · ${note}` : ""}`;
   if (url)
     return (
       <a className="short-chip" href={url} target="_blank" rel="noreferrer">
-        {label}
+        <Icon id="watch-short" />
+        <span>{label}</span>
       </a>
     );
   // No link yet: show nothing rather than a dead chip (simplicity audit, P0).

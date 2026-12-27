@@ -3,6 +3,7 @@ import { ScreenHead } from "./ScreenHead";
 import { Chess } from "chess.js";
 import { Board } from "./Board";
 import { EngineInfo } from "./EngineInfo";
+import { Icon, IconBtn } from "./Icon";
 import { Seg, ShortChip, budgetOf } from "./Ui";
 import { Vexillum, VsMedal } from "./Vexillum";
 import { DEPTHS, Engine, SIM_SPEEDS, WATCH_SPEEDS } from "../lib/engine";
@@ -267,7 +268,9 @@ export function Simulate({ battle, onEdit, onShare, guess, autostart, initialCou
 
           {graphed ? (
             <details className="sheet review">
-              <summary>Review the games ▾</summary>
+              <summary>
+                <Icon id="review-graph" /> Review the games ▾
+              </summary>
             <section className="graph-block" aria-label="Who was ahead">
               <div className="hair" />
               <div className="row-between graph-block__t">
@@ -294,12 +297,8 @@ export function Simulate({ battle, onEdit, onShare, guess, autostart, initialCou
             <button type="button" className="btn btn--primary" onClick={run}>
               <span>Rematch</span> <span aria-hidden="true">→</span>
             </button>
-            <button type="button" className="btn" onClick={() => onShare(games)}>
-              Share
-            </button>
-            <button type="button" className="btn" onClick={onEdit}>
-              Edit armies
-            </button>
+            <IconBtn icon="share" onClick={() => onShare(games)} />
+            <IconBtn icon="edit" onClick={onEdit} />
           </div>
           {battle.preset ? (
             <ShortChip
@@ -329,34 +328,29 @@ export function Simulate({ battle, onEdit, onShare, guess, autostart, initialCou
                 {s.draws ? ` · ${s.draws} draw${s.draws === 1 ? "" : "s"}` : ""}
               </p>
               <div className="playback" role="toolbar" aria-label="Playback">
-                <button type="button" className={`btn${paused ? " btn--on" : ""}`} onClick={() => setPaused((p) => !p)}>
-                  {paused ? "▶ Play" : "❚❚ Pause"}
-                </button>
+                {paused ? (
+                  <IconBtn icon="play" label="Resume playback" tip="Play" onClick={() => setPaused(false)} className="btn--on" />
+                ) : (
+                  <IconBtn icon="pause" onClick={() => setPaused(true)} />
+                )}
                 {paused ? (
                   <button type="button" className="btn" onClick={() => step()} disabled={queued === 0}>
                     Step
                   </button>
                 ) : null}
-                <button type="button" className={`btn${turbo ? " btn--on" : ""}`} onClick={() => setTurbo((t) => !t)} aria-pressed={turbo}>
-                  ×4
-                </button>
-                <button type="button" className="btn" onClick={skipGame} disabled={queued === 0}>
-                  Skip game
-                </button>
-              </div>
-              <div className="actions">
-                <button
-                  type="button"
-                  className="btn"
+                <IconBtn icon="fast-forward-x4" pressed={turbo} onClick={() => setTurbo((t) => !t)} />
+                <IconBtn icon="skip-to-end" onClick={skipGame} disabled={queued === 0} />
+                <IconBtn
+                  icon="show-result"
                   onClick={() => {
                     instant.current = true;
                     skipped.current = true;
                     setInstantOn(true);
                     setPaused(false);
                   }}
-                >
-                  Show the result
-                </button>
+                />
+              </div>
+              <div className="actions">
                 {running ? (
                   <button type="button" className="btn" onClick={() => (cancel.current = true)}>
                     Stop after this game
@@ -371,7 +365,7 @@ export function Simulate({ battle, onEdit, onShare, guess, autostart, initialCou
               </button>
               <details className="sheet">
                 <summary>
-                  Options ▾ <span className="dim">&nbsp;{count} games · {speedLabel} · {watch / 1000} s</span>
+                  <Icon id="options" /> Options ▾ <span className="dim">&nbsp;{count} games · {speedLabel} · {watch / 1000} s</span>
                 </summary>
                 {settings}
               </details>
@@ -382,7 +376,8 @@ export function Simulate({ battle, onEdit, onShare, guess, autostart, initialCou
 
       {finished && !replay ? (
         <details className="sheet">
-          <summary>Options ▾ <span className="dim">&nbsp;{count} games · {speedLabel} · {watch / 1000} s</span></summary>
+          <summary>
+            <Icon id="options" /> Options ▾ <span className="dim">&nbsp;{count} games · {speedLabel} · {watch / 1000} s</span></summary>
           {settings}
         </details>
       ) : null}
@@ -495,9 +490,7 @@ function GamesTable({ games, battle, onReplay }: { games: GameRecord[]; battle: 
               {g.winner === "draw" ? "Draw" : `${short(g.winner === "A" ? battle.nameA : battle.nameB)} won`}, {g.end}, move {Math.ceil(g.san.length / 2)}
             </td>
             <td>
-              <button type="button" className="btn btn--sm" onClick={() => onReplay(g)}>
-                Moves
-              </button>
+              <IconBtn icon="play" label={`Replay game ${g.index + 1}`} tip="Replay the moves" onClick={() => onReplay(g)} className="btn--sm" />
             </td>
           </tr>
         ))}
@@ -533,27 +526,24 @@ function Replay({ game, battle, onClose }: { game: GameRecord; battle: Battle; o
 
   return (
     <div className="replay">
-      <p className="status">
-        Game {game.index + 1}: <Dot a />
-        {battle.nameA} as {game.aIsWhite ? "White" : "Black"} · move {Math.ceil(ply / 2)} of {Math.ceil(game.uci.length / 2)}
-      </p>
+      <div className="row-between replay__head">
+        <p className="status">
+          Game {game.index + 1}: <Dot a />
+          {battle.nameA} as {game.aIsWhite ? "White" : "Black"} · move {Math.ceil(ply / 2)} of {Math.ceil(game.uci.length / 2)}
+        </p>
+        <IconBtn icon="close" label="Close the replay" onClick={onClose} className="ibtn--plain" />
+      </div>
       <Board board={fromFen(chess.fen())} lastMove={last} />
       <div className="toolbar">
-        <button type="button" className="btn" onClick={() => setPly(0)} aria-label="First move">
-          ⏮
-        </button>
+        <IconBtn icon="skip-to-end" label="First move" tip="First move" onClick={() => setPly(0)} className="ibtn--flip" />
         <button type="button" className="btn" onClick={() => setPly((p) => Math.max(0, p - 1))} aria-label="Back one move">
           ◀
         </button>
-        <button type="button" className="btn" onClick={() => { if (ply >= game.uci.length) setPly(0); setAuto((a) => !a); }}>
-          {auto ? "Pause" : "Play"}
-        </button>
+        <IconBtn icon={auto ? "pause" : "play"} onClick={() => { if (ply >= game.uci.length) setPly(0); setAuto((a) => !a); }} />
         <button type="button" className="btn" onClick={() => setPly((p) => Math.min(game.uci.length, p + 1))} aria-label="Forward one move">
           ▶
         </button>
-        <button type="button" className="btn" onClick={() => setPly(game.uci.length)} aria-label="Last move">
-          ⏭
-        </button>
+        <IconBtn icon="skip-to-end" label="Last move" tip="Last move" onClick={() => setPly(game.uci.length)} />
       </div>
       <p className="san">
         {game.san.map((m, i) => (
@@ -563,9 +553,6 @@ function Replay({ game, battle, onClose }: { game: GameRecord; battle: Battle; o
           </button>
         ))}
       </p>
-      <button type="button" className="btn" onClick={onClose}>
-        Close the replay
-      </button>
     </div>
   );
 }

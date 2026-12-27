@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="url(#lc-more-gold)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="lc-more-gold" gradientUnits="userSpaceOnUse" x1="9" y1="1" x2="14" y2="23">
+      <stop offset="0%" stop-color="#ffe49a"/>
+      <stop offset="17%" stop-color="#fff8c5"/>
+      <stop offset="31%" stop-color="#f3c15a"/>
+      <stop offset="47%" stop-color="#d89639"/>
+      <stop offset="53%" stop-color="#fff1a2"/>
+      <stop offset="69%" stop-color="#f4cb73"/>
+      <stop offset="85%" stop-color="#d49438"/>
+      <stop offset="100%" stop-color="#ffe597"/>
+    </linearGradient>
+    <linearGradient id="lc-more-stud" x1="0" y1="0" x2="0.15" y2="1">
+      <stop offset="0%" stop-color="#fffdd9"/>
+      <stop offset="50%" stop-color="#ffdb71"/>
+      <stop offset="100%" stop-color="#ca7b29"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(0 .38)" stroke="#743610" stroke-width="2.15">
+    <circle cx="4.5" cy="12" r="2.15" stroke-width=".48" fill="#743610"/>
+    <circle cx="12" cy="12" r="2.15" stroke-width=".48" fill="#743610"/>
+    <circle cx="19.5" cy="12" r="2.15" stroke-width=".48" fill="#743610"/>
+  </g>
+  <circle cx="4.5" cy="12" r="2.15" fill="url(#lc-more-stud)" stroke="none"/>
+  <circle cx="12" cy="12" r="2.15" fill="url(#lc-more-stud)" stroke="none"/>
+  <circle cx="19.5" cy="12" r="2.15" fill="url(#lc-more-stud)" stroke="none"/>
+</svg>

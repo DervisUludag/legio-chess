@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="url(#lc-review-graph-gold)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="lc-review-graph-gold" gradientUnits="userSpaceOnUse" x1="9" y1="1" x2="14" y2="23">
+      <stop offset="0%" stop-color="#ffe49a"/>
+      <stop offset="17%" stop-color="#fff8c5"/>
+      <stop offset="31%" stop-color="#f3c15a"/>
+      <stop offset="47%" stop-color="#d89639"/>
+      <stop offset="53%" stop-color="#fff1a2"/>
+      <stop offset="69%" stop-color="#f4cb73"/>
+      <stop offset="85%" stop-color="#d49438"/>
+      <stop offset="100%" stop-color="#ffe597"/>
+    </linearGradient>
+    <linearGradient id="lc-review-graph-stud" x1="0" y1="0" x2="0.15" y2="1">
+      <stop offset="0%" stop-color="#fffdd9"/>
+      <stop offset="50%" stop-color="#ffdb71"/>
+      <stop offset="100%" stop-color="#ca7b29"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(0 .38)" stroke="#743610" stroke-width="2.15">
+    <path d="M3 3.8v16.4h18M6.4 14l4.2-5.7 4.1 4.1L21 4.9"/>
+    <circle cx="10.6" cy="8.3" r="1.48" stroke-width=".48" fill="#743610"/>
+    <circle cx="14.7" cy="12.4" r="1.48" stroke-width=".48" fill="#743610"/>
+    <circle cx="21" cy="4.9" r="1.48" stroke-width=".48" fill="#743610"/>
+  </g>
+  <path d="M3 3.8v16.4h18M6.4 14l4.2-5.7 4.1 4.1L21 4.9"/>
+  <circle cx="10.6" cy="8.3" r="1.48" fill="url(#lc-review-graph-stud)" stroke="none"/>
+  <circle cx="14.7" cy="12.4" r="1.48" fill="url(#lc-review-graph-stud)" stroke="none"/>
+  <circle cx="21" cy="4.9" r="1.48" fill="url(#lc-review-graph-stud)" stroke="none"/>
+  <g transform="translate(-.12 -.48)" stroke="#fffbd2" stroke-width=".45" opacity=".86">
+    <path d="M3 3.8v16.4h18M6.4 14l4.2-5.7 4.1 4.1L21 4.9"/>
+  </g>
+</svg>

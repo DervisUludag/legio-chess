@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { ScreenHead } from "./ScreenHead";
 import { Board } from "./Board";
 import { EngineInfo } from "./EngineInfo";
+import { IconBtn, IconTip } from "./Icon";
 import { pieceUrl, usePieceSet } from "../lib/pieces";
 import { GLYPH, ShortChip, budgetOf, fmtPts, pointsOf } from "./Ui";
 import { Vexillum, VsMedal } from "./Vexillum";
@@ -24,6 +25,7 @@ type Props = {
   /** Opens the simulation settings (more games, deeper search). */
   onSimulate: () => void;
   onShare: () => void;
+  onIcons?: () => void;
 };
 
 const pawnRankOk = (sq: string) => sq[1] !== "1" && sq[1] !== "8";
@@ -32,7 +34,7 @@ const pawnRankOk = (sq: string) => sq[1] !== "1" && sq[1] !== "8";
  * Army editor. Tap a piece on the board to select it, then Remove, Swap (pick the new piece
  * in the tray) or tap an empty square to move it. Tap a tray piece to place new ones.
  */
-export function Builder({ battle, setBattle, onPlay, onRun, onSimulate, onShare }: Props) {
+export function Builder({ battle, setBattle, onPlay, onRun, onSimulate, onShare, onIcons }: Props) {
   const [side, setSide] = useState<Color>("w");
   const [selected, setSelected] = useState<string | null>(null);
   const [tool, setTool] = useState<Kind | null>(null);
@@ -52,6 +54,10 @@ export function Builder({ battle, setBattle, onPlay, onRun, onSimulate, onShare 
   const pw = pointsOf(board, "w");
   const pb = pointsOf(board, "b");
   const selPiece = selected ? board[selected] : undefined;
+  // the selected piece's kind, when it can be removed or swapped (not a king)
+  const selKind = selPiece && selPiece[1] !== "K" ? (selPiece[1] as Kind) : null;
+  const who = side === "w" ? "White" : "Black";
+  const other = side === "w" ? "Black" : "White";
   const c = counts(board, side);
 
   const named = (next: BoardMap, from: Preset | null = origin): Battle => {
@@ -222,6 +228,7 @@ export function Builder({ battle, setBattle, onPlay, onRun, onSimulate, onShare 
   return (
     <section className="view builder">
       <ScreenHead title="Edit armies" />
+      <IconTip onGuide={onIcons} />
 
       <div className="duel duel--vex duel--edit">
         {(["w", "b"] as Color[]).map((s) => (
@@ -241,29 +248,19 @@ export function Builder({ battle, setBattle, onPlay, onRun, onSimulate, onShare 
       </div>
 
       <div className="edit-tools" role="toolbar" aria-label="Board tools">
-        <button type="button" className="tool-chip" onClick={undo} disabled={!history.length}>
-          Undo
-        </button>
-        <button type="button" className="tool-chip tool-chip--primary" onClick={() => startFrom(clearBoard(board), "Cleared: kings only.")}>
-          Clear
-        </button>
-        <button type="button" className="tool-chip" onClick={() => startFrom(fromFen(STANDARD_FEN), "Normal chess armies.", null)}>
-          Normal start
-        </button>
-        <button
-          type="button"
-          className="tool-chip"
-          aria-label={`Mirror: copy ${side === "w" ? "White" : "Black"}'s army to ${side === "w" ? "Black" : "White"}`}
+        <IconBtn icon="undo" onClick={undo} disabled={!history.length} />
+        <IconBtn icon="clear-board" enamel onClick={() => startFrom(clearBoard(board), "Cleared: kings only.")} />
+        <IconBtn icon="normal-start" onClick={() => startFrom(fromFen(STANDARD_FEN), "Normal chess armies.", null)} />
+        <IconBtn
+          icon="mirror"
+          label={`Copy ${who}'s army to ${other}`}
+          tip={`Mirror ${who}'s army`}
           onClick={() => {
             const m = mirrorArmy(board, side);
-            startFrom(m.board, `${side === "w" ? "White" : "Black"}'s army copied to the other side${m.dropped ? ` (${m.dropped} piece${m.dropped === 1 ? "" : "s"} had no free square)` : ""}.`);
+            startFrom(m.board, `${who}'s army copied to the other side${m.dropped ? ` (${m.dropped} piece${m.dropped === 1 ? "" : "s"} had no free square)` : ""}.`);
           }}
-        >
-          Mirror
-        </button>
-        <button type="button" className="tool-chip" onClick={() => startFrom(mirror(board), "Colours swapped.")}>
-          Swap colours
-        </button>
+        />
+        <IconBtn icon="swap-colours" onClick={() => startFrom(mirror(board), "Colours swapped.")} />
       </div>
       <div className="preset-strip" aria-label="Start from a battle">
         {PRESETS.map((p) => (
@@ -295,21 +292,20 @@ export function Builder({ battle, setBattle, onPlay, onRun, onSimulate, onShare 
       <Board board={board} onSquare={tap} selected={selected} marks={marks} />
 
       <div className="edit-acts">
-        <button type="button" className="btn" onClick={remove} disabled={!selPiece || selPiece[1] === "K"}>
-          {selPiece && selPiece[1] !== "K" ? (
+        <IconBtn
+          icon="remove-piece"
+          onClick={remove}
+          disabled={!selKind}
+          label={selKind ? `Remove the selected ${KIND_NAME[selKind].toLowerCase()} (${fmtPts(stripeValue(selKind, 1))} points)` : undefined}
+        >
+          {selKind ? (
             <>
-              <span className="pc">{GLYPH[selPiece[1] as Kind]}</span> Remove (+{fmtPts(stripeValue(selPiece[1] as Kind, 1))} pts)
+              <span className="pc">{GLYPH[selKind]}</span> −{fmtPts(stripeValue(selKind, 1))} pts
             </>
-          ) : (
-            "Remove"
-          )}
-        </button>
-        <button type="button" className={`btn${swapping ? " btn--on" : ""}`} onClick={() => setSwapping((s) => !s)} disabled={!selPiece || selPiece[1] === "K"}>
-          Swap
-        </button>
-        <button type="button" className="btn" onClick={undo} disabled={!history.length}>
-          Undo
-        </button>
+          ) : null}
+        </IconBtn>
+        <IconBtn icon="swap-piece" pressed={swapping} onClick={() => setSwapping((s) => !s)} disabled={!selKind} />
+        <IconBtn icon="undo" onClick={undo} disabled={!history.length} />
       </div>
 
       <div className={`tray tray--${side}${swapping ? " tray--swap" : ""}`} role="toolbar" aria-label={`Place ${side === "w" ? "White" : "Black"} pieces by hand`}>
@@ -339,9 +335,7 @@ export function Builder({ battle, setBattle, onPlay, onRun, onSimulate, onShare 
         <button type="button" className="btn" disabled={errors.length > 0} onClick={onPlay}>
           Play it yourself
         </button>
-        <button type="button" className="btn" disabled={errors.length > 0} onClick={onShare}>
-          Share
-        </button>
+        <IconBtn icon="share" disabled={errors.length > 0} onClick={onShare} />
       </div>
 
       <div className="row-wrap">

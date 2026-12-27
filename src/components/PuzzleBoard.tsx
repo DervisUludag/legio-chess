@@ -1,3 +1,4 @@
+import { IconBtn } from "./Icon";
 import { useState } from "react";
 import { Chess, type Square } from "chess.js";
 import { Board } from "./Board";
@@ -69,9 +70,9 @@ export function PuzzleBoard({ pz, onSolved, onReveal }: { pz: Puzzle; onSolved?:
       {!done && misses >= 2 ? (
         <div className="actions">
           {misses >= 2 && hints < 2 ? (
-            <button type="button" className="btn" onClick={() => setHints((h) => h + 1)}>
+            <IconBtn icon="hint" onClick={() => setHints((h) => h + 1)}>
               {hints === 0 ? "Hint" : "Another hint"}
-            </button>
+            </IconBtn>
           ) : null}
           {misses >= 3 ? (
             <button type="button" className="btn btn--ghost" onClick={reveal}>

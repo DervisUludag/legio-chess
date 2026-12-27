@@ -1,3 +1,4 @@
+import { IconBtn } from "./Icon";
 import { useReducer, useState } from "react";
 import { ScreenHead } from "./ScreenHead";
 import { ROMAN, ShortChip } from "./Ui";
@@ -44,9 +45,7 @@ export function Learn({ initial = null }: { initial?: LessonId | null }) {
       <section className="view learn">
         <ScreenHead
           lead={
-            <button type="button" className="iconbtn iconbtn--back" onClick={() => setOpen(null)} aria-label="Back to the map">
-              ←
-            </button>
+            <IconBtn icon="back" label="Back to the map" tip="Back to the map" onClick={() => setOpen(null)} className="ibtn--plain iconbtn--back" />
           }
           title={
             <>

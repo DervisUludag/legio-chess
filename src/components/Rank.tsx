@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { IconBtn } from "./Icon";
 import { clearPromotion, RANKS, rankImg, rankProgress, useXp, xpLog } from "../lib/xp";
 import { ROMAN } from "./Ui";
 
@@ -57,9 +58,7 @@ function RankSheet({ onClose }: { onClose: () => void }) {
       <div className="modal__body rank-sheet">
         <div className="modal__head">
           <span className="lab">Your rank</span>
-          <button type="button" className="iconbtn" onClick={onClose} aria-label="Close" autoFocus>
-            ×
-          </button>
+          <IconBtn icon="close" label="Close" onClick={onClose} className="ibtn--plain" autoFocus />
         </div>
         <img className="rank-sheet__img" src={rankImg(i)} alt="" />
         <span className="lab rank-sheet__num">Rank {ROMAN[i]}</span>

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ScreenHead } from "./ScreenHead";
 import { Chess, type Square } from "chess.js";
 import { Board } from "./Board";
+import { IconBtn } from "./Icon";
 import { MoveList } from "./Play";
 
 import { fromFen } from "../lib/position";
@@ -130,9 +131,9 @@ export function Online({ code, onNewGame }: { code: string; onNewGame: () => voi
               <span>Send the link</span> <span aria-hidden="true">→</span>
             </button>
           ) : null}
-          <button type="button" className={typeof navigator.share === "function" ? "btn" : "btn btn--primary"} onClick={copy}>
-            <span>{copied ? "Link copied" : "Copy link"}</span>
-          </button>
+          <IconBtn icon={copied ? "done" : "copy-link"} onClick={copy} className={typeof navigator.share === "function" ? "" : "ibtn--main"}>
+            {copied ? "Link copied" : "Copy link"}
+          </IconBtn>
           <p className="dim">
             You play {you ? COLOR[you] : ""}. Code {code}.
           </p>
@@ -161,12 +162,12 @@ export function Online({ code, onNewGame }: { code: string; onNewGame: () => voi
 
       {you && room && !over && !waiting ? (
         <div className="actions">
-          <button type="button" className="btn" onClick={() => api.current?.offerDraw()} disabled={Boolean(room.drawOffer) || status !== "open"}>
+          <IconBtn icon="offer-draw" onClick={() => api.current?.offerDraw()} disabled={Boolean(room.drawOffer) || status !== "open"}>
             Offer a draw
-          </button>
-          <button
-            type="button"
-            className="btn btn--danger"
+          </IconBtn>
+          <IconBtn
+            icon="resign"
+            className="btn--danger"
             disabled={status !== "open"}
             onClick={() => {
               if (!confirm) return setConfirm(true);
@@ -175,7 +176,7 @@ export function Online({ code, onNewGame }: { code: string; onNewGame: () => voi
             }}
           >
             {confirm ? "Tap again to resign" : "Resign"}
-          </button>
+          </IconBtn>
         </div>
       ) : null}
       {over ? (

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="url(#lc-edit-gold)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="lc-edit-gold" gradientUnits="userSpaceOnUse" x1="9" y1="1" x2="14" y2="23">
+      <stop offset="0%" stop-color="#ffe49a"/>
+      <stop offset="17%" stop-color="#fff8c5"/>
+      <stop offset="31%" stop-color="#f3c15a"/>
+      <stop offset="47%" stop-color="#d89639"/>
+      <stop offset="53%" stop-color="#fff1a2"/>
+      <stop offset="69%" stop-color="#f4cb73"/>
+      <stop offset="85%" stop-color="#d49438"/>
+      <stop offset="100%" stop-color="#ffe597"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(0 .38)" stroke="#743610" stroke-width="2.15">
+    <path d="M2.7 21.3 15.6 8.4M6.8 17.2C5.7 9 11.5 4.4 21.3 2.7c-.2 3.3-1.1 6-2.3 8l-4.3 1.1 2.1 1.6c-2.6 3.1-6.4 4.1-10 3.8ZM13.2 21.3h7.6"/>
+  </g>
+  <path d="M2.7 21.3 15.6 8.4M6.8 17.2C5.7 9 11.5 4.4 21.3 2.7c-.2 3.3-1.1 6-2.3 8l-4.3 1.1 2.1 1.6c-2.6 3.1-6.4 4.1-10 3.8ZM13.2 21.3h7.6"/>
+  <g transform="translate(-.12 -.48)" stroke="#fffbd2" stroke-width=".45" opacity=".86">
+    <path d="M2.7 21.3 15.6 8.4M6.8 17.2C5.7 9 11.5 4.4 21.3 2.7c-.2 3.3-1.1 6-2.3 8l-4.3 1.1 2.1 1.6c-2.6 3.1-6.4 4.1-10 3.8ZM13.2 21.3h7.6"/>
+  </g>
+</svg>

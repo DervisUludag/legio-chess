@@ -59,7 +59,7 @@ for (const theme of THEMES) {
   await page.waitForSelector(".status", { timeout: 20000 });
   await page.waitForTimeout(2500);
   await shot("03a-simulation-live");
-  await page.getByRole("button", { name: "Show the result" }).click();
+  await page.getByRole("button", { name: "Show the final result" }).click();
   await page.waitForSelector(".big-score", { timeout: 300000 });
   await page.evaluate(() => window.scrollTo(0, 0));
   await shot("03-result");
@@ -69,7 +69,7 @@ for (const theme of THEMES) {
   await shot("03b-result-graph");
 
   // 4. Share card from the result
-  await page.getByRole("button", { name: "Share", exact: true }).click();
+  await page.getByRole("button", { name: "Share this battle" }).click();
   await page.waitForSelector(".card-preview", { timeout: 20000 });
   await page.waitForTimeout(500);
   await shot("04-share-card");
@@ -81,11 +81,11 @@ for (const theme of THEMES) {
   await sq("e2").click();
   await sq("e4").click();
   await page.waitForFunction(() => document.querySelector(".moves li")?.textContent?.trim().split(/\s+/).length === 2, null, { timeout: 30000 });
-  await page.getByRole("button", { name: "Hint" }).click();
+  await page.getByRole("button", { name: "Show a hint" }).click();
   await page.waitForSelector("text=Hint: move the highlighted piece", { timeout: 10000 });
   await page.evaluate(() => window.scrollTo(0, 0));
   await shot("05-play-vs-engine");
-  await page.getByRole("button", { name: "More", exact: true }).click();
+  await page.getByRole("button", { name: "More: moves, draw, resign" }).click();
   await page.waitForTimeout(400);
   await shot("05c-play-more");
 
@@ -100,7 +100,7 @@ for (const theme of THEMES) {
   await sq("e4").click();
   await page.waitForTimeout(300);
   await shot("05b-play-friend");
-  await page.getByRole("button", { name: "More", exact: true }).click();
+  await page.getByRole("button", { name: "More: moves, draw, resign" }).click();
   await page.getByRole("button", { name: /Offer a draw/ }).click();
   await page.waitForSelector(".offer");
   await page.evaluate(() => window.scrollTo(0, 0));

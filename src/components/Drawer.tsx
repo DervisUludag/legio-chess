@@ -1,11 +1,12 @@
 import { useEffect, useRef } from "react";
 import { Logo } from "./Ui";
+import { IconBtn } from "./Icon";
 import { CHANNEL } from "../lib/links";
 import { useCloud } from "../lib/cloud";
 import { RANKS, rankImg, rankProgress, useXp } from "../lib/xp";
 
 export type NavTarget = "home" | "build" | "play" | "learn" | "puzzles";
-type Props = { open: boolean; current: string; onClose: () => void; onNav: (t: NavTarget) => void; onSettings: (section: string | null) => void };
+type Props = { open: boolean; current: string; onClose: () => void; onNav: (t: NavTarget) => void; onSettings: (section: string | null) => void; onIcons: () => void };
 
 const TABS: { id: NavTarget; label: string }[] = [
   { id: "home", label: "Home" },
@@ -19,7 +20,7 @@ const TABS: { id: NavTarget; label: string }[] = [
  * Signifer's March and Puzzles, settings, themes, pieces, credits and source, the channel, and
  * the place where future add-ons live (Watch), so the tab bar stays at four tabs.
  */
-export function Drawer({ open, current, onClose, onNav, onSettings }: Props) {
+export function Drawer({ open, current, onClose, onNav, onSettings, onIcons }: Props) {
   const { xp } = useXp();
   const cloud = useCloud();
   const { i } = rankProgress(xp);
@@ -37,9 +38,7 @@ export function Drawer({ open, current, onClose, onNav, onSettings }: Props) {
       <div className="drawer__scrim" onClick={onClose} />
       <div className="drawer__panel" id="drawer" role="dialog" aria-modal="true" aria-label="Menu" ref={panel}>
         <div className="drawer__head">
-          <button type="button" className="iconbtn" onClick={onClose} aria-label="Close the menu">
-            ×
-          </button>
+          <IconBtn icon="close" label="Close the menu" onClick={onClose} className="ibtn--plain" />
           <span className="drawer__brand">
             <span className="word-legio">Legio</span> <span className="word-chess">Chess</span>
           </span>
@@ -81,6 +80,9 @@ export function Drawer({ open, current, onClose, onNav, onSettings }: Props) {
           </button>
           <button type="button" onClick={() => onSettings(null)} tabIndex={open ? 0 : -1}>
             Settings
+          </button>
+          <button type="button" className={current === "icons" ? "drawer__item--on" : ""} onClick={onIcons} tabIndex={open ? 0 : -1}>
+            Icon guide <em>What each button means</em>
           </button>
           {cloud.status !== "off" ? (
             <button type="button" onClick={() => onSettings("account")} tabIndex={open ? 0 : -1}>

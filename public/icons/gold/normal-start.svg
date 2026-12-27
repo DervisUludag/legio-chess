@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="url(#lc-normal-start-gold)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="lc-normal-start-gold" gradientUnits="userSpaceOnUse" x1="9" y1="1" x2="14" y2="23">
+      <stop offset="0%" stop-color="#ffe49a"/>
+      <stop offset="17%" stop-color="#fff8c5"/>
+      <stop offset="31%" stop-color="#f3c15a"/>
+      <stop offset="47%" stop-color="#d89639"/>
+      <stop offset="53%" stop-color="#fff1a2"/>
+      <stop offset="69%" stop-color="#f4cb73"/>
+      <stop offset="85%" stop-color="#d49438"/>
+      <stop offset="100%" stop-color="#ffe597"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(0 .38)" stroke="#743610" stroke-width="2.15">
+    <path d="M2.2 10v-1.5l.3-.65V7.4l-.32-.48V5.4h1.9v1.52l-.32.48L3.7 7.85l.3.65V10ZM4.7 10v-1.5l.3-.65V6.4l-.44-.1L4.9 5.2l1.4-.8.25 2.1-.32.35L6.2 7.85l.3.65V10ZM7.2 10v-1.5l.3-.65V6.7q-.95-.95.6-2 1.55 1.05.6 2L8.7 7.85l.3.65V10ZM9.7 10v-1.5l.3-.65V5.4q-.95-.95.6-2 1.55 1.05.6 2L11.2 7.85l.3.65V10ZM12.2 10v-1.5l.3-.65V4.7h-.4v-1.1h.4V2.7h1.2v.9h.4v1.1h-.4L13.7 7.85l.3.65V10ZM14.7 10v-1.5l.3-.65V6.7q-.95-.95.6-2 1.55 1.05.6 2L16.2 7.85l.3.65V10ZM17.2 10v-1.5l.3-.65V6.4l-.44-.1L17.4 5.2l1.4-.8.25 2.1-.32.35L18.7 7.85l.3.65V10ZM19.7 10v-1.5l.3-.65V7.4l-.32-.48V5.4h1.9v1.52l-.32.48L21.2 7.85l.3.65V10Z" stroke-width=".48" fill="#743610"/>
+    <path d="M2.5 10h19v10.5h-19z"/>
+    <path d="M2.5 10h4.75v5.25H2.5zM12 10h4.75v5.25H12zM7.25 15.25H12v5.25H7.25zM16.75 15.25h4.75v5.25h-4.75z" stroke-width=".48" fill="#743610"/>
+  </g>
+  <path d="M2.2 10v-1.5l.3-.65V7.4l-.32-.48V5.4h1.9v1.52l-.32.48L3.7 7.85l.3.65V10ZM4.7 10v-1.5l.3-.65V6.4l-.44-.1L4.9 5.2l1.4-.8.25 2.1-.32.35L6.2 7.85l.3.65V10ZM7.2 10v-1.5l.3-.65V6.7q-.95-.95.6-2 1.55 1.05.6 2L8.7 7.85l.3.65V10ZM9.7 10v-1.5l.3-.65V5.4q-.95-.95.6-2 1.55 1.05.6 2L11.2 7.85l.3.65V10ZM12.2 10v-1.5l.3-.65V4.7h-.4v-1.1h.4V2.7h1.2v.9h.4v1.1h-.4L13.7 7.85l.3.65V10ZM14.7 10v-1.5l.3-.65V6.7q-.95-.95.6-2 1.55 1.05.6 2L16.2 7.85l.3.65V10ZM17.2 10v-1.5l.3-.65V6.4l-.44-.1L17.4 5.2l1.4-.8.25 2.1-.32.35L18.7 7.85l.3.65V10ZM19.7 10v-1.5l.3-.65V7.4l-.32-.48V5.4h1.9v1.52l-.32.48L21.2 7.85l.3.65V10Z" fill="url(#lc-normal-start-gold)" stroke="none"/>
+  <path d="M2.5 10h19v10.5h-19z"/>
+  <path d="M2.5 10h4.75v5.25H2.5zM12 10h4.75v5.25H12zM7.25 15.25H12v5.25H7.25zM16.75 15.25h4.75v5.25h-4.75z" fill="url(#lc-normal-start-gold)" stroke="none"/>
+  <g transform="translate(-.12 -.48)" stroke="#fffbd2" stroke-width=".45" opacity=".86">
+    <path d="M2.5 10h19v10.5h-19z"/>
+  </g>
+</svg>

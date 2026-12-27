@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="url(#lc-hint-gold)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="lc-hint-gold" gradientUnits="userSpaceOnUse" x1="9" y1="1" x2="14" y2="23">
+      <stop offset="0%" stop-color="#ffe49a"/>
+      <stop offset="17%" stop-color="#fff8c5"/>
+      <stop offset="31%" stop-color="#f3c15a"/>
+      <stop offset="47%" stop-color="#d89639"/>
+      <stop offset="53%" stop-color="#fff1a2"/>
+      <stop offset="69%" stop-color="#f4cb73"/>
+      <stop offset="85%" stop-color="#d49438"/>
+      <stop offset="100%" stop-color="#ffe597"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(0 .38)" stroke="#743610" stroke-width="2.15">
+    <path d="M5 1.4C5.6 4.1 2.1 5.3 2.1 7.7a2.76 2.76 0 0 0 5.52 0C7.62 5 6.2 2.6 5 1.4Z" stroke-width=".48" fill="#743610"/>
+    <path d="M2 12.8c3 0 5.7-.8 8.1-1.7 2.7-1 5.9-.6 8.4.8-.5 4.6-3.2 7.1-7.7 7.1-4.2 0-6.4-2-8.8-6.2ZM7.7 21h6.6M17.1 11.1C18 4.2 22.9 5.3 22 10c-.4 2.5-1.8 4-4.1 4.5M9.1 14.1q2.6.9 5.3-.2"/>
+  </g>
+  <path d="M5 1.4C5.6 4.1 2.1 5.3 2.1 7.7a2.76 2.76 0 0 0 5.52 0C7.62 5 6.2 2.6 5 1.4Z" fill="url(#lc-hint-gold)" stroke="none"/>
+  <path d="M2 12.8c3 0 5.7-.8 8.1-1.7 2.7-1 5.9-.6 8.4.8-.5 4.6-3.2 7.1-7.7 7.1-4.2 0-6.4-2-8.8-6.2ZM7.7 21h6.6M17.1 11.1C18 4.2 22.9 5.3 22 10c-.4 2.5-1.8 4-4.1 4.5M9.1 14.1q2.6.9 5.3-.2"/>
+  <g transform="translate(-.12 -.48)" stroke="#fffbd2" stroke-width=".45" opacity=".86">
+    <path d="M2 12.8c3 0 5.7-.8 8.1-1.7 2.7-1 5.9-.6 8.4.8-.5 4.6-3.2 7.1-7.7 7.1-4.2 0-6.4-2-8.8-6.2ZM7.7 21h6.6M17.1 11.1C18 4.2 22.9 5.3 22 10c-.4 2.5-1.8 4-4.1 4.5M9.1 14.1q2.6.9 5.3-.2"/>
+  </g>
+</svg>

@@ -138,7 +138,7 @@ for (const theme of THEMES) {
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(400);
   await shot("1-preset");
-  await page.getByRole("button", { name: "Clear", exact: true }).click();
+  await page.getByRole("button", { name: "Clear board except for kings" }).click();
   await page.waitForTimeout(300);
   await shot("2-cleared");
   const plus = async (who, piece, n) => {
@@ -177,7 +177,7 @@ for (const theme of THEMES) {
     page.on("console", (m) => m.type() === "error" && errors.push(`${theme} result ${name}: ${m.text()}`));
     await page.goto(`${BASE}/?fen=${encodeURIComponent(fenStr)}`);
     await page.getByRole("button", { name: /Watch the fight/ }).click();
-    const show = page.getByRole("button", { name: "Show the result" });
+    const show = page.getByRole("button", { name: "Show the final result" });
     await show.click({ timeout: 20000 }).catch(() => undefined);
     await page.waitForSelector(".result-vex", { timeout: 180000 });
     await page.evaluate(() => document.fonts.ready);
@@ -189,14 +189,14 @@ for (const theme of THEMES) {
       await page.waitForTimeout(400);
       await page.locator(".graph-block").scrollIntoViewIfNeeded();
       await page.screenshot({ path: `${OUT}${theme}-result-${name}-review.png` });
-      await page.getByRole("button", { name: "Moves" }).first().click();
+      await page.getByRole("button", { name: "Replay game 1" }).first().click();
       await page.waitForSelector(".replay");
       await page.locator(".san").scrollIntoViewIfNeeded();
       await page.screenshot({ path: `${OUT}${theme}-result-${name}-replay.png` });
       await page.getByRole("button", { name: "Close the replay" }).click();
       await page.evaluate(() => window.scrollTo(0, 0));
     }
-    await page.getByRole("button", { name: "Share", exact: true }).first().click();
+    await page.getByRole("button", { name: "Share this battle" }).first().click();
     await page.waitForSelector(".card-preview", { timeout: 20000 });
     const b64 = await page.evaluate(async () => {
       const src = document.querySelector(".card-preview").src;

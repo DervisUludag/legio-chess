@@ -3,6 +3,7 @@ import { ScreenHead } from "./ScreenHead";
 import { Chess, type Square } from "chess.js";
 import { Board } from "./Board";
 import { EngineInfo } from "./EngineInfo";
+import { Icon, IconBtn, IconTip } from "./Icon";
 import { Seg, Standards, saveLevel, savedLevel } from "./Ui";
 import { DEPTHS, Engine, LEVELS } from "../lib/engine";
 import { fromFen, STANDARD_FEN, toFen } from "../lib/position";
@@ -11,7 +12,7 @@ import { award } from "../lib/xp";
 import { createRoom, onlineAvailable } from "../lib/online";
 import type { Battle } from "../state";
 
-type Props = { battle: Battle | null; startFrom: "standard" | "battle"; onBack?: () => void; initialLevel?: number; onOnline?: (code: string) => void };
+type Props = { battle: Battle | null; startFrom: "standard" | "battle"; onBack?: () => void; initialLevel?: number; onOnline?: (code: string) => void; onIcons?: () => void };
 type Outcome = { text: string } | null;
 type Mode = "engine" | "friend" | "online";
 
@@ -23,7 +24,7 @@ const PDEPTH_KEY = "legio.playDepth";
  * Play: against Stockfish (10 levels, or an exact depth under Advanced) or a friend on the same
  * device (pass & play, optional board flip every turn). Board first; settings in a compact panel.
  */
-export function Play({ battle, startFrom: initialStart, onBack, initialLevel, onOnline }: Props) {
+export function Play({ battle, startFrom: initialStart, onBack, initialLevel, onOnline, onIcons }: Props) {
   const [startFrom, setStartFrom] = useState<"standard" | "battle">(battle ? initialStart : "standard");
   const startFen = startFrom === "battle" && battle ? toFen(battle.board) : STANDARD_FEN.replace(" - - ", " KQkq - ");
   const [mode, setModeState] = useState<Mode>(() => {
@@ -411,9 +412,9 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel, on
               Change settings
             </button>
             {onBack ? (
-              <button type="button" className="btn" onClick={onBack}>
+              <IconBtn icon="back" onClick={onBack}>
                 Back to the battle
-              </button>
+              </IconBtn>
             ) : null}
           </div>
           {sanList.length ? <MoveList san={sanList} /> : null}
@@ -445,22 +446,17 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel, on
           {note ? <p className="note-line">{note}</p> : null}
           {hint && !selected ? <p className="dim">Hint: move the highlighted piece to the marked square.</p> : null}
           {canPromote ? <p className="dim">A pawn can promote: it always becomes a queen.</p> : null}
-          <div className="toolbar toolbar--3">
-            <button type="button" className="btn" onClick={undo} disabled={thinking || !uci.length}>
-              Undo
-            </button>
+          <IconTip onGuide={onIcons} />
+          <div className="toolbar toolbar--3 toolbar--icons">
+            <IconBtn icon="undo" label="Take back the last move" tip="Undo" onClick={undo} disabled={thinking || !uci.length} />
             {friend ? (
-              <button type="button" className="btn" onClick={() => setFlipped((f) => !f)} aria-label="Flip the board">
-                Flip ⇅
-              </button>
+              <IconBtn icon="flip-board" onClick={() => setFlipped((f) => !f)} />
             ) : (
-              <button type="button" className="btn" onClick={askHint} disabled={thinking || !myTurn}>
-                Hint
-              </button>
+              <IconBtn icon="hint" onClick={askHint} disabled={thinking || !myTurn} />
             )}
-            <button
-              type="button"
-              className="btn"
+            <IconBtn
+              icon="more"
+              label="More: moves, draw, resign"
               onClick={() => {
                 const d = moreOpen.current;
                 if (!d) return;
@@ -468,12 +464,12 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel, on
                 if (d.open) d.scrollIntoView({ block: "nearest", behavior: "smooth" });
               }}
               aria-controls="play-more"
-            >
-              More
-            </button>
+            />
           </div>
           <details className="sheet sheet--more" id="play-more" ref={moreOpen}>
-            <summary>More: moves, draw, resign ▾</summary>
+            <summary>
+              <Icon id="more" /> More: moves, draw, resign ▾
+            </summary>
             <div className="panel">
               {friend ? flipToggle : null}
               {evalText ? (
@@ -483,21 +479,21 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel, on
               ) : null}
               {sanList.length ? <MoveList san={sanList} /> : <p className="dim">No moves yet.</p>}
               <div className="actions">
-                <button type="button" className="btn" onClick={offerDraw} disabled={thinking || Boolean(drawOffer)}>
+                <IconBtn icon="offer-draw" onClick={offerDraw} disabled={thinking || Boolean(drawOffer)}>
                   {friend ? `Offer a draw (${turnName})` : "Offer a draw"}
-                </button>
-                <button type="button" className="btn btn--danger" onClick={resign}>
+                </IconBtn>
+                <IconBtn icon="resign" className="btn--danger" onClick={resign}>
                   {confirm === "resign" ? "Tap again to resign" : friend ? `Resign (${turnName})` : "Resign"}
-                </button>
+                </IconBtn>
               </div>
               <div className="actions">
                 <button type="button" className="btn btn--ghost" onClick={restart}>
                   {confirm === "restart" ? "Tap again: end this game" : "New game"}
                 </button>
                 {onBack ? (
-                  <button type="button" className="btn btn--ghost" onClick={onBack}>
+                  <IconBtn icon="back" className="btn--ghost" onClick={onBack}>
                     Back to the battle
-                  </button>
+                  </IconBtn>
                 ) : null}
               </div>
               <div className="dim summary-line">

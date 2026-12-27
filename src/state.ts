@@ -2,7 +2,7 @@ import { armyName } from "./lib/army";
 import { presetBySlug, type Preset } from "./lib/battles";
 import { fromFen, toFen, type Board } from "./lib/position";
 
-export type View = "home" | "build" | "play" | "sim" | "about" | "online";
+export type View = "home" | "build" | "play" | "sim" | "about" | "online" | "icons";
 
 export type Battle = {
   board: Board;
@@ -59,6 +59,6 @@ export const roomLink = (code: string) => `${window.location.origin}/?room=${cod
 
 export function writeUrl(b: Battle | null, view: View, room?: string) {
   if (view === "online" && room) return window.history.replaceState(null, "", `/?room=${room}`);
-  const url = b && view !== "home" && view !== "about" ? battleLink(b, view) : view === "about" ? "/?view=about" : "/";
+  const url = b && view !== "home" && view !== "about" && view !== "icons" ? battleLink(b, view) : view === "about" || view === "icons" ? `/?view=${view}` : "/";
   window.history.replaceState(null, "", url.replace(window.location.origin, ""));
 }
