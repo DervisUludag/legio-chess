@@ -977,3 +977,32 @@ html[data-metal] .icon-list__tile { border: 1.5px solid transparent; background:
 .account__links .link { min-height: 44px; }
 .set-pw { margin-top: 4px; }
 .set-pw > .account__form { padding: 10px 12px 12px; }
+
+/* Bottom navigation icons (Astra, design-lab/astra-tabs): a 24 px icon above the 14 px label in the same 62 px bar.
+   Flat: inactive icons in --muted, labels in --text; the active tab is --tab-gold (Light themes: --accent-text).
+   Metal: the active tab sits on an enamel plate with a gold rim, the gold icon and an --metal-enamel-fg label. */
+.tabbar__item { gap: 2px; }
+.tabbar__ico { display: block; color: var(--muted); line-height: 0; }
+.tabbar__ico svg, .tabbar__ico img { width: 24px; height: 24px; }
+.tabbar__item b { position: relative; z-index: 1; line-height: 17px; }
+.tabbar__ico { position: relative; z-index: 1; }
+.tabbar__item--on .tabbar__ico, .tabbar__item:hover .tabbar__ico { color: var(--tab-gold); }
+:is([data-theme="light"], [data-theme="ice"], [data-theme="blossom"], [data-theme="mint"], [data-theme="lilac"]):not([data-metal]) .tabbar__item--on :is(.tabbar__ico, b) { color: var(--accent-text); }
+html[data-metal] .tabbar__item--on::after {
+  content: "";
+  position: absolute;
+  inset: 5px 6px 4px;
+  z-index: 0;
+  border: 1.5px solid transparent;
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, var(--tab-shade, 0.25)), rgba(0, 0, 0, 0.12) 62%) padding-box,
+    var(--metal-enamel) padding-box,
+    var(--gold-rim) border-box;
+  clip-path: polygon(0 0, 100% 0, 100% 82%, 90% 100%, 10% 100%, 0 82%);
+  box-shadow: var(--metal-bevel-enamel);
+}
+html[data-metal] .tabbar__item--on b { color: var(--metal-enamel-fg); }
+html[data-metal][data-theme="lilac"] { --tab-shade: 0.32; }
+html[data-metal][data-theme="neon"] { --tab-shade: 0.33; }
+html[data-metal][data-theme="emerald"] { --tab-shade: 0.38; }
+html[data-metal]:is([data-theme="ice"], [data-theme="mint"]) { --tab-shade: 0.4; }

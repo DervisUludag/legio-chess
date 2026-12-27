@@ -34,6 +34,10 @@ const USED_ICONS: IconId[] = [
   "back",
   "close",
   "done",
+  "tab-home",
+  "tab-battle",
+  "tab-play",
+  "tab-learn",
 ];
 
 /** The guide's name where the button's tooltip names the current side. */

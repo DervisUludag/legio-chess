@@ -16,3 +16,6 @@ codex_log*.txt
 # Local env files (Firebase config for dev/tests)
 *.local
 dist-emulator
+
+# Astra wood: lossless PNG masters and previews stay local (reproducible with design-lab/astra-wood/wood.mjs + render.mjs)
+design-lab/astra-wood/**/*.png

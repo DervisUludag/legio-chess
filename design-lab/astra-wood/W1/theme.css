@@ -1,0 +1,36 @@
+/* W1 · Walnut & Maple. Load after Legio's theme.css. */
+html[data-theme="walnut"] {
+  color-scheme: dark;
+  --bg: #190F0B;
+  --bg-gradient: radial-gradient(112% 75% at 34% 25%,#462719,#24140E 58%,#190F0B);
+  --surface: #150C09;
+  --surface-muted: #382219;
+  --panel: #2C1B13;
+  --text: #FFF1D9;
+  --text-soft: #E8D3B4;
+  --muted: #C5AC8F;
+  --muted-on-surface: #C5AC8F;
+  --ink: #1C100B;
+  --accent: #D4A556;
+  --accent-text: #F7D58C;
+  --active-bg: #F7D58C;
+  --active-fg: #1C100B;
+  --primary: #8F1C2E;
+  --primary-fg: #FFF5DF;
+  --primary-inline: #E7C24E;
+  --tab-gold: #EDC783;
+  --word-chess: #FFF1D9;
+  --focus: #FFE29B;
+  --frame: #482719;
+  --frame-fg: #FFE2A0;
+  --frame-inline: #D3A052;
+  --board-light: #E7CAA1;
+  --board-dark: #835137;
+  --last-light: rgba(255,177,0,.55);
+  --last-dark: rgba(255,221,79,.62);
+  --board-selected: rgba(128,221,246,.84);
+  --metal-ground: var(--bg-gradient);
+  --metal-plate: linear-gradient(#4A3022,#301D15 48%,#24130E 52%,#321E15);
+  --metal-tabbar: linear-gradient(#2E1C14,#190F0B 68%,#150C09);
+  --scrim: rgba(13,6,3,.86);
+}

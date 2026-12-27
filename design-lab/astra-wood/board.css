@@ -1,0 +1,116 @@
+/* All wood themes. Load last, after index.css and the theme blocks. */
+html:is([data-theme="walnut"],[data-theme="ebony"]) { --wood-check-dark: #FFC2B7; }
+html[data-theme="walnut"] {
+  --wood-grid: url("./W1/board.webp");
+  --wood-frame: url("./W1/frame.webp");
+}
+html[data-theme="ebony"] {
+  --wood-grid: url("./W2/board.webp");
+  --wood-frame: url("./W2/frame.webp");
+}
+html[data-theme="greenwood"] {
+  --wood-grid: url("./W3/board.webp");
+  --wood-frame: url("./W3/frame.webp");
+}
+html:is([data-theme="walnut"],[data-theme="ebony"],[data-theme="greenwood"]) {
+  --wood-ink: #062C43;
+  --wood-ivory: #FFF4CD;
+  --wood-last-light: #713705;
+  --wood-last-dark: #FFF3AC;
+  --wood-check-light: #87071B;
+  --wood-check: radial-gradient(circle,#FF8972,#D71D38 63%,#AE0E27);
+  --wood-rail: 16px;
+}
+html:is([data-theme="walnut"],[data-theme="ebony"],[data-theme="greenwood"]) .frame {
+  position: relative;
+  display: block;
+  padding: 0;
+  border: var(--wood-rail) solid var(--frame);
+  border-image: var(--wood-frame) 96 stretch;
+  background: var(--frame);
+  box-shadow: 0 5px 14px #0009;
+}
+html:is([data-theme="walnut"],[data-theme="ebony"],[data-theme="greenwood"]) .frame--small {
+  border-width: 4px;
+  box-shadow: none;
+}
+html:is([data-theme="walnut"],[data-theme="ebony"],[data-theme="greenwood"]) .frame__ranks {
+  padding-right: 1px;
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 100%;
+  width: var(--wood-rail);
+}
+html:is([data-theme="walnut"],[data-theme="ebony"],[data-theme="greenwood"]) .frame__files {
+  padding-top: 1px;
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: var(--wood-rail);
+}
+html:is([data-theme="walnut"],[data-theme="ebony"],[data-theme="greenwood"]) .frame i {
+  font: bold 11px/1 Georgia, serif;
+  color: var(--frame-fg);
+  text-shadow: 0 -1px 1px #110600, 0 1px 1px #180600;
+}
+html:is([data-theme="walnut"],[data-theme="ebony"],[data-theme="greenwood"]) .frame .board {
+  grid-template: repeat(8,minmax(0,1fr)) / repeat(8,minmax(0,1fr));
+  background: var(--wood-grid) center / 100% 100% no-repeat,
+    conic-gradient(var(--board-dark) 0 25%,var(--board-light) 0 50%,var(--board-dark) 0 75%,var(--board-light) 0) 0 0 / 25% 25%;
+  box-shadow: none;
+}
+html:is([data-theme="walnut"],[data-theme="ebony"],[data-theme="greenwood"]) .board .sq {
+  background: transparent;
+  min-width: 0;
+  min-height: 0;
+}
+html:is([data-theme="walnut"],[data-theme="ebony"],[data-theme="greenwood"]) .sq--light {
+  --dot: var(--wood-ink);
+  --rim: var(--wood-ivory);
+  --last: var(--last-light);
+  --keyline: var(--wood-last-light);
+  --alert: var(--wood-check-light);
+}
+html:is([data-theme="walnut"],[data-theme="ebony"],[data-theme="greenwood"]) .sq--dark {
+  --dot: var(--wood-ivory);
+  --rim: var(--wood-ink);
+  --last: var(--last-dark);
+  --keyline: var(--wood-last-dark);
+  --alert: var(--wood-check-dark);
+}
+html:is([data-theme="walnut"],[data-theme="ebony"],[data-theme="greenwood"]) .board .sq--last {
+  background: var(--last);
+  box-shadow: inset 0 0 0 2px var(--keyline);
+}
+html:is([data-theme="walnut"],[data-theme="ebony"],[data-theme="greenwood"]) .board .sq--selected {
+  background: var(--board-selected) !important;
+  box-shadow: none;
+}
+html:is([data-theme="walnut"],[data-theme="ebony"],[data-theme="greenwood"]) .board .sq--selected::after {
+  --c: var(--wood-ink);
+}
+html:is([data-theme="walnut"],[data-theme="ebony"],[data-theme="greenwood"]) .board .sq--check {
+  background: var(--wood-check) !important;
+  box-shadow: inset 0 0 0 3px var(--alert);
+}
+html:is([data-theme="walnut"],[data-theme="ebony"],[data-theme="greenwood"]) .board .target {
+  background: var(--dot);
+  box-shadow: 0 0 0 2px var(--rim);
+}
+html:is([data-theme="walnut"],[data-theme="ebony"],[data-theme="greenwood"]) .board .target--capture {
+  width: 96%;
+  height: 96%;
+  background: transparent;
+  border: 3px solid var(--dot);
+  box-shadow: inset 0 0 0 1px var(--rim), 0 0 0 1px var(--rim);
+}
+html:is([data-theme="walnut"],[data-theme="ebony"],[data-theme="greenwood"]) .board .target--mark {
+  box-shadow: none;
+}
+html:is([data-theme="walnut"],[data-theme="ebony"],[data-theme="greenwood"]) .sq--dark :is(.piece--classic.piece--b,.piece--vexilla) {
+  filter: drop-shadow(.8px 0 #FFF4D5) drop-shadow(-.8px 0 #FFF4D5)
+          drop-shadow(0 .8px #FFF4D5) drop-shadow(0 -.8px #FFF4D5)
+          drop-shadow(0 1px 1px #0006);
+}

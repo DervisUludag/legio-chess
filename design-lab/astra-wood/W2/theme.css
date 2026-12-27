@@ -1,0 +1,36 @@
+/* W2 · Ebony & Boxwood. Load after Legio's theme.css. */
+html[data-theme="ebony"] {
+  color-scheme: dark;
+  --bg: #09090C;
+  --bg-gradient: radial-gradient(112% 75% at 34% 25%,#29282C,#111115 58%,#09090C);
+  --surface: #08080A;
+  --surface-muted: #232329;
+  --panel: #19191E;
+  --text: #FFF3DB;
+  --text-soft: #E5DACA;
+  --muted: #BDB5B1;
+  --muted-on-surface: #BDB5B1;
+  --ink: #101018;
+  --accent: #CEAA67;
+  --accent-text: #F6DB9B;
+  --active-bg: #F6DB9B;
+  --active-fg: #101018;
+  --primary: #8F1C2E;
+  --primary-fg: #FFF5DF;
+  --primary-inline: #E7C24E;
+  --tab-gold: #EBD19C;
+  --word-chess: #FFF3DB;
+  --focus: #FFE7AA;
+  --frame: #261E1A;
+  --frame-fg: #FFE2A0;
+  --frame-inline: #D3A052;
+  --board-light: #E1C493;
+  --board-dark: #43352E;
+  --last-light: rgba(255,177,0,.55);
+  --last-dark: rgba(255,221,79,.62);
+  --board-selected: rgba(128,221,246,.84);
+  --metal-ground: var(--bg-gradient);
+  --metal-plate: linear-gradient(#303036,#212126 48%,#131317 52%,#1C1C20);
+  --metal-tabbar: linear-gradient(#1D1D22,#101014 68%,#08080A);
+  --scrim: rgba(4,4,8,.88);
+}

@@ -1,0 +1,37 @@
+/* W3 · Green-stained wood. Load after Legio's theme.css. */
+html[data-theme="greenwood"] {
+  color-scheme: dark;
+  --bg: #071410;
+  --bg-gradient: radial-gradient(112% 75% at 34% 25%,#20453A,#0F261F 58%,#071410);
+  --surface: #06100D;
+  --surface-muted: #1D382F;
+  --panel: #122C24;
+  --text: #FFF4DE;
+  --text-soft: #DDE7D8;
+  --muted: #B4CCBF;
+  --muted-on-surface: #B4CCBF;
+  --ink: #071410;
+  --accent: #D4AB60;
+  --accent-text: #F7D58C;
+  --active-bg: #F7D58C;
+  --active-fg: #071410;
+  --primary: #8F1C2E;
+  --primary-fg: #FFF5DF;
+  --primary-inline: #E7C24E;
+  --tab-gold: #F3D594;
+  --word-chess: #FFF4DE;
+  --focus: #FFE29B;
+  --frame: #1C3E33;
+  --frame-fg: #FFE2A0;
+  --frame-inline: #D3A052;
+  --board-light: #EFDCB9;
+  --board-dark: #4C7564;
+  --last-light: rgba(255,177,0,.55);
+  --last-dark: rgba(255,221,79,.62);
+  --board-selected: rgba(128,221,246,.84);
+  --wood-check-dark: #FFD1C5;
+  --metal-ground: var(--bg-gradient);
+  --metal-plate: linear-gradient(#284A40,#19352C 48%,#10251F 52%,#162F27);
+  --metal-tabbar: linear-gradient(#1B372F,#0C211B 68%,#06100D);
+  --scrim: rgba(3,10,7,.86);
+}

@@ -1,4 +1,4 @@
-/* Wood boards (Astra, design-lab/astra-wood; Derviş approved W1 Walnut and W2 Ebony, 27 Dec 2026).
+/* Wood boards (Astra, design-lab/astra-wood; Derviş approved W1 Walnut, W2 Ebony and W3 Greenwood, 27 Dec 2026).
    Loaded after index.css. Each wood = one token block below (UI colours + its three images); everything after the
    blocks applies to any html[data-wood] (set by src/lib/theme.ts), so a new wood (W3) needs only a token block.
    The images load only when their theme is active (CSS backgrounds); the board image is one 8 × 8 picture drawn
@@ -89,6 +89,48 @@
   --wood-thumb: url("/wood/ebony/thumb.webp");
 }
 
+/* W3 · Green-stained wood (maple and a sage / teal stain) */
+[data-theme="greenwood"] {
+  color-scheme: dark;
+  --bg: #071410;
+  --bg-gradient: radial-gradient(112% 75% at 34% 25%,#20453A,#0F261F 58%,#071410);
+  --surface: #06100D;
+  --surface-muted: #1D382F;
+  --panel: #122C24;
+  --text: #FFF4DE;
+  --text-soft: #DDE7D8;
+  --muted: #B4CCBF;
+  --muted-on-surface: #B4CCBF;
+  --ink: #071410;
+  --accent: #D4AB60;
+  --accent-text: #F7D58C;
+  --active-bg: #F7D58C;
+  --active-fg: #071410;
+  --primary: #8F1C2E;
+  --primary-fg: #FFF5DF;
+  --primary-inline: #E7C24E;
+  --tab-gold: #F3D594;
+  --word-chess: #FFF4DE;
+  --focus: #FFE29B;
+  --frame: #1C3E33;
+  --frame-fg: #FFE2A0;
+  --frame-inline: #D3A052;
+  --board-light: #EFDCB9;
+  --board-dark: #4C7564;
+  --last-light: rgba(255,177,0,.55);
+  --last-dark: rgba(255,221,79,.62);
+  --board-selected: rgba(128,221,246,.84);
+  --metal-ground: var(--bg-gradient);
+  --metal-plate: linear-gradient(#284A40,#19352C 48%,#10251F 52%,#162F27);
+  --metal-tabbar: linear-gradient(#1B372F,#0C211B 68%,#06100D);
+  --scrim: rgba(3,10,7,.86);
+}
+[data-theme="greenwood"] {
+  --wood-grid: url("/wood/greenwood/board.webp");
+  --wood-frame: url("/wood/greenwood/frame.webp");
+  --wood-thumb: url("/wood/greenwood/thumb.webp");
+}
+
 /* ---- shared by every wood (from design-lab/astra-wood/board.css, approved version) ---- */
 html[data-wood] {
   --wood-ink: #062C43;
@@ -134,6 +176,9 @@ html[data-wood] .sq--dark :is(.piece--classic.piece--b, .piece--vexilla) {
   filter: drop-shadow(.8px 0 #FFF4D5) drop-shadow(-.8px 0 #FFF4D5) drop-shadow(0 .8px #FFF4D5) drop-shadow(0 -.8px #FFF4D5) drop-shadow(0 1px 1px #0006);
 }
 
+/* W3: a lighter pink check edge on green (Astra: 2.97 → 3.30:1); after the shared defaults */
+html[data-wood="greenwood"] { --wood-check-dark: #FFD1C5; }
+
 /* metal finish: the mitred wood frame replaces the metal frame (same specificity, this file loads later) */
 html[data-wood][data-metal] .frame { background: var(--frame); }
 html[data-wood][data-metal] .frame .board { box-shadow: none; }
@@ -145,5 +190,5 @@ html[data-wood="ebony"] .sq--dark .piece--legion.piece--b {
 }
 
 /* theme picker: a 128 px thumbnail (the board's top-left 4 × 4 squares, so the card's 4 × 4 grid lines up; a few KB) */
-[data-theme="walnut"] .tcard__board, [data-theme="ebony"] .tcard__board { background: var(--wood-thumb) center / 100% 100%; }
-[data-theme="walnut"] .tcard__board i, [data-theme="ebony"] .tcard__board i { background: transparent; }
+[data-theme="walnut"] .tcard__board, [data-theme="ebony"] .tcard__board, [data-theme="greenwood"] .tcard__board { background: var(--wood-thumb) center / 100% 100%; }
+[data-theme="walnut"] .tcard__board i, [data-theme="ebony"] .tcard__board i, [data-theme="greenwood"] .tcard__board i { background: transparent; }

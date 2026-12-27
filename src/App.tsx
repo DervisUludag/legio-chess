@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { AdSlot } from "./components/AdSlot";
 import { Drawer } from "./components/Drawer";
 import { Friends } from "./components/Friends";
+import { Icon } from "./components/Icon";
+import type { IconId } from "./lib/icons";
 import { InviteModal } from "./components/InviteModal";
 import { IconGuide } from "./components/IconGuide";
 import { Builder } from "./components/Builder";
@@ -77,11 +79,11 @@ export default function App() {
     go("play");
   };
 
-  const nav: { id: Tab; label: string }[] = [
-    { id: "home", label: "Home" },
-    { id: "build", label: "Battle" },
-    { id: "play", label: "Play" },
-    { id: "learn", label: "Learn" },
+  const nav: { id: Tab; label: string; icon: IconId }[] = [
+    { id: "home", label: "Home", icon: "tab-home" },
+    { id: "build", label: "Battle", icon: "tab-battle" },
+    { id: "play", label: "Play", icon: "tab-play" },
+    { id: "learn", label: "Learn", icon: "tab-learn" },
   ];
   const openSettings = (section: string | null = null) => {
     setSettingsAt(section);
@@ -202,6 +204,8 @@ export default function App() {
                 else go(n.id);
               }}
             >
+              {/* the label names the button; the icon is decoration (gold on the active enamel plate when metal is on) */}
+              <Icon id={n.icon} gold={on} className="tabbar__ico" />
               <b>{n.label}</b>
             </button>
           );
