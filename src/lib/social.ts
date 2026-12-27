@@ -16,8 +16,10 @@ type SocialState = {
   version: number;
   /** A short message for the screen ("Mara declined the invite"). */
   note: string;
+  /** The presence socket is connected and signed in (the drawer's green dot). */
+  connected: boolean;
 };
-let state: SocialState = { online: [], invite: null, version: 0, note: "" };
+let state: SocialState = { online: [], invite: null, version: 0, note: "", connected: false };
 const listeners = new Set<() => void>();
 const set = (s: Partial<SocialState>) => {
   state = { ...state, ...s };
@@ -61,7 +63,8 @@ function open() {
     } catch {
       return;
     }
-    if (m.t === "online" || m.t === "friends-changed") set({ online: m.codes ?? [], version: state.version + 1 });
+    if (m.t === "online") set({ online: m.codes ?? [], version: state.version + 1, connected: true });
+    else if (m.t === "friends-changed") set({ online: m.codes ?? [], version: state.version + 1 });
     else if (m.t === "presence" && m.code) set({ online: m.on ? [...new Set([...state.online, m.code])] : state.online.filter((c) => c !== m.code) });
     else if (m.t === "request") set({ version: state.version + 1, note: `${m.name} sent you a friend request.` });
     else if (m.t === "invite" && m.id) set({ invite: { id: m.id, name: String(m.name), code: String(m.code), until: Date.now() + (m.ttl ?? 120_000) } });
@@ -70,6 +73,7 @@ function open() {
   };
   sock.onclose = () => {
     clearInterval(ping);
+    if (state.connected) set({ connected: false });
     if (ws === sock) ws = null;
     if (!want) return;
     tries++;
@@ -96,7 +100,7 @@ export function presence(on: boolean) {
     clearTimeout(retry);
     ws?.close();
     ws = null;
-    set({ online: [], invite: null });
+    set({ online: [], invite: null, connected: false });
   }
 }
 

@@ -1,8 +1,9 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Logo } from "./Ui";
 import { IconBtn } from "./Icon";
 import { CHANNEL } from "../lib/links";
-import { useCloud } from "../lib/cloud";
+import { signOutCloud, useCloud } from "../lib/cloud";
+import { useSocial } from "../lib/social";
 import { RANKS, rankImg, rankProgress, useXp } from "../lib/xp";
 
 export type NavTarget = "home" | "build" | "play" | "learn" | "puzzles" | "friends";
@@ -25,6 +26,17 @@ export function Drawer({ open, current, onClose, onNav, onSettings, onIcons }: P
   const cloud = useCloud();
   const { i } = rankProgress(xp);
   const panel = useRef<HTMLDivElement>(null);
+  const { connected } = useSocial();
+  const [toast, setToast] = useState("");
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(""), 3500);
+    return () => clearTimeout(t);
+  }, [toast]);
+  const p = cloud.profile;
+  const shownName = p?.username ?? (cloud.email ? cloud.email.split("@")[0] : "your account");
+  // a Pages preview has no Worker, so the save server never answers: say why sign-in is missing
+  const preview = cloud.status === "off" && /\.pages\.dev$/.test(location.hostname);
   useEffect(() => {
     if (!open) return;
     panel.current?.querySelector<HTMLElement>("button, a")?.focus();
@@ -52,6 +64,44 @@ export function Drawer({ open, current, onClose, onNav, onSettings, onIcons }: P
             <span className="dim">{xp.toLocaleString("en-US")} XP</span>
           </span>
         </div>
+        <div className="drawer__toast" role="status" aria-live="polite">
+          {toast ? <p className="verdict verdict--ok">{toast}</p> : null}
+        </div>
+        {cloud.status === "signed-in" ? (
+          <div className="drawer__account">
+            <p className="drawer__acct-name">
+              <span className={`dot${connected ? " dot--on" : ""}`} aria-hidden="true" />
+              <span>
+                Signed in as <b>{shownName}</b>
+                {connected ? <span className="sr-only"> (online)</span> : null}
+              </span>
+            </p>
+            <span className="drawer__acct-acts">
+              {!p?.username ? (
+                <button type="button" className="link link--inline" onClick={() => onNav("friends")} tabIndex={open ? 0 : -1}>
+                  Choose a username
+                </button>
+              ) : null}
+              <button
+                type="button"
+                className="btn btn--sm"
+                tabIndex={open ? 0 : -1}
+                onClick={async () => {
+                  await signOutCloud();
+                  setToast("Signed out · your progress stays on this device");
+                }}
+              >
+                Sign out
+              </button>
+            </span>
+          </div>
+        ) : cloud.status === "off" || cloud.status === "loading" ? (
+          preview ? <p className="drawer__account drawer__account--note dim">Preview build: sign-in is off here.</p> : null
+        ) : (
+          <button type="button" className="drawer__account drawer__account--out" onClick={() => onSettings("account")} tabIndex={open ? 0 : -1}>
+            <b>Sign in</b> <em>save your progress</em>
+          </button>
+        )}
         <nav className="drawer__list" aria-label="More">
           {TABS.map((t) => (
             <button
@@ -89,11 +139,6 @@ export function Drawer({ open, current, onClose, onNav, onSettings, onIcons }: P
           <button type="button" className={current === "icons" ? "drawer__item--on" : ""} onClick={onIcons} tabIndex={open ? 0 : -1}>
             Icon guide <em>What each button means</em>
           </button>
-          {cloud.status !== "off" ? (
-            <button type="button" onClick={() => onSettings("account")} tabIndex={open ? 0 : -1}>
-              Save my progress <em>Email</em>
-            </button>
-          ) : null}
           <button type="button" onClick={() => onSettings("credits")} tabIndex={open ? 0 : -1}>
             Credits &amp; source
           </button>
