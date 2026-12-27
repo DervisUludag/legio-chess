@@ -47,12 +47,12 @@ export function Home({ onWatch, onEdit, onPuzzle }: Props) {
   return (
     <section className="view home">
       <header className="masthead masthead--row">
+        <Logo size="lg" />
         <h1 className="masthead__title" aria-label="Legio Chess">
           <span className="word-legio">Legio</span>
           <span className="word-chess">Chess</span>
         </h1>
         <RankBadge inline />
-        <Logo size="lg" />
       </header>
       <div className="hair" />
 

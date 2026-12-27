@@ -750,7 +750,7 @@ html[data-metal] .btn--primary:active::after { animation: legio-sweep-once 0.5s 
 .screen-head .rank-btn--inline img { width: 34px; height: 34px; }
 @media (max-width: 374px) { .screen-head .screen-title { font-size: 19px; letter-spacing: 0.02em; } .screen-head { gap: 6px; } }
 .screen-head__end { flex: none; display: flex; align-items: center; gap: 6px; }
-.screen-head__end .scutum { width: 38px; }
+.screen-head > .scutum { width: 38px; }
 .screen-head .iconbtn--back { flex: none; margin-left: -6px; }
 .drawer__coin { width: 34px; height: 34px; flex: none; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5)); }
 .drawer__head .scutum { width: 34px; }

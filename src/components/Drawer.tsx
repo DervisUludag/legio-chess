@@ -52,11 +52,11 @@ export function Drawer({ open, current, onClose, onNav, onSettings }: Props) {
       <div className="drawer__panel" id="drawer" role="dialog" aria-modal="true" aria-label="Menu" ref={panel}>
         <div className="drawer__head">
           <IconBtn icon="close" label="Close the menu" onClick={onClose} className="ibtn--plain" />
+          <Logo />
           <span className="drawer__brand">
             <span className="word-legio">Legio</span> <span className="word-chess">Chess</span>
           </span>
           <img className="drawer__coin" src={rankImg(i)} alt="" />
-          <Logo />
         </div>
         <div className="drawer__rank">
           <img src={rankImg(i)} alt="" />
