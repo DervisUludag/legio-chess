@@ -26,6 +26,8 @@ export const STEPS: readonly Step[] = [
 export const TOP = STEPS.length - 1;
 /** From this step (Level V) up, two wins in a row move you up. */
 export const TWO_WINS_FROM = BEGINNERS.length + 4;
+/** "Difficulty 9 of 14": the words for the difficulty marks (the images themselves are decorative). */
+export const difficultyWords = (step: number) => `Difficulty ${step + 1} of ${STEPS.length}`;
 /** A Stockfish level 1-10 as a ladder step. */
 export const stepOfLevel = (level: number) => BEGINNERS.length + Math.min(10, Math.max(1, level)) - 1;
 

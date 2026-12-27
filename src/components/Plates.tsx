@@ -4,6 +4,8 @@
 // (A turn glow on the frame edge was tried and dropped: right next to the glowing plate it only doubled it.)
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { SideFlag } from "./Ui";
+import { DifficultyMark } from "./Difficulty";
+import { difficultyWords } from "../lib/ladder";
 
 export type PlateInfo = {
   /** true: red (you / the first army); false: blue (the other side). */
@@ -15,15 +17,23 @@ export type PlateInfo = {
   active?: boolean;
   /** Short word on the right ("To move", "Thinking…", "Winner"). */
   tag?: string;
+  /** The opponent's ladder step: the D3 difficulty dial between the sublabel and the tag. */
+  mark?: number;
 };
 
-export function PlayerPlate({ a, name, sub, active, tag, pos }: PlateInfo & { pos: "top" | "bottom" }) {
+export function PlayerPlate({ a, name, sub, active, tag, mark, pos }: PlateInfo & { pos: "top" | "bottom" }) {
   return (
     <div className={`plate plate--${a ? "a" : "b"} plate--${pos}${active ? " plate--on" : ""}`}>
       <div className="plate__body">
         <SideFlag a={a} />
         <b className="plate__name">{name}</b>
         {sub ? <span className="plate__sub">{sub}</span> : null}
+        {mark !== undefined ? (
+          <span className="plate__mark">
+            <DifficultyMark kind="dial" step={mark} />
+            <span className="sr-only">{difficultyWords(mark)}</span>
+          </span>
+        ) : null}
         {tag ? <span className="plate__tag">{tag}</span> : null}
       </div>
     </div>

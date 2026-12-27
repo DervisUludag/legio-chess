@@ -4,12 +4,13 @@ import { Chess, type Square } from "chess.js";
 import { Board } from "./Board";
 import { EngineInfo } from "./EngineInfo";
 import { Icon, IconBtn, IconTip } from "./Icon";
-import { ROMAN, Seg, SideFlag } from "./Ui";
+import { Seg, SideFlag } from "./Ui";
 import { BoardStage, type PlateInfo } from "./Plates";
+import { DifficultyMark } from "./Difficulty";
 import { LevelPicker } from "./LevelPicker";
 import { DEPTHS, Engine } from "../lib/engine";
 import { LINES_MAX, pickMove } from "../lib/bot";
-import { ladderWords, recordLadder, setLadderOn, setManualStep, STEPS, stepOfLevel, TWO_WINS_FROM, useLadder } from "../lib/ladder";
+import { difficultyWords, ladderWords, recordLadder, setLadderOn, setManualStep, STEPS, stepOfLevel, TWO_WINS_FROM, useLadder } from "../lib/ladder";
 import { ODDS, oddsFen, saveOdds, savedOdds, type OddsId } from "../lib/odds";
 import { fromFen, STANDARD_FEN, toFen } from "../lib/position";
 import { applyUci, endOf } from "../lib/sim";
@@ -361,7 +362,7 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel, on
       return { a: c === "w", name, sub: name === colour ? undefined : colour, active: live && turn === c, tag };
     }
     if (c === side) return { a: true, name: "You", sub: (c === "w" ? nameW : nameB) === colour ? colour : `${c === "w" ? nameW : nameB} · ${colour}`, active: live && turn === c, tag };
-    const strengthSub = exactDepth ? `depth ${exactDepth}` : S.beginner ? "beginner bot" : `${ROMAN[level - 1]}/X`;
+    const strengthSub = exactDepth ? `depth ${exactDepth}` : S.beginner ? "beginner" : S.name;
     const nextTag = !started && useLadderNow ? "Next opponent" : undefined;
     return {
       a: false,
@@ -369,6 +370,8 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel, on
       sub: oddsOn ? `${strengthSub} · ${oddsShort}` : strengthSub,
       active: live && turn === c,
       tag: tag ?? nextTag,
+      // the difficulty dial; with odds the plate is too full, so it stays on the next-opponent line only
+      mark: exactDepth || oddsOn ? undefined : step,
     };
   };
   const bottomColor = orientation;
@@ -571,7 +574,9 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel, on
                 {useLadderNow ? "Next opponent: " : "Opponent: "}
                 <b className="ink-b">{exactDepth ? `Stockfish · depth ${exactDepth}` : S.beginner ? S.name : `Stockfish ${S.name}`}</b>
                 <span className="dim"> · {exactDepth ? "full strength" : S.hint}{oddsOn ? ` · odds: ${oddsShort}` : ""}</span>
+                {exactDepth ? null : <span className="sr-only">. {difficultyWords(step)}</span>}
               </span>
+              {exactDepth ? null : <DifficultyMark kind="dial" step={step} />}
             </p>
           ) : null}
           <button type="button" className="btn btn--primary" onClick={online ? startOnline : start} disabled={creating === "Creating the game…"}>

@@ -119,7 +119,7 @@ for (const theme of THEMES) {
     await shot("level-picker");
     expect(/Opponent: Decurio/.test(await page.locator(".next-opp").textContent()), `${theme}: manual opponent line`);
     // 3. odds: Stockfish level III without its queen
-    await page.getByRole("radio", { name: "Level 3 of 10" }).click();
+    await page.getByRole("radio", { name: /^Level III,/ }).click();
     await page.getByRole("radiogroup", { name: /Odds/ }).getByRole("radio", { name: "Queen" }).click();
     await page.locator(".odds-note").scrollIntoViewIfNeeded();
     await shot("odds-chooser");
