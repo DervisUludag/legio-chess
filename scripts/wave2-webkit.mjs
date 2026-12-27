@@ -90,11 +90,15 @@ async function scene(tag, url, prepare) {
   await page.evaluate((t) => window.__cloth.forEach((c) => (c.pause(), c.frame(t))), tMax);
   await page.waitForTimeout(100);
   const shown = await goldInEdges(page);
-  // canvas hidden (and the VS medal, which overlaps the banners' inner edges): only still art could be left
-  await page.evaluate(() => document.querySelectorAll(".vex__cloth, .vs-medal").forEach((c) => (c.style.visibility = "hidden")));
+  // the pick glow (soft radial image) must be showing behind a lit banner
+  const glow = await page.$$eval(".vex--lit > .vex__glow", (els) => els.map((e) => Number(getComputedStyle(e).opacity)));
+  if (glow.length) report.push(`${tag}: pick glow opacity ${glow.join(", ")}`);
+  expect(glow.every((o) => o > 0.7), `${tag}: the pick glow is hidden (${glow.join(", ")})`);
+  // canvas hidden (and the VS medal and the soft glow, which has no edges): only still art could be left
+  await page.evaluate(() => document.querySelectorAll(".vex__cloth, .vs-medal, .vex__glow").forEach((c) => (c.style.visibility = "hidden")));
   const hidden = await goldInEdges(page);
   await page.screenshot({ path: `${OUT}${tag}-canvas-hidden.png` });
-  await page.evaluate(() => document.querySelectorAll(".vex__cloth, .vs-medal").forEach((c) => (c.style.visibility = "")));
+  await page.evaluate(() => document.querySelectorAll(".vex__cloth, .vs-medal, .vex__glow").forEach((c) => (c.style.visibility = "")));
   report.push(`${tag}: ${gl}/${total} banners on WebGL · gold edge pixels with the canvas ${shown} · without it ${hidden} (must be 0)`);
   expect(hidden === 0, `${tag}: ${hidden} still-art edge pixels under the canvas`);
   expect(shown > 500, `${tag}: the canvas draws no frame (${shown})`);

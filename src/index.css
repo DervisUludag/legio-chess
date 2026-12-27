@@ -1027,15 +1027,15 @@ button.drawer__account--out em { font-style: normal; color: var(--muted); font-s
 .featured__next { margin: 2px 0 0; text-align: center; }
 
 /* Banner wave v2 (WebGL cloth from Astra's layers, src/components/ClothLayer.tsx). While the canvas runs it replaces
-   every still picture layer: art, tint and the still glow fade out completely (no second outline under the moving
-   cloth), and the pick glow is drawn from the moving silhouette instead (drop-shadow on the canvas). */
+   the still picture layers: art and tint fade out completely (no second outline under the moving cloth). The pick glow
+   (soft radial glow-*.webp) stays behind it at full strength, with a subtle contour on the moving silhouette. */
 .vex__cloth { position: absolute; pointer-events: none; opacity: 0; transition: opacity 0.3s ease; }
 .vex[data-gl] > .vex__cloth { opacity: 1; }
 .vex > .vex__art, .vex > .vex__tint { transition: opacity 0.3s ease, visibility 0s linear 0s; }
-.vex[data-gl] > .vex__art, .vex[data-gl] > .vex__tint, .vex[data-gl] > .vex__glow { opacity: 0 !important; visibility: hidden; transition: opacity 0.3s ease, visibility 0s linear 0.3s; }
-.vex[data-gl].vex--lit > .vex__cloth {
-  filter: drop-shadow(0 0 2px rgba(255, 226, 140, calc(0.95 * var(--vex-glow)))) drop-shadow(0 0 7px rgba(242, 190, 80, calc(0.8 * var(--vex-glow)))) drop-shadow(0 0 16px rgba(230, 160, 50, calc(0.55 * var(--vex-glow))));
-}
+.vex[data-gl] > .vex__art, .vex[data-gl] > .vex__tint { opacity: 0 !important; visibility: hidden; transition: opacity 0.3s ease, visibility 0s linear 0.3s; }
+/* the still radial glow (soft, edge alpha 0) stays behind the canvas at its own strength; a subtle contour on the
+   moving silhouette is added on top of it */
+.vex[data-gl].vex--lit > .vex__cloth { filter: drop-shadow(0 0 2.5px rgba(255, 226, 140, calc(0.7 * var(--vex-glow)))); }
 @media (prefers-reduced-motion: reduce) { .vex__cloth, .vex > .vex__art, .vex > .vex__tint { transition: none; } }
 /* the still text sits over moving cloth: a dark 1–1.4 px shadow keeps it readable (Astra's notes) */
 .vex[data-gl] .vex__name, .vex[data-gl] .vex__pts { filter: drop-shadow(0 1.2px 1.4px rgba(10, 2, 6, 0.7)); }
