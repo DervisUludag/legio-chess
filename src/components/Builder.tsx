@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ScreenHead } from "./ScreenHead";
 import { Board } from "./Board";
 import { EngineInfo } from "./EngineInfo";
@@ -34,31 +34,6 @@ const pawnRankOk = (sq: string) => sq[1] !== "1" && sq[1] !== "8";
  * Army editor. Tap a piece on the board to select it, then Remove, Swap (pick the new piece
  * in the tray) or tap an empty square to move it. Tap a tray piece to place new ones.
  */
-/** Why a "+" is locked, under its row, with "Promote a pawn" when a pawn can make room. */
-function LockNote({ board, s, k, onPromote }: { board: BoardMap; s: Color; k: Kind; onPromote: () => void }) {
-  const c = counts(board, s);
-  const name = KIND_NAME[k].toLowerCase();
-  const total = c.K + c.Q + c.R + c.B + c.N + c.P;
-  let text: string;
-  let canPromote = false;
-  if (k === "P") text = c.P >= 8 ? "8 pawns is the maximum." : "16 pieces is the maximum, king included.";
-  else if (!c.P) text = total >= 16 ? "16 pieces is the maximum, and no pawn is left to promote." : `An extra ${name} needs a pawn to promote. No pawn left to promote.`;
-  else {
-    canPromote = true;
-    text = total >= 16 ? `16 pieces is the maximum: an extra ${name} takes a pawn's place, as a promotion.` : `An extra ${name} needs a pawn to promote.`;
-  }
-  return (
-    <div className="lock-note">
-      <p>{text}</p>
-      {canPromote ? (
-        <button type="button" className="btn btn--sm" onClick={onPromote}>
-          Promote a pawn
-        </button>
-      ) : null}
-    </div>
-  );
-}
-
 export function Builder({ battle, setBattle, onPlay, onRun, onShare, onIcons }: Props) {
   const [side, setSide] = useState<Color>("w");
   const [selected, setSelected] = useState<string | null>(null);
@@ -70,9 +45,11 @@ export function Builder({ battle, setBattle, onPlay, onRun, onShare, onIcons }: 
   const [origin, setOrigin] = useState<Preset | null>(battle.preset ?? null);
   // squares filled by "+", per piece (e.g. "wN"), so "−" takes the last one added
   const [added, setAdded] = useState<Record<string, string[]>>({});
-  // a locked "+" that was tapped: why, under that row (and "Promote a pawn" when the pawn budget is the reason)
-  const [locked, setLocked] = useState<{ s: Color; k: Kind } | null>(null);
-  const [toast, setToast] = useState("");
+  // the promotion card above the bottom bar: choose a piece, the result with Undo, or a short message
+  const [card, setCard] = useState<{ mode: "choose"; s: Color } | { mode: "done" | "msg"; text: string } | null>(null);
+  // the promote button that pulses after a locked "+" was tapped
+  const [pulse, setPulse] = useState<Color | null>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
 
   usePointsSystem();
   usePieceSet();
@@ -101,8 +78,7 @@ export function Builder({ battle, setBattle, onPlay, onRun, onShare, onIcons }: 
 
   const plus = (s: Color, k: Kind) => {
     const limit = addLimit(board, s, k);
-    if (limit) return setLocked(locked?.s === s && locked.k === k ? null : { s, k });
-    setLocked(null);
+    if (limit) return explainLock(s, k);
     const sq = quickSquare(board, s, k);
     if (!sq) return setNote(`No free square for a ${KIND_NAME[k].toLowerCase()}. Remove a piece or place it on the board.`);
     setAdded((a) => ({ ...a, [s + k]: [...(a[s + k] ?? []), sq] }));
@@ -144,18 +120,50 @@ export function Builder({ battle, setBattle, onPlay, onRun, onShare, onIcons }: 
     const them: Color = s === "w" ? "b" : "w";
     let sq = quickSquare(without, s, k);
     if (!sq && !inCheck({ ...without, [pawn]: `${s}${k}` as Piece }, them)) sq = pawn;
-    if (!sq) return setNote(`No free square for a ${KIND_NAME[k].toLowerCase()}. Remove a piece first.`);
+    if (!sq) return setCard({ mode: "msg", text: `No free square for a ${KIND_NAME[k].toLowerCase()}. Remove a piece first.` });
     setAdded((a) => ({ ...a, [s + k]: [...(a[s + k] ?? []), sq] }));
-    setLocked(null);
     setSelected(null);
     commit({ ...without, [sq]: `${s}${k}` as Piece }, `${s === "w" ? "White" : "Black"} pawn on ${pawn} promoted: ${KIND_NAME[k].toLowerCase()} on ${sq}.`);
-    setToast(`1 pawn promoted to a ${KIND_NAME[k].toLowerCase()}`);
+    setCard({ mode: "done", text: `1 pawn promoted to a ${KIND_NAME[k].toLowerCase()}` });
   };
+  /** A locked "+": a short toast with the reason, and the promote button pulses when a promotion is the way. */
+  const explainLock = (s: Color, k: Kind) => {
+    const cs = counts(board, s);
+    const total = cs.K + cs.Q + cs.R + cs.B + cs.N + cs.P;
+    let text: string;
+    if (k === "P") text = cs.P >= 8 ? "8 pawns is the maximum." : "16 pieces is the maximum.";
+    else if (!cs.P) text = total >= 16 ? "16 pieces is the maximum." : "No pawn left to promote.";
+    else {
+      text = "Needs a promotion — tap ⬆\uFE0E on the pawn row.";
+      setPulse(s);
+    }
+    setCard({ mode: "msg", text });
+  };
+  // the result and messages go after a few seconds; the chooser stays until a choice, ✕ or a tap outside
   useEffect(() => {
-    if (!toast) return;
-    const t = setTimeout(() => setToast(""), 6000);
+    if (!card || card.mode === "choose") return;
+    const t = setTimeout(() => setCard(null), card.mode === "done" ? 4000 : 3000);
     return () => clearTimeout(t);
-  }, [toast]);
+  }, [card]);
+  useEffect(() => {
+    if (!pulse) return;
+    const t = setTimeout(() => setPulse(null), 1400);
+    return () => clearTimeout(t);
+  }, [pulse]);
+  useEffect(() => {
+    if (card?.mode !== "choose") return;
+    const out = (e: PointerEvent) => {
+      if (!cardRef.current?.contains(e.target as Node) && !(e.target as Element).closest?.(".promote-btn")) setCard(null);
+    };
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setCard(null);
+    document.addEventListener("pointerdown", out);
+    document.addEventListener("keydown", esc);
+    cardRef.current?.querySelector<HTMLButtonElement>(".promo-pick")?.focus();
+    return () => {
+      document.removeEventListener("pointerdown", out);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [card]);
 
   const undo = () => {
     const prev = history[history.length - 1];
@@ -164,8 +172,7 @@ export function Builder({ battle, setBattle, onPlay, onRun, onShare, onIcons }: 
     setBattle(prev);
     setSelected(null);
     setSwapping(false);
-    setLocked(null);
-    setToast("");
+    setCard(null);
     setNote("Undone.");
   };
 
@@ -268,7 +275,18 @@ export function Builder({ battle, setBattle, onPlay, onRun, onShare, onIcons }: 
           const limit = addLimit(board, s, k);
           return (
             <li key={k}>
-              <img src={pieceUrl(`${s}${k}`)} alt="" />
+              {k === "P" ? (
+                <IconBtn
+                  icon="promote"
+                  className={`ibtn--plain promote-btn${pulse === s ? " promote-btn--pulse" : ""}${card?.mode === "choose" && card.s === s ? " promote-btn--open" : ""}`}
+                  label={`Promote a ${who} pawn${cs.P ? "" : " (no pawn left)"}`}
+                  tip={cs.P ? undefined : "Promote a pawn: no pawn left to promote."}
+                  disabled={!cs.P}
+                  onClick={() => setCard(card?.mode === "choose" && card.s === s ? null : { mode: "choose", s })}
+                />
+              ) : (
+                <img src={pieceUrl(`${s}${k}`)} alt="" />
+              )}
               <button type="button" className="step" onClick={() => minus(s, k)} disabled={!cs[k]} aria-label={`One ${KIND_NAME[k].toLowerCase()} fewer for ${who}`}>
                 −
               </button>
@@ -278,8 +296,6 @@ export function Builder({ battle, setBattle, onPlay, onRun, onShare, onIcons }: 
                 className="step"
                 onClick={() => plus(s, k)}
                 aria-disabled={Boolean(limit)}
-                aria-expanded={limit ? locked?.s === s && locked.k === k : undefined}
-                aria-controls={limit ? `lock-${s}` : undefined}
                 aria-label={`One more ${KIND_NAME[k].toLowerCase()} for ${who}${limit ? " (locked: tap to see why)" : ""}`}
               >
                 +
@@ -287,9 +303,6 @@ export function Builder({ battle, setBattle, onPlay, onRun, onShare, onIcons }: 
             </li>
           );
         })}
-        <li className="step-lock" id={`lock-${s}`} aria-live="polite">
-          {locked?.s === s ? <LockNote board={board} s={s} k={locked.k} onPromote={() => promote(s, locked.k)} /> : null}
-        </li>
       </ul>
     );
   };
@@ -419,12 +432,28 @@ export function Builder({ battle, setBattle, onPlay, onRun, onShare, onIcons }: 
       </div>
 
       <div className="toast-region" role="status" aria-live="polite">
-        {toast ? (
-          <div className="toast">
-            <span>{toast}</span>
-            <button type="button" className="btn btn--sm toast__act" onClick={undo}>
-              Undo
-            </button>
+        {card ? (
+          <div className={`toast promo-card${card.mode === "choose" ? " promo-card--choose" : ""}`} ref={cardRef}>
+            {card.mode === "choose" ? (
+              <>
+                <span className="promo-card__q">Promote a {card.s === "w" ? "White" : "Black"} pawn to</span>
+                <span className="promo-card__picks" role="group" aria-label="Promote to">
+                  {(["Q", "R", "B", "N"] as Kind[]).map((k) => (
+                    <button key={k} type="button" className="promo-pick" aria-label={KIND_NAME[k]} title={KIND_NAME[k]} onClick={() => promote(card.s, k)}>
+                      <img src={pieceUrl(`${card.s}${k}`)} alt="" />
+                    </button>
+                  ))}
+                </span>
+              </>
+            ) : (
+              <span>{card.text}</span>
+            )}
+            {card.mode === "done" ? (
+              <button type="button" className="btn btn--sm toast__act" onClick={undo}>
+                Undo
+              </button>
+            ) : null}
+            <IconBtn icon="close" label="Close" tip="Close" className="ibtn--plain toast__act" onClick={() => setCard(null)} />
           </div>
         ) : null}
       </div>

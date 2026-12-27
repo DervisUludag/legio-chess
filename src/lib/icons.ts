@@ -18,6 +18,7 @@ export const ICON_SVG = {
  "options": "<path d=\"M15.08 7.9 15.34 8.67 17.16 8.87 17.16 11.13 15.34 11.33 15.08 12.1 14.71 12.83 15.87 14.26 14.26 15.87 12.83 14.71 12.1 15.08 11.33 15.34 11.13 17.16 8.87 17.16 8.67 15.34 7.9 15.08 7.17 14.71 5.74 15.87 4.13 14.26 5.29 12.83 4.92 12.1 4.66 11.33 2.84 11.13 2.84 8.87 4.66 8.67 4.92 7.9 5.29 7.17 4.13 5.74 5.74 4.13 7.17 5.29 7.9 4.92 8.67 4.66 8.87 2.84 11.13 2.84 11.33 4.66 12.1 4.92 12.83 5.29 14.26 4.13 15.87 5.74 14.71 7.17Z\"/><circle cx=\"10\" cy=\"10\" r=\"2.2\"/><path d=\"M21.8 8Q23.4 13.4 19.6 15.4 19 11.3 21.8 8ZM22.3 14.2Q21.5 18.8 16.6 19 18 15.7 22.3 14.2ZM18.1 20Q14.6 23.3 10.6 20.4 13.4 18.8 18.1 20ZM10.3 21.6Q6.1 22.7 3.6 18.4 7.8 18.2 10.3 21.6Z\" fill=\"currentColor\" stroke=\"none\"/>",
  "pause": "<path d=\"M5.7 4h4v16h-4zM14.3 4h4v16h-4z\"/>",
  "play": "<path d=\"M6 3.6 20 12 6 20.4Z\"/>",
+ "promote": "<path d=\"M8 5.6 12 2.1l4 3.5\"/><circle cx=\"12\" cy=\"10.6\" r=\"2.9\"/><path d=\"M8.6 14.2h6.8M10.2 14.4c0 3.5-2.9 3.7-2.9 6.6h9.4c0-2.9-2.9-3.1-2.9-6.6\"/>",
  "redo": "<path d=\"M15 4 21 9.5 15 15M20.5 9.5H11C6.1 9.5 3 12.7 3 17.5V20\"/>",
  "remove-piece": "<path d=\"M6.1 11.3v-1.1a3.7 3.7 0 1 1 4.4 0v1.1M4.4 11.5h7.8M6.1 11.7c0 4.6-3.6 4.8-3.6 8.4h11.6c0-3.6-3.6-3.8-3.6-8.4\"/><path d=\"M15.5 8h6\"/>",
  "resign": "<path d=\"M4.8 5C11 .8 13.2 8.6 20 4.4l-1.5 5.1 1.5 4.2c-6.8 4.2-9-3.6-15.2.6ZM4.8 3.1V21\"/><circle cx=\"4.8\" cy=\"2.95\" r=\"1.42\" fill=\"currentColor\" stroke=\"none\"/>",
@@ -90,6 +91,12 @@ export const ICON_GROUPS: { title: string; icons: IconInfo[] }[] = [
     "meaning": "Choose a replacement on the same square",
     "label": "Replace selected piece",
     "tip": "Swap piece"
+   },
+   {
+    "id": "promote",
+    "meaning": "Turn one pawn into another piece (added 27 Dec 2026 for the editor's pawn row)",
+    "label": "Promote a pawn",
+    "tip": "Promote a pawn: turn one pawn into another piece. Extra rooks, bishops, knights or queens need a pawn to promote."
    }
   ]
  },

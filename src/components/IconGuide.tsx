@@ -13,6 +13,7 @@ const USED_ICONS: IconId[] = [
   "swap-colours",
   "remove-piece",
   "swap-piece",
+  "promote",
   "hint",
   "flip-board",
   "offer-draw",

@@ -23,6 +23,7 @@ The brief names 31 actions, so both folders include all 31. Each name below is t
 | `swap-colours` | Exchange the armies’ colours and sides | Swap army colours | Swap colours |
 | `remove-piece` | Take the selected piece off the board | Remove selected piece | Remove piece |
 | `swap-piece` | Choose a replacement on the same square | Replace selected piece | Swap piece |
+| `promote` | Turn one pawn into another piece (added 27 Dec 2026 for the editor's pawn row) | Promote a pawn | Promote a pawn: turn one pawn into another piece. Extra rooks, bishops, knights or queens need a pawn to promote. |
 
 ## II · Play
 
