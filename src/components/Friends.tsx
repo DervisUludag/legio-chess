@@ -1,6 +1,7 @@
 // Friends (docs/SOCIAL_PLAN.md): a username, your friend code and link, requests, the friends list with a green
 // dot for who has the app open, invites to a game, remove / block / report, and the friends-only weekly board.
 // Signed-in players who ticked the terms (13+); players without an account see why it is closed.
+import { RankLine, TitledName } from "./NameTitle";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { ScreenHead } from "./ScreenHead";
 import { IconBtn } from "./Icon";
@@ -348,7 +349,18 @@ function FriendRow({
     <li className={`frow${open ? " frow--open" : ""}`}>
       <span className={`dot${on ? " dot--on" : ""}`} aria-hidden="true" />
       <span className="frow__name">
-        <b>{f.username}</b> <span className="dim">{on ? "online" : "offline"}</span>
+        {f.rank ? (
+          <>
+            <TitledName name={f.username} t={f} strong />
+            <span className="name-rank">
+              {on ? "online" : "offline"} · {f.rank}
+            </span>
+          </>
+        ) : (
+          <>
+            <b>{f.username}</b> <span className="dim">{on ? "online" : "offline"}</span>
+          </>
+        )}
       </span>
       <span className="frow__acts">
         {on ? (
@@ -455,8 +467,8 @@ function Board({ board }: { board: { ends: string; rows: BoardRow[]; days: numbe
                   <tr key={r.code} className={r.me ? "fboard__me" : ""}>
                     <td>{i + 1}</td>
                     <th scope="row">
-                      {r.username}
-                      {r.me ? <span className="dim"> (you)</span> : null}
+                      <TitledName name={r.username} t={r} you={r.me} />
+                      <RankLine t={r} />
                     </th>
                     <td>{r.xp}</td>
                     <td>{r.puzzles}</td>
@@ -542,8 +554,8 @@ function GlobalView() {
                       <tr className={mine ? "fboard__me" : ""}>
                         <td>{i + 1}</td>
                         <th scope="row">
-                          {r.username}
-                          {mine ? <span className="dim"> (you)</span> : null}
+                          <TitledName name={r.username} t={r} you={mine} />
+                          <RankLine t={r} />
                         </th>
                         <td>{r.value}</td>
                         <td>{r.games}</td>

@@ -5,6 +5,7 @@ import { useSyncExternalStore } from "react";
 import type { Auth, User } from "firebase/auth";
 import { merge, readLocal, same, writeLocal, type Progress } from "./merge";
 import { subscribeProgress } from "./xp";
+import { titlesOf } from "./titles";
 
 const CONFIG = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY as string | undefined,
@@ -347,7 +348,7 @@ async function pushNow() {
 
 async function push(u: User, p: Progress) {
   for (let i = 0; i < 3; i++) {
-    const r = await api(u, "PUT", { data: p, version });
+    const r = await api(u, "PUT", { data: p, version, titles: titlesOf(p) });
     if (r.status === 200) {
       version = r.json.version;
       lastPushed = p;

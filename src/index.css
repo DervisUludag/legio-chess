@@ -1401,3 +1401,14 @@ html[data-hidden] .vs-die *, .vs-die[data-off] * { animation-play-state: paused 
 .rank-btn--aquila img { filter: drop-shadow(0 0 3px rgb(247 220 122 / 80%)); }
 .rank-sheet__title { display: flex; flex-direction: column; align-items: center; gap: 2px; margin: -4px 0 4px; text-align: center; }
 .rank-sheet__title .orn-lab { align-self: center; }
+
+/* the titles next to names (NameTitle.tsx): a small gold eagle and a quiet rank line */
+.name-eagle { display: inline-flex; vertical-align: -0.12em; margin-left: 0.3em; width: 1.05em; height: 1.05em; flex: none; }
+.name-eagle svg { width: 100%; height: 100%; fill: #E2B83E; stroke: #7A5A08; stroke-width: 0.9; stroke-linejoin: round; paint-order: stroke; filter: drop-shadow(0 0 2px rgb(247 220 122 / 45%)); }
+.name-rank { display: block; font-size: 12px; font-weight: 500; color: var(--muted); letter-spacing: 0.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.legion-friend .name-eagle { margin-left: 0.2em; }
+.name-line { display: flex; align-items: center; min-width: 0; max-width: 100%; }
+.name-txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.frow__name .name-rank { font-size: 12px; }
+.name-you { flex: none; margin-left: 0.3em; font-weight: 400; }
+.fboard th[scope="row"] .name-line, .legion-table__name .name-line { max-width: 100%; }

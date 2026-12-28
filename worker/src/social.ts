@@ -4,6 +4,7 @@ import { caller, weekOf, type AccountEnv } from "./account";
 import { nameProblem } from "./names";
 import { dropBoardCache, globalBoard, type BoardEnv } from "./global";
 import type { Hub } from "./hub";
+import { pubTitles, storeTitles, titlesFromSave } from "./titles";
 
 export type SocialEnv = AccountEnv & BoardEnv & { HUB: DurableObjectNamespace<Hub> };
 type MakeRoom = (fen: string | undefined, title: string, color: "w" | "b") => Promise<{ code: string; secret: string; seat: "w" | "b" } | null>;
@@ -70,7 +71,10 @@ export async function social(req: Request, env: SocialEnv, path: string[], makeR
       /* empty */
     }
   }
-  const profile = await db.prepare("SELECT username, friend_code, name_at FROM profiles WHERE user_id = ?").bind(id).first<{ username: string; friend_code: string; name_at: number }>();
+  const profile = await db
+    .prepare("SELECT username, friend_code, name_at, aquilifer, rank_name FROM profiles WHERE user_id = ?")
+    .bind(id)
+    .first<{ username: string; friend_code: string; name_at: number; aquilifer: number; rank_name: string | null }>();
 
   if (route === "username" && req.method === "POST") {
     const name = String(body.name ?? "").trim();
@@ -89,6 +93,7 @@ export async function social(req: Request, env: SocialEnv, path: string[], makeR
       const code = newCode();
       try {
         await db.prepare("INSERT INTO profiles (user_id, username, username_lc, friend_code, name_at) VALUES (?, ?, ?, ?, ?)").bind(id, name, name.toLowerCase(), code, Date.now()).run();
+        await storeTitles(env, id, await titlesFromSave(env, id));
         return json({ username: name, friendCode: code });
       } catch (e) {
         if (String(e).includes("username_lc")) return no("That name is taken.", 409);
@@ -104,15 +109,21 @@ export async function social(req: Request, env: SocialEnv, path: string[], makeR
     const on = new Set(ids.length ? await hub(env).online(ids) : []);
     const rows = async (sql: string) => (await db.prepare(sql).bind(id).all<{ id: string; username: string; code: string }>()).results;
     const friends = ids.length
-      ? (await db.prepare(`SELECT user_id AS id, username, friend_code AS code FROM profiles WHERE user_id IN (${ids.map(() => "?").join(",")})`).bind(...ids).all<{ id: string; username: string; code: string }>()).results
+      ? (
+          await db
+            .prepare(`SELECT user_id AS id, username, friend_code AS code, aquilifer, rank_name FROM profiles WHERE user_id IN (${ids.map(() => "?").join(",")})`)
+            .bind(...ids)
+            .all<{ id: string; username: string; code: string; aquilifer: number; rank_name: string | null }>()
+        ).results
       : [];
     const incoming = await rows("SELECT p.user_id AS id, p.username, p.friend_code AS code FROM friend_requests r JOIN profiles p ON p.user_id = r.from_id WHERE r.to_id = ? ORDER BY r.at DESC");
     const outgoing = await rows("SELECT p.user_id AS id, p.username, p.friend_code AS code FROM friend_requests r JOIN profiles p ON p.user_id = r.to_id WHERE r.from_id = ? ORDER BY r.at DESC");
     const blocked = await rows("SELECT p.user_id AS id, p.username, p.friend_code AS code FROM blocks b JOIN profiles p ON p.user_id = b.blocked WHERE b.blocker = ?");
     const pub = (r: { id: string; username: string; code: string }) => ({ username: r.username, code: r.code });
     return json({
-      me: { username: profile.username, code: profile.friend_code },
-      friends: friends.map((f) => ({ ...pub(f), online: on.has(f.id) })).sort((a, b) => Number(b.online) - Number(a.online) || a.username.localeCompare(b.username)),
+      me: { username: profile.username, code: profile.friend_code, ...pubTitles(profile) },
+      // titles only for friends (not for open requests or blocked players)
+      friends: friends.map((f) => ({ ...pub(f), ...pubTitles(f), online: on.has(f.id) })).sort((a, b) => Number(b.online) - Number(a.online) || a.username.localeCompare(b.username)),
       incoming: incoming.map(pub),
       outgoing: outgoing.map(pub),
       blocked: blocked.map(pub),
@@ -123,7 +134,12 @@ export async function social(req: Request, env: SocialEnv, path: string[], makeR
     const ids = [id, ...(await friendIds(db, id))];
     const week = weekOf();
     const q = ids.map(() => "?").join(",");
-    const names = (await db.prepare(`SELECT user_id AS id, username, friend_code AS code FROM profiles WHERE user_id IN (${q})`).bind(...ids).all<{ id: string; username: string; code: string }>()).results;
+    const names = (
+      await db
+        .prepare(`SELECT user_id AS id, username, friend_code AS code, aquilifer, rank_name FROM profiles WHERE user_id IN (${q})`)
+        .bind(...ids)
+        .all<{ id: string; username: string; code: string; aquilifer: number; rank_name: string | null }>()
+    ).results;
     const weekly = (await db.prepare(`SELECT user_id AS id, xp, puzzles FROM weekly WHERE week = ? AND user_id IN (${q})`).bind(week, ...ids).all<{ id: string; xp: number; puzzles: number }>()).results;
     // online wins from the server: never against the same account, at most 3 against one opponent a week
     const wins = (
@@ -137,7 +153,7 @@ export async function social(req: Request, env: SocialEnv, path: string[], makeR
     ).results;
     const rows = names.map((n) => {
       const w = weekly.find((x) => x.id === n.id);
-      return { username: n.username, code: n.code, me: n.id === id, xp: w?.xp ?? 0, puzzles: w?.puzzles ?? 0, wins: wins.find((x) => x.id === n.id)?.wins ?? 0 };
+      return { username: n.username, code: n.code, ...pubTitles(n), me: n.id === id, xp: w?.xp ?? 0, puzzles: w?.puzzles ?? 0, wins: wins.find((x) => x.id === n.id)?.wins ?? 0 };
     });
     rows.sort((a, b) => b.xp - a.xp || b.wins - a.wins || b.puzzles - a.puzzles || a.username.localeCompare(b.username));
     const end = new Date(Date.parse(week + "T00:00:00Z") + 7 * 86400_000).toISOString();

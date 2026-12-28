@@ -4,6 +4,7 @@
 // Global = the opt-in global board, this week's wins (as the Friends screen opens it), with a "Show me" switch when
 // you are hidden. Or the first-friend step with your code, or a sign-in prompt. Fetched after Home has painted (a
 // skeleton meanwhile), quietly hidden on an error. Usernames only; the only friend code shown is your own.
+import { TitledName, type Titled } from "./NameTitle";
 import { useEffect, useState, type ReactNode } from "react";
 import { IconBtn } from "./Icon";
 import { useCloud } from "../lib/cloud";
@@ -172,12 +173,12 @@ export function LegionCard({ onFriends, onAccount, onRoom }: Props) {
   }
 
   // the board: friends (XP this week) or the global board (this week's wins)
-  type Row = { key: string; rank: number; name: string; value: string; me: boolean };
+  type Row = { key: string; rank: number; name: string; value: string; me: boolean; t?: Titled };
   let rows: Row[] = [];
   let mine: Row | null = null;
   let boardNote: ReactNode = null;
   if (scope === "friends") {
-    rows = data.rows.slice(0, 3).map((r, i) => ({ key: r.code, rank: i + 1, name: r.me ? "You" : r.username, value: `${r.xp.toLocaleString("en-US")} XP`, me: Boolean(r.me) }));
+    rows = data.rows.slice(0, 3).map((r, i) => ({ key: r.code, rank: i + 1, name: r.me ? "You" : r.username, value: `${r.xp.toLocaleString("en-US")} XP`, me: Boolean(r.me), t: r }));
     const k = data.rows.findIndex((r) => r.me);
     if (k >= 3) mine = { key: "me", rank: k + 1, name: "You", value: `${data.rows[k].xp.toLocaleString("en-US")} XP`, me: true };
   } else if (global === null) boardNote = <span className="dim">Loading the global board…</span>;
@@ -185,7 +186,7 @@ export function LegionCard({ onFriends, onAccount, onRoom }: Props) {
   else {
     const g = global;
     const wins = (n: number) => `${n.toLocaleString("en-US")} ${n === 1 ? "win" : "wins"}`;
-    rows = g.rows.slice(0, 3).map((r, i) => ({ key: r.ref, rank: i + 1, name: r.ref === g.me.ref ? "You" : r.username, value: wins(r.value), me: r.ref === g.me.ref }));
+    rows = g.rows.slice(0, 3).map((r, i) => ({ key: r.ref, rank: i + 1, name: r.ref === g.me.ref ? "You" : r.username, value: wins(r.value), me: r.ref === g.me.ref, t: r }));
     if (!g.rows.length) boardNote = <span className="dim">Nobody on this week's board yet.</span>;
     if (!g.me.shown)
       boardNote = (
@@ -213,7 +214,7 @@ export function LegionCard({ onFriends, onAccount, onRoom }: Props) {
     <tr key={r.key} className={r.me ? "legion-table__me" : undefined}>
       <td className="legion-table__rank">#{r.rank}</td>
       <th scope="row" className="legion-table__name">
-        {r.name}
+        <TitledName name={r.name} t={r.t} />
       </th>
       <td className="legion-table__val">{r.value}</td>
     </tr>
@@ -240,7 +241,7 @@ export function LegionCard({ onFriends, onAccount, onRoom }: Props) {
               <button
                 type="button"
                 className="legion-friend"
-                aria-label={`${f.username}, ${on ? "online. Invite to a game" : "offline"}`}
+                aria-label={`${f.username}${f.aquilifer ? " (Aquilifer)" : ""}, ${on ? "online. Invite to a game" : "offline"}`}
                 onClick={async () => {
                   if (!on) return setMsg(`${f.username} is offline. Send a game link from Play instead.`);
                   const r = await invite(f.code);
@@ -251,7 +252,9 @@ export function LegionCard({ onFriends, onAccount, onRoom }: Props) {
                 }}
               >
                 <span className={`dot${on ? " dot--on" : ""}`} aria-hidden="true" />
-                <span className="legion-friend__name">{f.username}</span>
+                <span className="legion-friend__name">
+                  <TitledName name={f.username} t={f} />
+                </span>
               </button>
             </li>
           );

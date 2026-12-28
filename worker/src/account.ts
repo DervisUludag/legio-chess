@@ -1,6 +1,7 @@
 // Optional sign-in, cloud save (docs/AUTH_PLAN.md). Firebase Auth proves who the user is; we keep the
 // progress in our own D1. Every request carries a Firebase ID token (RS256 JWT), which is checked here
 // against Google's public keys: no server secret.
+import { judge, storeTitles } from "./titles";
 
 export type AccountEnv = { DB: D1Database; FIREBASE_PROJECT_ID: string; AUTH_EMULATOR?: string };
 
@@ -177,7 +178,7 @@ export async function account(req: Request, env: AccountEnv, path: string[]): Pr
   if (req.method === "PUT") {
     const text = await req.text();
     if (text.length > MAX_DATA + 64) return json({ error: "too large" }, 413);
-    let body: { data?: unknown; version?: number };
+    let body: { data?: unknown; version?: number; titles?: unknown };
     try {
       body = JSON.parse(text);
     } catch {
@@ -210,7 +211,10 @@ export async function account(req: Request, env: AccountEnv, path: string[]): Pr
           .bind(id, weekOf(now), xp, pz)
           .run();
     }
-    return json({ version: row!.version });
+    // the titles next to the name (titles.ts): only what the saved progress backs is stored
+    const t = judge(body.data, body.titles);
+    await storeTitles(env, id, t);
+    return json({ version: row!.version, titles: { aquilifer: t.aquilifer, rank: t.rank, refused: t.refused } });
   }
   return json({ error: "method" }, 405);
 }

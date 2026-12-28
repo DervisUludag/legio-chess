@@ -4,9 +4,12 @@
 import { useSyncExternalStore } from "react";
 import { apiCall, idToken } from "./cloud";
 
-export type Friend = { username: string; code: string; online?: boolean };
+import type { Titled } from "../components/NameTitle";
+
+/** Friends (and your own line) carry the titles next to the name; open requests and blocked players don't. */
+export type Friend = { username: string; code: string; online?: boolean } & Titled;
 export type FriendsData = { me: Friend; friends: Friend[]; incoming: Friend[]; outgoing: Friend[]; blocked: Friend[] };
-export type BoardRow = { username: string; code: string; me: boolean; xp: number; puzzles: number; wins: number };
+export type BoardRow = { username: string; code: string; me: boolean; xp: number; puzzles: number; wins: number } & Titled;
 export type Invite = { id: string; name: string; code: string; until: number };
 
 type SocialState = {
@@ -125,7 +128,7 @@ export const invite = (code: string) =>
   }>;
 export const answerInvite = (id: string, accept: boolean) => apiCall<{ room?: string }>("social/invite/answer", "POST", { id, accept }) as R<{ room?: string }>;
 
-export type GlobalRow = { username: string; ref: string; value: number; games: number; opponents: number };
+export type GlobalRow = { username: string; ref: string; value: number; games: number; opponents: number } & Titled;
 export type GlobalBoard = {
   board: "week" | "all";
   week: string;
