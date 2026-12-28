@@ -3,7 +3,8 @@ import { Logo, ShortChip, budgetOf } from "./Ui";
 import { Vexillum, VsMedal } from "./Vexillum";
 import { usePointsSystem } from "../lib/values";
 import { PRESETS, type Preset } from "../lib/battles";
-import { dailyBattle, untilText } from "../lib/schedule";
+import { dailyBattle, untilText, utcDay } from "../lib/schedule";
+import { Icon, IconBtn } from "./Icon";
 import { fromFen } from "../lib/position";
 import { lampState } from "../lib/lamps";
 import { dailyPuzzle } from "../lib/puzzles";
@@ -20,6 +21,30 @@ type Props = {
   /** The Play card, right under Today's battle. */
   play?: ReactNode;
 };
+
+const DAY_MS = 86400000;
+
+/**
+ * The countdown medallion at the top right of Today's battle (Derviş, 27 Dec 2026): a gold-rimmed plaque with the
+ * hourglass and the time left; the rim fills with the part of the battle's day already gone. The sand turns once a
+ * minute (static under reduced motion). On a video day it reads "Short today" with the time left.
+ */
+function NextBadge({ left, start, now, video }: { left: number; start: number; now: number; video: boolean }) {
+  const t = untilText(left);
+  const done = Math.min(1, Math.max(0, (now - start) / DAY_MS));
+  const spoken = t.replace(/ h$/, " hours").replace(/ min$/, " minutes");
+  return (
+    <div className={`next-badge${video ? " next-badge--video" : ""}`} role="timer" aria-label={video ? `Short today, ${spoken} left` : `New battle in ${spoken}`} title={video ? "Short today" : "New battle in"} style={{ ["--done" as string]: `${(done * 360).toFixed(1)}deg` }}>
+      <span className="next-badge__lab" aria-hidden="true">
+        {video ? "Short today" : "New in"}
+      </span>
+      <span className="next-badge__disc" aria-hidden="true">
+        <Icon id="drawer-soon" />
+        <b>{t}</b>
+      </span>
+    </div>
+  );
+}
 
 /** Home: today's battle first; the other battles from the shorts below it, one tap each. */
 export function Home({ onWatch, onEdit, onPuzzle, play }: Props) {
@@ -59,15 +84,20 @@ export function Home({ onWatch, onEdit, onPuzzle, play }: Props) {
       <div className="hair" />
 
       <article className="featured" aria-labelledby="featured-title">
-        <span className="lab">Today's battle</span>
+        <div className="featured__head">
+          <div className="featured__titles">
+            <span className="lab">Today's battle</span>
+            <h2 id="featured-title" className="display-h">
+              {daily.title}
+            </h2>
+          </div>
+          <NextBadge left={endsAt - now} start={video ? endsAt - DAY_MS : utcDay(now) * DAY_MS} now={now} video={Boolean(video)} />
+        </div>
         {shortUrl ? (
           <a className="short-chip short-chip--new" href={shortUrl} target="_blank" rel="noreferrer">
             New short today <span aria-hidden="true">▶</span>
           </a>
         ) : null}
-        <h2 id="featured-title" className="display-h">
-          {daily.title}
-        </h2>
         <div className="duel duel--vex">
           <Vexillum board={board} side="w" name={daily.a} budget={budget} lit={guess === "A"} seal={guess === "A"} onClick={() => pick("A")} pressed={guess === "A"} verb="Pick" />
           <Vexillum board={board} side="b" name={daily.b} budget={budget} lit={guess === "B"} seal={guess === "B"} onClick={() => pick("B")} pressed={guess === "B"} verb="Pick" />
@@ -76,16 +106,13 @@ export function Home({ onWatch, onEdit, onPuzzle, play }: Props) {
         <p className={`dim note${guess ? " note--pick" : ""}`} aria-live="polite">
           {guess ? `Your pick · ${guess === "A" ? daily.a : daily.b}` : "Who wins? Tap a flag to pick."}
         </p>
-        <button type="button" className="btn btn--primary" onClick={() => onWatch(daily, guess)}>
-          <span>Watch the fight</span> <span aria-hidden="true">→</span>
-        </button>
-        <button type="button" className="link link--small" onClick={() => onEdit(daily)}>
-          Edit armies
-        </button>
+        <div className="featured__go">
+          <button type="button" className="btn btn--primary" onClick={() => onWatch(daily, guess)}>
+            <span>Watch the fight</span> <span aria-hidden="true">→</span>
+          </button>
+          <IconBtn icon="edit" label="Edit armies" tip="Edit armies" onClick={() => onEdit(daily)} />
+        </div>
         {video ? null : <ShortChip slug={daily.slug} />}
-        <p className="dim small featured__next" aria-live="off">
-          New battle in {untilText(endsAt - now)}
-        </p>
       </article>
 
       {play}

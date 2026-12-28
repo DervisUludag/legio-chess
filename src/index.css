@@ -1038,7 +1038,6 @@ button.drawer__account--out em { font-style: normal; color: var(--muted); font-s
 .drawer__toast .verdict { margin: 0 0 8px; }
 /* Today's battle: the short's chip on its day, and the countdown to the next battle */
 .featured .short-chip--new { align-self: center; margin: 2px 0 4px; }
-.featured__next { margin: 2px 0 0; text-align: center; }
 
 /* Banner wave v2 (WebGL cloth from Astra's layers, src/components/ClothLayer.tsx). While the canvas runs it replaces
    the still picture layers: art, tint and the still glow fade out completely (no second outline, no glow rim left
@@ -1092,3 +1091,38 @@ html[data-metal] .play-card { background: var(--metal-plate); }
 button.drawer__account--out { align-items: center; gap: 12px; }
 .drawer__acct-acts .btn--sm { gap: 8px; }
 .drawer__acct-acts .btn--sm .ico { color: inherit; }
+
+/* Today's battle: the title row with the countdown medallion top right (long titles wrap beside it), and
+   Watch the fight with the Edit armies quill beside it */
+.featured__head { display: flex; align-items: flex-start; gap: 12px; }
+.featured__titles { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.featured__titles .display-h { margin: 0; overflow-wrap: anywhere; }
+.featured__go { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.featured__go .ibtn { width: 52px; min-height: 52px; }
+.next-badge { flex: none; display: flex; flex-direction: column; align-items: center; gap: 3px; margin-top: -2px; }
+.next-badge__lab { font: 700 10px/1 var(--ui); letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent-text); white-space: nowrap; }
+/* the progress ring (the part of the day gone), a gold rim, then the plate */
+.next-badge__disc {
+  position: relative; width: 62px; height: 62px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  background:
+    linear-gradient(var(--panel), var(--panel)) padding-box,
+    conic-gradient(var(--accent-text) var(--done, 0deg), color-mix(in srgb, var(--accent) 25%, transparent) 0) border-box;
+  border: 3px solid transparent; box-shadow: inset 0 0 0 1.5px var(--accent), 0 2px 6px #0006;
+  color: var(--accent-text);
+}
+.next-badge__disc b { font: 800 13px/1 var(--ui); color: var(--text); white-space: nowrap; }
+.next-badge__disc .ico svg { width: 22px; height: 22px; }
+html[data-metal] .next-badge__disc {
+  background:
+    var(--metal-plate) padding-box,
+    conic-gradient(var(--metal-rim-hi) 0, var(--metal-rim-mid) var(--done, 0deg), color-mix(in srgb, var(--metal-rim-lo) 55%, transparent) 0) border-box;
+  box-shadow: inset 0 0 0 1.5px var(--metal-rim-mid), 0 0 0 1px var(--metal-rim-lo), 0 3px 8px #0008;
+}
+html[data-metal] .next-badge__disc b { color: var(--metal-rim-hi, var(--text)); }
+html[data-metal]:is([data-theme="light"], [data-theme="ice"], [data-theme="blossom"], [data-theme="mint"], [data-theme="lilac"]) .next-badge__disc b { color: var(--text); }
+.next-badge--video .next-badge__lab { color: var(--ink-a, var(--accent-text)); }
+/* the sand turns once a minute */
+.next-badge__disc .ico { animation: sand-turn 60s ease-in-out infinite; }
+@keyframes sand-turn { 0%, 97% { transform: rotate(0); } 100% { transform: rotate(180deg); } }
+@media (prefers-reduced-motion: reduce) { .next-badge__disc .ico { animation: none; } }
+.home .play-card { margin-top: 0; }
