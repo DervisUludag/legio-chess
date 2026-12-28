@@ -6,6 +6,7 @@ import { CHANNEL } from "../lib/links";
 import { signOutCloud, useCloud } from "../lib/cloud";
 import { useSocial } from "../lib/social";
 import { RANKS, rankImg, rankProgress, useXp } from "../lib/xp";
+import { AQUILIFER, isAquilifer } from "../lib/progress";
 
 export type NavTarget = "home" | "build" | "play" | "learn" | "march" | "puzzles" | "friends";
 type Props = { open: boolean; current: string; /** Learn's section, for the March / Puzzles rows */ learnSec?: string; onClose: () => void; onNav: (t: NavTarget) => void; onSettings: (section: string | null) => void };
@@ -69,7 +70,10 @@ export function Drawer({ open, current, learnSec, onClose, onNav, onSettings }: 
         <div className="drawer__rank">
           <img src={rankImg(i)} alt="" />
           <span>
-            <b>{RANKS[i].name}</b>
+            <b>
+              {RANKS[i].name}
+              {isAquilifer() ? <span className="title-aquila"> · {AQUILIFER}</span> : null}
+            </b>
             <span className="dim">{xp.toLocaleString("en-US")} XP</span>
           </span>
         </div>

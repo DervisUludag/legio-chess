@@ -97,7 +97,8 @@ for (const size of Object.keys(SIZES)) {
   // the drawer opens on the right, Esc closes it
   await p.locator(".topbar__menu").click();
   await p.waitForSelector(".drawer--open");
-  await p.waitForTimeout(350);
+  // wait for the slide to finish (under load the 0.22 s transition can run late)
+  await p.waitForFunction(() => Math.abs(document.querySelector(".drawer__panel").getBoundingClientRect().right - innerWidth) < 2, null, { timeout: 3000 }).catch(() => {});
   const d = await p.$eval(".drawer__panel", (e) => ({ r: e.getBoundingClientRect().right, w: innerWidth }));
   expect(Math.abs(d.r - d.w) < 2, `${size}: drawer not on the right (${d.r} of ${d.w})`);
   if (size === "1440x900") await p.screenshot({ path: `${OUT}drawer-dark-1440x900.png` });

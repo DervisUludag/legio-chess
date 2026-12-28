@@ -1391,3 +1391,13 @@ html[data-hidden] .vs-die *, .vs-die[data-off] * { animation-play-state: paused 
 .vs-burst > :nth-child(6) { --a: 60deg; --lag: 255ms; --s: 1.006; --x0: 13.69%; --y0: 23.71%; --x1: 29.17%; --y1: 54.09%; }
 .vs-burst > :nth-child(7) { --a: 111deg; --lag: 210ms; --s: 1.154; --x0: -9.81%; --y0: 25.56%; --x1: -19.2%; --y1: 53.58%; }
 .vs-burst > :nth-child(8) { --a: 156deg; --lag: 250ms; --s: 1.273; --x0: -25.01%; --y0: 11.14%; --x1: -57.64%; --y1: 29.23%; }
+
+/* the March's last reward (chapter V): the AQUILIFER title on Germania's map, the gold ribbon, the title by the rank */
+.italia__aquila { position: absolute; left: 0; top: 0; width: 100%; height: calc(var(--u) * 64); z-index: 2; pointer-events: none; }
+.march-ribbon { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px 10px; margin: 0; padding: 10px 12px; background: linear-gradient(180deg, #f7dc7a, #c99a1e 55%, #a8790f); color: #2a1206; box-shadow: inset 0 0 0 1px #6e5208, 0 2px 6px rgb(0 0 0 / 30%); font: 700 14px/1.2 var(--ui); text-align: center; }
+.march-ribbon .orn-lab { color: #3a1a06; }
+.chapters--gold .chapter-tab:not(.chapter-tab--on) { box-shadow: inset 0 0 0 1.5px var(--gold-line, #c99a1e); }
+.title-aquila { color: var(--accent-text); font-weight: 700; }
+.rank-btn--aquila img { filter: drop-shadow(0 0 3px rgb(247 220 122 / 80%)); }
+.rank-sheet__title { display: flex; flex-direction: column; align-items: center; gap: 2px; margin: -4px 0 4px; text-align: center; }
+.rank-sheet__title .orn-lab { align-self: center; }

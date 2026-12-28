@@ -13,7 +13,7 @@ import { BossPlay } from "./BossPlay";
 import { MarchMap, unlockSeen } from "./MarchMap";
 import { AlesiaBoss, FogStop, PharosBoss, PoolStopView, SiegeStop, ThamesBoss } from "./MarchPool";
 import { MARCH_POOL } from "../lib/marchPool";
-import { CHAPTERS, chapterOpen, chapterStitches, chapterStops, LESSON_LIST, marchState, stitchesOf, type Lesson, type LessonId } from "../lib/progress";
+import { AQUILIFER, CHAPTERS, chapterOpen, isAquilifer, chapterStitches, chapterStops, LESSON_LIST, marchState, stitchesOf, type Lesson, type LessonId } from "../lib/progress";
 
 const GREW_KEY = "legio.marchGrew";
 const OLD_SIX = ["moves", "castling", "notation", "values", "engine", "tactics"];
@@ -96,7 +96,7 @@ function March({ initial = null, head }: { initial?: LessonId | null; head: Reac
   // the current stop's chapter, except right after the Alpine Pass: Italia first, where Gallia's unlock card plays
   // (the same for Alesia, the Thames and the Pharos: their chapter first, where the next chapter's card plays)
   const [chapter, setChapter] = useState<number>(() =>
-    stitchesOf("alps").length && !unlockSeen(1) ? 1 : stitchesOf("alesia").length && !unlockSeen(2) ? 2 : stitchesOf("thames").length && !unlockSeen(3) ? 3 : stitchesOf("pharos").length && !unlockSeen(4) ? 4 : curIdx >= 0 ? LESSON_LIST[curIdx].chapter : 1,
+    stitchesOf("alps").length && !unlockSeen(1) ? 1 : stitchesOf("alesia").length && !unlockSeen(2) ? 2 : stitchesOf("thames").length && !unlockSeen(3) ? 3 : stitchesOf("pharos").length && !unlockSeen(4) ? 4 : stitchesOf("eagles").length && !unlockSeen(5) ? 5 : curIdx >= 0 ? LESSON_LIST[curIdx].chapter : 1,
   );
   // existing players: the six old stops were all of Italia; tell them once that it grew
   const [grew, setGrew] = useState(() => localStorage.getItem(GREW_KEY) !== "1" && OLD_SIX.every((x) => states[LESSON_LIST.findIndex((l) => l.id === x)].state === "done") && !stitchesOf("alps").length);
@@ -207,7 +207,7 @@ function March({ initial = null, head }: { initial?: LessonId | null; head: Reac
   const cont = stops.find((l) => stateOf(l).state === "current") ?? stops.find((l) => l.ready !== false && stateOf(l).stitches < l.max);
   const open_ = chapterOpen(chapter);
   // chapters with Astra's map (the others list their stops under fog until theirs exist)
-  const mapped = chapter >= 1 && chapter <= 4;
+  const mapped = chapter >= 1 && chapter <= 5;
   const C = CHAPTERS[chapter - 1];
   const stopLabel = (l: Lesson) => {
     const st = stateOf(l).state;
@@ -234,7 +234,13 @@ function March({ initial = null, head }: { initial?: LessonId | null; head: Reac
           </button>
         </p>
       ) : null}
-      <nav className="chapters" aria-label="Chapters">
+      {isAquilifer() ? (
+        <p className="march-ribbon" role="note">
+          <span className="orn-lab">{AQUILIFER}</span>
+          <span>All 50 stops · the eagles are home</span>
+        </p>
+      ) : null}
+      <nav className={`chapters${isAquilifer() ? " chapters--gold" : ""}`} aria-label="Chapters">
         {CHAPTERS.map((c) => {
           const on = chapterOpen(c.n);
           return (
@@ -266,13 +272,14 @@ function March({ initial = null, head }: { initial?: LessonId | null; head: Reac
       {mapped ? (
         <MarchMap
           key={chapter}
-          chapter={chapter as 1 | 2 | 3 | 4}
+          chapter={chapter as 1 | 2 | 3 | 4 | 5}
           open={open_}
           stops={stops.map((l) => ({ l, state: stateOf(l).state, stitches: stateOf(l).stitches }))}
           onOpen={(l) => setOpen(l.id as LessonId)}
           onLocked={(l) => tapStop(l)}
           onEnterNext={() => {
-            setChapter(chapter + 1);
+            // after the last chapter, "Campaigns": back to the start to replay any stop
+            setChapter(chapter < CHAPTERS.length ? chapter + 1 : 1);
             setLocked("");
           }}
         />

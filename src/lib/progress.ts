@@ -183,3 +183,8 @@ export function spendBossTry(id: LessonId, day = new Date().toDateString()) {
   v[id] = (Number(v[id]) || 0) + 1;
   localStorage.setItem(TKEY, JSON.stringify(v));
 }
+
+/** The March's last reward (docs/MARCH_PLAN.md, chapter V): the Eagles beaten makes you an Aquilifer, the eagle-bearer.
+ * Derived from the stitches, so the cloud save and the backup code carry it. */
+export const AQUILIFER = "Aquilifer";
+export const isAquilifer = () => stitchesOf("eagles").length > 0;

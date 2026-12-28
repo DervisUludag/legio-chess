@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { IconBtn } from "./Icon";
 import { clearPromotion, RANKS, rankImg, rankProgress, useXp, xpLog } from "../lib/xp";
+import { AQUILIFER, isAquilifer } from "../lib/progress";
 import { ROMAN } from "./Ui";
 
 const fmt = (n: number) => n.toLocaleString("en-US");
@@ -34,9 +35,11 @@ export function RankBadge({ inline }: { inline?: boolean } = {}) {
   const { xp } = useXp();
   const [open, setOpen] = useState(false);
   const { i } = rankProgress(xp);
+  const aq = isAquilifer();
+  const label = `Your rank: ${RANKS[i].name}${aq ? ` · ${AQUILIFER}` : ""}, ${fmt(xp)} XP`;
   return (
     <>
-      <button type="button" className={`rank-btn${inline ? " rank-btn--inline" : ""}`} onClick={() => setOpen(true)} aria-label={`Your rank: ${RANKS[i].name}, ${fmt(xp)} XP`}>
+      <button type="button" className={`rank-btn${inline ? " rank-btn--inline" : ""}${aq ? " rank-btn--aquila" : ""}`} onClick={() => setOpen(true)} aria-label={label} title={label}>
         <img src={rankImg(i)} alt="" />
       </button>
       {open ? <RankSheet onClose={() => setOpen(false)} /> : null}
@@ -65,6 +68,12 @@ function RankSheet({ onClose }: { onClose: () => void }) {
         <h2 id="rank-title" className="rank-sheet__name">
           {RANKS[i].name}
         </h2>
+        {isAquilifer() ? (
+          <p className="rank-sheet__title">
+            <span className="orn-lab">{AQUILIFER}</span>
+            <span className="dim">The eagle-bearer: all 50 stops of Signifer's March.</span>
+          </p>
+        ) : null}
         <XpBar xp={xp} />
         <ol className="ladder">
           {RANKS.map((r, n) => (

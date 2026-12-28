@@ -48,15 +48,15 @@ const via = read("via.svg").match(/ d="([^"]+)"/)[1];
 writeFileSync(`${OUT}via.json`, JSON.stringify({ d: via }));
 console.log(`seals, walker, mist, unlock card and route → ${OUT}`);
 
-// Chapters II–IV (Astra, design-lab/astra-march/gallia/, …/britannia/, …/aegyptus/): her seals already carry XI–XL
+// Chapters II–V (Astra, design-lab/astra-march/gallia/ … /germania/): her seals already carry XI–L
 // and the boss's next / done states; the walker and the mist are Italia's byte for byte; each unlock card opens the
-// next chapter. The base plates (q42, ≈ 283 KB each):
-//   for c in gallia britannia aegyptus; do ~/.venvs/hc-geo/bin/python -c "import sys; from PIL import Image; Image.open(f'design-lab/astra-march/{sys.argv[1]}/{sys.argv[1]}-base.jpg').save(f'public/march/{sys.argv[1]}/base.webp', quality=42, method=6)" $c; done
-for (const ch of ["gallia", "britannia", "aegyptus"]) {
+// next chapter (Germania's: the campaign-complete card, and the AQUILIFER title overlay). The base plates (q42, ≈ 283 KB each):
+//   for c in gallia britannia aegyptus germania; do ~/.venvs/hc-geo/bin/python -c "import sys; from PIL import Image; Image.open(f'design-lab/astra-march/{sys.argv[1]}/{sys.argv[1]}-base.jpg').save(f'public/march/{sys.argv[1]}/base.webp', quality=42, method=6)" $c; done
+for (const ch of ["gallia", "britannia", "aegyptus", "germania"]) {
   const G = `${SRC}${ch}/`;
   const GOUT = `public/march/${ch}/`;
   mkdirSync(GOUT, { recursive: true });
   for (const state of ["locked", "next", "done"]) for (let n = 1; n <= 10; n++) copyFileSync(`${G}seal-${n}-${state}.svg`, `${GOUT}seal-${n}-${state}.svg`);
-  for (const f of ["unlock.svg", "route.json", "via.json"]) copyFileSync(G + f, GOUT + f);
+  for (const f of ["unlock.svg", "route.json", "via.json", ...(ch === "germania" ? ["aquilifer.svg"] : [])]) copyFileSync(G + f, GOUT + f);
   console.log(`${ch} seals, unlock card and route → ${GOUT}`);
 }

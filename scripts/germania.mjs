@@ -195,13 +195,15 @@ async function playPool(p, end = null) {
   expect(/3 of 3 tries left today/.test(await p.locator(".boss .status").textContent()), "Eagles: tries line");
   await p.getByRole("button", { name: /Start the boss/ }).click();
   const st = await playBot(".boss", END);
-  expect(/Promoted in \d+ moves\. The eagle is home\./.test(st), `Eagles: ${st}`);
+  // (a safe queen, or a mate on the way: both win)
+  expect(/(Promoted|Checkmate) in \d+ moves\. The eagle is home\./.test(st), `Eagles: ${st}`);
   await p.waitForTimeout(400);
   await p.screenshot({ path: `${OUT}dark-390-eagles-won.png`, fullPage: true });
   await calm(p);
   const x2 = await xp(p);
   expect(x2 - x1 === 300, `Eagles XP: +${x2 - x1} (want 300)`);
-  expect((await p.getByRole("button", { name: /The march is complete · back to the map/ }).count()) === 1, "Eagles: no march-complete button");
+  // (text, not role: the rank-up dialog may still hold the page modal)
+  expect((await p.locator("button", { hasText: "The march is complete · back to the map" }).count()) === 1, "Eagles: no march-complete button");
   report.push(`the Eagles (Lucena vs full Stockfish): "${st}": +${x2 - x1} XP; the march is complete`);
   await ctx.close();
 }

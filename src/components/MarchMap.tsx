@@ -1,6 +1,7 @@
 // A chapter's map (Astra, design-lab/astra-march/): a 390 × 1400 portrait scroll, stop 1 at the bottom. Chapter I is
 // Italia (Rome up the via to the Alpine fort), chapter II Gallia (the Rhone up to Alesia, Britannia across the Channel),
-// chapter III Britannia (the crossing up to the Thames), chapter IV Aegyptus (the harbour up to the Pharos);
+// chapter III Britannia (the crossing up to the Thames), chapter IV Aegyptus (the harbour up to the Pharos), chapter V
+// Germania (the Rhine up to the Eagles; the last: the AQUILIFER title on top and a campaign-complete card);
 // both share the route geometry, the walker and the mist, and differ in MAPS below (art, titles, storage keys). Ten medallions on Astra's stop centres (route.json), each a native button in
 // its state (locked / next / done / boss); the signifer stands above the current stop and walks the via to the next
 // one after a pass (getPointAtLength, smoothstep, four poses every 100 ms); the mist covers the road ahead and moves
@@ -14,13 +15,14 @@ const W = 390;
 const H = 1400;
 const SHARED = "/march/italia/"; // the walker and the mist (Gallia's are the same files)
 
-export type MapChapter = 1 | 2 | 3 | 4;
+export type MapChapter = 1 | 2 | 3 | 4 | 5;
 /** Per chapter: art folder, titles, the first stop's global number, and the storage keys (Italia's kept as shipped). */
-const MAPS: Record<MapChapter, { dir: string; name: string; title: string; next: string; nextName: string; from: number; seen: string; unlock: string; label: string }> = {
+const MAPS: Record<MapChapter, { dir: string; name: string; title: string; next: string; nextName: string; from: number; seen: string; unlock: string; label: string; /** the last chapter: no next-chapter fade; the AQUILIFER title on top and the campaign-complete card */ final?: boolean }> = {
   1: { dir: "/march/italia/", name: "Italia", title: "I · ITALIA", next: "II · GALLIA", nextName: "Gallia", from: 0, seen: "legio.marchSeen", unlock: "legio.marchUnlock2", label: "Chapter I, Italia: the road from Rome to the Alpine Pass" },
   2: { dir: "/march/gallia/", name: "Gallia", title: "II · GALLIA", next: "III · BRITANNIA", nextName: "Britannia", from: 10, seen: "legio.marchSeen2", unlock: "legio.marchUnlock3", label: "Chapter II, Gallia: the road from the Rhone to Alesia" },
   3: { dir: "/march/britannia/", name: "Britannia", title: "III · BRITANNIA", next: "IV · AEGYPTUS", nextName: "Aegyptus", from: 20, seen: "legio.marchSeen3", unlock: "legio.marchUnlock4", label: "Chapter III, Britannia: the road from the Channel to the Thames" },
   4: { dir: "/march/aegyptus/", name: "Aegyptus", title: "IV · AEGYPTUS", next: "V · GERMANIA", nextName: "Germania", from: 30, seen: "legio.marchSeen4", unlock: "legio.marchUnlock5", label: "Chapter IV, Aegyptus: the road from the harbour to the Pharos" },
+  5: { dir: "/march/germania/", name: "Germania", title: "V · GERMANIA", next: "AQUILIFER", nextName: "Campaigns", from: 40, seen: "legio.marchSeen5", unlock: "legio.marchUnlock6", label: "Chapter V, Germania: the road from the Rhine to the Eagles", final: true },
 };
 export const unlockSeen = (c: MapChapter) => localStorage.getItem(MAPS[c].unlock) === "1";
 /** Astra's stop centres and distances along the via (route.json), stop 1 at the bottom. */
@@ -155,9 +157,13 @@ export function MarchMap({ chapter, open = true, stops, onOpen, onLocked, onEnte
           {/* the road ahead under mist (the wash ends 324 above the walker's stop, the soft edge 504 above) */}
           <div className="italia__wash" style={{ height: pct(Math.max(0, mistY - 324), H) }} aria-hidden="true" />
           <img className="italia__mist" src={`${SHARED}mist.webp`} alt="" aria-hidden="true" style={{ top: pct(mistY - 504, H), height: pct(600, H) }} />
-          <div className={`italia__gallia${lifted ? " italia__gallia--lifted" : ""}`} aria-hidden="true">
-            <span>{M.next}</span>
-          </div>
+          {M.final ? (
+            <img className="italia__aquila" src={`${BASE}aquilifer.svg`} alt="" aria-hidden="true" />
+          ) : (
+            <div className={`italia__gallia${lifted ? " italia__gallia--lifted" : ""}`} aria-hidden="true">
+              <span>{M.next}</span>
+            </div>
+          )}
           <p className="italia__cartouche" aria-hidden="true">
             {M.title}
           </p>
@@ -200,7 +206,7 @@ export function MarchMap({ chapter, open = true, stops, onOpen, onLocked, onEnte
           <div className="unlock-card">
             <img src={`${BASE}unlock.svg`} alt="" width={340} height={422} />
             <h2 id="unlock-title" className="sr-only">
-              Chapter unlocked: {ROMAN[chapter]} {M.nextName}. {M.name} complete, 10 of 10 stops.
+              {M.final ? "Campaign complete: you are an Aquilifer, the eagle-bearer. 50 of 50 stops." : `Chapter unlocked: ${ROMAN[chapter]} ${M.nextName}. ${M.name} complete, 10 of 10 stops.`}
             </h2>
             <button
               type="button"
@@ -211,7 +217,7 @@ export function MarchMap({ chapter, open = true, stops, onOpen, onLocked, onEnte
                 onEnterNext();
               }}
             >
-              <span className="sr-only">Enter {M.nextName}</span>
+              <span className="sr-only">{M.final ? "Campaigns: replay any stop" : `Enter ${M.nextName}`}</span>
             </button>
             <button type="button" className="unlock-card__close" onClick={closeUnlock} aria-label="Close">
               ×
