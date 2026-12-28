@@ -77,7 +77,7 @@ export function Learn({ initial = null, section, onSection }: { initial?: Lesson
 
 /**
  * The March: Signifer's March (docs/MARCH_PLAN.md): five chapters of ten stops. Chapter I is Astra's Italia map
- * (MarchMap, the walking signifer and the mist), chapters II Gallia and III Britannia too; IV–V list their stops until their maps exist.
+ * (MarchMap, the walking signifer and the mist), chapters II–IV too; V lists its stops until its map exists.
  * Stitches = real completion. The daily puzzles (Seven Lamps) are Learn › Puzzles.
  */
 function March({ initial = null, head }: { initial?: LessonId | null; head: ReactNode }) {
@@ -93,9 +93,9 @@ function March({ initial = null, head }: { initial?: LessonId | null; head: Reac
   const lesson = LESSON_LIST.find((l) => l.id === open);
   const curIdx = states.findIndex((s) => s.state === "current");
   // the current stop's chapter, except right after the Alpine Pass: Italia first, where Gallia's unlock card plays
-  // (the same for Alesia and the Thames: their chapter first, where the next chapter's card plays)
+  // (the same for Alesia, the Thames and the Pharos: their chapter first, where the next chapter's card plays)
   const [chapter, setChapter] = useState(() =>
-    stitchesOf("alps").length && !unlockSeen(1) ? 1 : stitchesOf("alesia").length && !unlockSeen(2) ? 2 : stitchesOf("thames").length && !unlockSeen(3) ? 3 : curIdx >= 0 ? LESSON_LIST[curIdx].chapter : 1,
+    stitchesOf("alps").length && !unlockSeen(1) ? 1 : stitchesOf("alesia").length && !unlockSeen(2) ? 2 : stitchesOf("thames").length && !unlockSeen(3) ? 3 : stitchesOf("pharos").length && !unlockSeen(4) ? 4 : curIdx >= 0 ? LESSON_LIST[curIdx].chapter : 1,
   );
   // existing players: the six old stops were all of Italia; tell them once that it grew
   const [grew, setGrew] = useState(() => localStorage.getItem(GREW_KEY) !== "1" && OLD_SIX.every((x) => states[LESSON_LIST.findIndex((l) => l.id === x)].state === "done") && !stitchesOf("alps").length);
@@ -198,7 +198,7 @@ function March({ initial = null, head }: { initial?: LessonId | null; head: Reac
   const cont = stops.find((l) => stateOf(l).state === "current") ?? stops.find((l) => l.ready !== false && stateOf(l).stitches < l.max);
   const open_ = chapterOpen(chapter);
   // chapters with Astra's map (the others list their stops under fog until theirs exist)
-  const mapped = chapter >= 1 && chapter <= 3;
+  const mapped = chapter >= 1 && chapter <= 4;
   const C = CHAPTERS[chapter - 1];
   const stopLabel = (l: Lesson) => {
     const st = stateOf(l).state;
@@ -257,7 +257,7 @@ function March({ initial = null, head }: { initial?: LessonId | null; head: Reac
       {mapped ? (
         <MarchMap
           key={chapter}
-          chapter={chapter as 1 | 2 | 3}
+          chapter={chapter as 1 | 2 | 3 | 4}
           open={open_}
           stops={stops.map((l) => ({ l, state: stateOf(l).state, stitches: stateOf(l).stitches }))}
           onOpen={(l) => setOpen(l.id as LessonId)}
