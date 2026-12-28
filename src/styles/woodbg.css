@@ -1,0 +1,59 @@
+/* Wood background (Astra concept A, "Polished dark panel", design-lab/astra-woodbg): an optional, off-by-default
+   veneer behind the app while a wood theme is active (Settings › Theme › Wood background). The rule only applies
+   with html[data-woodbg] (src/lib/theme.ts), so the image is fetched only when the option is on. One viewport-sized,
+   fixed image (centre / cover) under a soft vignette; text keeps semi-opaque reading panels so it never sits on
+   bare grain. Walnut, Ebony and Greenwood are Astra's WebPs; Legion wood is made with her generator
+   (scripts/woodbg-legion.mjs). Loads after wood.css. */
+html[data-wood="legionwood"] { --woodbg: url("/wood/legionwood/bg.webp"); }
+html[data-wood="walnut"] { --woodbg: url("/wood/walnut/bg.webp"); }
+html[data-wood="ebony"] { --woodbg: url("/wood/ebony/bg.webp"); }
+html[data-wood="greenwood"] { --woodbg: url("/wood/greenwood/bg.webp"); }
+
+html[data-wood][data-woodbg] {
+  background: var(--bg);
+  --reading-panel: color-mix(in srgb, var(--panel) 94%, transparent);
+  --reading-edge: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+html[data-wood][data-woodbg] body { background: transparent; }
+/* fixed to the viewport, so a long Settings page scrolls over one image; the root paints the solid fallback */
+html[data-wood][data-woodbg] body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 72% 69% at 50% 46%, transparent 25%, rgb(0 0 0 / 18%) 70%, rgb(0 0 0 / 55%)),
+    var(--woodbg) center / cover no-repeat;
+}
+
+/* the header row on a band that reaches main's 20 px gutters (the layout of the row is unchanged) */
+html[data-wood][data-woodbg] :is(.masthead--row, .screen-head) { position: relative; }
+html[data-wood][data-woodbg] :is(.masthead--row, .screen-head)::before {
+  content: "";
+  position: absolute;
+  /* the row already reaches 12 px into the right gutter (margin-right: -12px) */
+  inset: calc(-1 * env(safe-area-inset-top)) -8px 0 -20px;
+  z-index: -1;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  box-shadow: inset 0 -1px var(--reading-edge);
+}
+html[data-wood][data-woodbg] .tabbar { background: var(--metal-tabbar, var(--surface)); }
+
+/* copy stays off the grain: cards, rows and standalone headings, notes and status lines get the reading panel */
+html[data-wood][data-woodbg] :is(.panel, .toggle, .lamp-card, .watchlist, .set-row, .theme-group, .points-toggle, .account, .sheet, .moves,
+    .featured > :is(.lab, .display-h, .note, .short-chip, .featured__next), .view > :is(p, h2, .credits, .next-opp, .icon-tip), .notice) {
+  background: var(--reading-panel);
+  box-shadow: inset 0 0 0 1px var(--reading-edge), 0 3px 8px #0006;
+}
+html[data-wood][data-woodbg] :is(.watchlist, .theme-group, .points-toggle, .account, .moves, .featured > :is(.lab, .display-h, .note), .view > :is(p, h2)) {
+  padding: 10px 14px;
+}
+/* recess the board's file and rank letters between the gold strings */
+html[data-wood][data-woodbg] .frame__ranks { --stamp: 10px 100%; }
+html[data-wood][data-woodbg] .frame__files { --stamp: 100% 13px; }
+html[data-wood][data-woodbg] .frame :is(.frame__ranks, .frame__files) {
+  --shade: color-mix(in srgb, var(--surface) 75%, transparent);
+  background: linear-gradient(var(--shade), var(--shade)) center / var(--stamp) no-repeat;
+}

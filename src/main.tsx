@@ -6,6 +6,7 @@ import "@fontsource/cormorant-garamond/600-italic.css";
 import "@fontsource-variable/inter";
 import "./index.css";
 import "./styles/wood.css";
+import "./styles/woodbg.css";
 import App from "./App.tsx";
 import { applyTheme, savedTheme } from "./lib/theme";
 import { initMotion } from "./lib/motion";

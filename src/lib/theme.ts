@@ -49,10 +49,21 @@ export function setMetal(id: ThemeId, on: boolean) {
   applyTheme(id);
 }
 
+/** Wood background (Astra concept A): off by default; only shown while a wood theme is active. */
+const WOODBG_KEY = "legio.woodbg";
+export const savedWoodBg = (): boolean => localStorage.getItem(WOODBG_KEY) === "1";
+export function setWoodBg(on: boolean) {
+  localStorage.setItem(WOODBG_KEY, on ? "1" : "0");
+  applyTheme(savedTheme());
+}
+
 export function applyTheme(id: ThemeId) {
   document.documentElement.dataset.theme = id;
   if (isWood(id)) document.documentElement.dataset.wood = id;
   else delete document.documentElement.dataset.wood;
+  // the image is only fetched while this attribute is set (src/styles/woodbg.css)
+  if (isWood(id) && savedWoodBg()) document.documentElement.dataset.woodbg = "";
+  else delete document.documentElement.dataset.woodbg;
   if (savedMetal(id)) document.documentElement.dataset.metal = "";
   else delete document.documentElement.dataset.metal;
   const meta = document.querySelector('meta[name="theme-color"]');

@@ -9,7 +9,7 @@ import { TermsSummary } from "./TermsSummary";
 import { setWave, useWave } from "../lib/motion";
 import { PIECE_SETS, setPieceSet, usePieceSet } from "../lib/pieces";
 import { pieceUrl } from "../lib/pieces";
-import { GROUP_LABEL, HAS_METAL, savedMetal, setMetal, setTheme, savedTheme, THEMES, type ThemeId } from "../lib/theme";
+import { GROUP_LABEL, HAS_METAL, isWood, savedMetal, savedWoodBg, setMetal, setTheme, setWoodBg, savedTheme, THEMES, type ThemeId } from "../lib/theme";
 
 export function Settings({ onBack, onIcons, section = null }: { onBack: () => void; onIcons: () => void; section?: string | null }) {
   const cloudOn = useCloud().status !== "off";
@@ -23,6 +23,11 @@ export function Settings({ onBack, onIcons, section = null }: { onBack: () => vo
     setTheme(id);
     setThemeState(id);
     setMetalState(savedMetal(id));
+  };
+  const [woodBg, setWoodBgState] = useState(savedWoodBg);
+  const toggleWoodBg = () => {
+    setWoodBg(!woodBg);
+    setWoodBgState(!woodBg);
   };
   const toggleMetal = () => {
     setMetal(theme, !metal);
@@ -108,6 +113,15 @@ export function Settings({ onBack, onIcons, section = null }: { onBack: () => vo
               {theme === "steel" || theme === "ice" ? "Polished steel" : theme === "neon" ? "Chrome and glow" : "Polished gold"}: frame, rims, enamel buttons.
               Off = flat colours.
             </span>
+          </span>
+          <span className="toggle__knob" aria-hidden="true" />
+        </button>
+      ) : null}
+      {isWood(theme) ? (
+        <button type="button" role="switch" aria-checked={woodBg} className={`toggle${woodBg ? " toggle--on" : ""}`} onClick={toggleWoodBg}>
+          <span className="toggle__text">
+            <b>Wood background</b>
+            <span className="dim">The wood's grain behind the whole app. Off = the plain {THEMES.find((t) => t.id === theme)?.label} colour.</span>
           </span>
           <span className="toggle__knob" aria-hidden="true" />
         </button>
