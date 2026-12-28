@@ -43,7 +43,10 @@ export function Learn({ initial = null }: { initial?: LessonId | null }) {
   const states = marchState();
   const lesson = LESSON_LIST.find((l) => l.id === open);
   const curIdx = states.findIndex((s) => s.state === "current");
-  const [chapter, setChapter] = useState(() => (curIdx >= 0 ? LESSON_LIST[curIdx].chapter : 1));
+  // the current stop's chapter, except right after the Alpine Pass: Italia first, where Gallia's unlock card plays
+  const [chapter, setChapter] = useState(() =>
+    stitchesOf("alps").length && localStorage.getItem("legio.marchUnlock2") !== "1" ? 1 : curIdx >= 0 ? LESSON_LIST[curIdx].chapter : 1,
+  );
   // existing players: the six old stops were all of Italia; tell them once that it grew
   const [grew, setGrew] = useState(() => localStorage.getItem(GREW_KEY) !== "1" && OLD_SIX.every((x) => states[LESSON_LIST.findIndex((l) => l.id === x)].state === "done") && !stitchesOf("alps").length);
 
@@ -95,8 +98,19 @@ export function Learn({ initial = null }: { initial?: LessonId | null }) {
         {lesson.id === "rhine-bridge" && <BridgeStop onChange={refresh} />}
         {lesson.id === "alesia" && <AlesiaBoss onChange={refresh} />}
         {passed ? (
-          <button type="button" className="btn btn--primary" onClick={() => setOpen(next ? next.id : null)}>
-            <span>{next ? `Next stop · ${next.stop}` : lesson.boss ? `${CHAPTERS[lesson.chapter]?.name ?? "The map"} is open · back to the map` : "Back to the map"}</span> <span aria-hidden="true">→</span>
+          <button
+            type="button"
+            className="btn btn--primary"
+            onClick={() => {
+              // a boss: back to its chapter's map, where the next chapter's unlock plays
+              if (lesson.boss) {
+                setChapter(lesson.chapter);
+                return setOpen(null);
+              }
+              setOpen(next ? next.id : null);
+            }}
+          >
+            <span>{lesson.boss ? `${CHAPTERS[lesson.chapter]?.name ?? "The map"} is open · back to the map` : next ? `Next stop · ${next.stop}` : "Back to the map"}</span> <span aria-hidden="true">→</span>
           </button>
         ) : null}
         {"short" in lesson && lesson.short ? (

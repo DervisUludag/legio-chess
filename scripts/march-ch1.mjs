@@ -146,12 +146,10 @@ const xp = (p) => p.evaluate(() => Number(localStorage.getItem("legio.xp")) || 0
   expect(afterBoss - afterStops === 100, `boss XP: ${afterBoss - afterStops} (want 100)`);
   report.push(`Alpine Pass: a give-up spends a try (2 left), then a mate vs Tiro (${plies} taps sent): +${afterBoss - afterStops} XP, "${st.trim()}"`);
   // replays pay nothing; chapter II opens
-  // the boss beaten: the next stop is Gallia's first
-  await p.getByRole("button", { name: /Next stop · The Rhone/ }).click();
-  await p.waitForSelector('.screen-head:has-text("The Rhone")');
-  await p.getByRole("button", { name: "Back to the map" }).click();
-  await p.waitForSelector(".chapters");
-  await p.waitForTimeout(1500);
+  // the boss beaten: back to the Italia map, where Gallia's unlock card plays
+  await p.getByRole("button", { name: /Gallia is open · back to the map/ }).click();
+  await p.waitForSelector('[aria-labelledby="unlock-title"]', { timeout: 5000 }).catch(() => errors.push("boss beaten: no unlock card on the map"));
+  await p.screenshot({ path: `${OUT}dark-390-unlock.png` });
   await calm(p);
   const tab2 = await p.locator(".chapter-tab").nth(1).getAttribute("aria-label");
   expect(!/locked/.test(tab2), `chapter II still locked (${tab2})`);
