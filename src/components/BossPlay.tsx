@@ -26,14 +26,16 @@ type Props = {
   winText?: string;
   /** The line after "A draw: stalemate or a repetition." */
   drawText?: string;
+  /** A stop, not a boss (XXVI · The Shore Road): no tries, the start button says Start. */
+  practice?: boolean;
   /** With `free`: what "Try again" does after a lost game (back to the boss's start). */
   onRetry?: () => void;
   onChange: () => void;
 };
 type Result = "win" | "draw" | "limit" | "lost" | "gaveup" | null;
 
-export function BossPlay({ id, fen, limit, bot = BEGINNERS[0], free = false, autostart = false, side: mySide, winText = "The pass is yours.", drawText = "A draw doesn't cross the pass.", onRetry, onChange }: Props) {
-  const beaten = free || stitchesOf(id).length > 0;
+export function BossPlay({ id, fen, limit, bot = BEGINNERS[0], free = false, autostart = false, side: mySide, winText = "The pass is yours.", drawText = "A draw doesn't cross the pass.", practice = false, onRetry, onChange }: Props) {
+  const beaten = free || practice || stitchesOf(id).length > 0;
   const [tries, setTries] = useState(() => bossTriesLeft(id));
   const [started, setStarted] = useState(autostart);
   const [uci, setUci] = useState<string[]>([]);
@@ -122,7 +124,11 @@ export function BossPlay({ id, fen, limit, bot = BEGINNERS[0], free = false, aut
 
   const left = Math.max(0, limit - yourMoves);
   const status = !started
-    ? beaten
+    ? practice
+      ? stitchesOf(id).length
+        ? "Done. Play it again any time."
+        : `Checkmate within ${limit} moves. You move first.`
+      : beaten
       ? "Beaten. Replay it any time."
       : tries > 0
         ? `${tries} of 3 tries left today.`
@@ -149,7 +155,7 @@ export function BossPlay({ id, fen, limit, bot = BEGINNERS[0], free = false, aut
       </p>
       {!started || result ? (
         <button type="button" className="btn btn--primary" onClick={begin} disabled={!beaten && tries <= 0 && result !== "win"}>
-          <span>{!started ? (beaten ? "Replay the boss" : "Start the boss") : result === "win" ? "Play it again" : free ? "Try again" : beaten ? "Replay" : tries > 0 ? "Try again" : "No tries left today"}</span>{" "}
+          <span>{!started ? (practice ? "Start" : beaten ? "Replay the boss" : "Start the boss") : result === "win" ? "Play it again" : free ? "Try again" : beaten ? "Replay" : tries > 0 ? "Try again" : "No tries left today"}</span>{" "}
           <span aria-hidden="true">→</span>
         </button>
       ) : (

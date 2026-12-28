@@ -5,7 +5,7 @@
 
 export type Puzzle = {
   id: string;
-  theme: "Fork" | "Pin" | "Skewer" | "Discovered check" | "Back-rank mate" | "Rook mate" | "Free piece" | "Count first" | "Escape check" | "Mate in 1";
+  theme: "Fork" | "Pin" | "Skewer" | "Discovered check" | "Back-rank mate" | "Rook mate" | "Free piece" | "Count first" | "Escape check" | "Mate in 1" | "Check first" | "Capture first" | "Threat";
   /** 1–3 stars. */
   level: 1 | 2 | 3;
   fen: string;
@@ -248,4 +248,7 @@ export const HINT_THEME: Record<Puzzle["theme"], string> = {
   "Count first": "Count: what do you give, what do you get back?",
   "Escape check": "Three ways out: move the king, block the line, or capture the checker.",
   "Mate in 1": "Look for a check that leaves the king no square at all.",
+  "Check first": "Go through every check first. Which one also attacks something?",
+  "Capture first": "No check helps. Now look at every capture: which piece is doing the damage?",
+  "Threat": "No good check or capture. Which quiet move attacks two things at once?",
 };

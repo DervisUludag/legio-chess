@@ -7,6 +7,7 @@ import { GLYPH } from "./Ui";
 import { earnStitch, markPuzzle, stitchesOf, type LessonId } from "../lib/progress";
 import { fromFen, KIND_NAME, type Kind } from "../lib/position";
 import { MARCH_PUZZLES, PATH_PUZZLES, type Puzzle } from "../lib/puzzles";
+import { BRITANNIA_ONE } from "../lib/britannia";
 
 type StopProps = { onChange: () => void };
 
@@ -494,6 +495,28 @@ export const BridgeStop = ({ onChange }: StopProps) => (
         <li>Count who attacks the piece and who defends it.</li>
         <li>Capture with your cheapest attacker first.</li>
         <li>Add up what you give and what you get.</li>
+      </ol>
+    }
+  />
+);
+
+/** XXI · The Crossing: before you move, scan the forcing moves (src/lib/britannia.ts). */
+export const CrossingStop = ({ onChange }: StopProps) => (
+  <PuzzleSet
+    id="crossing"
+    puzzles={BRITANNIA_ONE}
+    onChange={onChange}
+    intro={
+      <ol className="gate-ways" aria-label="Forcing moves, in order">
+        <li>
+          <b>Checks:</b> every check, even the ones that look silly.
+        </li>
+        <li>
+          <b>Captures:</b> every capture, and what comes back.
+        </li>
+        <li>
+          <b>Threats:</b> a quiet move that attacks something.
+        </li>
       </ol>
     }
   />

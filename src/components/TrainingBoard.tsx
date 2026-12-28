@@ -27,7 +27,7 @@ export function TrainingBoard({ pz, packName, onRated, onFinished }: Props) {
   const finished = done.length >= pz.line.length;
   const myTurn = !finished && game.turn() === side;
   const expected = pz.line[done.length];
-  const lastMove = done.length ? done[done.length - 1] : pz.lead;
+  const lastMove = done.length ? done[done.length - 1] : pz.lead; // a hand-made line may have no lead ("")
   const targets = sel ? game.moves({ square: sel as Square, verbose: true }).map((m) => m.to as string) : [];
 
   const rate = (s: Score) => {
@@ -100,10 +100,10 @@ export function TrainingBoard({ pz, packName, onRated, onFinished }: Props) {
         onSquare={tap}
         selected={sel ?? (hint && myTurn && !shown ? expected.slice(0, 2) : null)}
         targets={targets}
-        lastMove={[lastMove.slice(0, 2), lastMove.slice(2, 4)]}
+        lastMove={lastMove ? [lastMove.slice(0, 2), lastMove.slice(2, 4)] : null}
       />
       {hint && !finished ? <p className="hint">Theme: {packName}. The highlighted piece moves next.</p> : null}
-      {finished ? <p className="hint">Theme: {packName} · puzzle rated {pz.rating}</p> : null}
+      {finished ? <p className="hint">Theme: {packName}{pz.rating ? ` · puzzle rated ${pz.rating}` : ""}</p> : null}
       {!finished && !shown ? (
         <div className="actions">
           <IconBtn icon="hint" onClick={() => setHint(true)} disabled={hint}>

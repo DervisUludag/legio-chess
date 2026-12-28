@@ -12,6 +12,13 @@ export const MARCH_POOL: Record<string, PoolStop> = {
   veneti: { bands: [2], ids: ["RnLqb", "KsVsl", "PGsky"], theme: "Remove the defender" },
   avaricum: { bands: [2], ids: ["ju72b", "r9cDE", "hpZMl"], theme: "Trapped piece" },
   gergovia: { bands: [2], ids: ["6lW1M", "QWvd5", "yZd65", "9KrqU", "hPHLa"], theme: "Fork, pin or skewer" },
+  // chapter III Britannia (scripts/britannia-pick.mjs, 28 Dec 2026)
+  cliffs: { bands: [2], ids: ["PeBve", "AaMPp", "8PHlY"], theme: "Discovered attack", intro: ["A discovered attack: one piece moves out of the way, and the piece behind it attacks.", "The piece that moves can make its own threat too: two attacks with one move."] },
+  dubris: { bands: [2], ids: ["TCbUj", "ADLMo", "D0APZ"], theme: "Double check", intro: ["Discovered check: the moving piece uncovers a check from the one behind it.", "Double check: both pieces give check at once. No block and no capture stops two checks: the king must move."] },
+  surf: { bands: [1, 2], ids: ["5b2vZ", "0kB2g", "x1LVd"], theme: "Back-rank mate" },
+  cassivellaunus: { bands: [1, 2], ids: ["mHtuG", "VNzDl", "Kp5Sp"], theme: "Mating net", intro: ["Anastasia's mate: a knight takes the king's last squares, a rook or queen mates along the edge.", "The Arabian mate: a rook next to the king in the corner, guarded by a knight."] },
+  chariots: { bands: [1, 2], ids: ["EKnxH", "7lFqZ", "aftj6"], theme: "Queen mate" },
+  ford: { bands: [2, 3], ids: ["4NwJW", "WKBJY", "bLWkN", "6dXdJ", "horHc"], theme: "Mate in 2" },
 };
 
 /** Alesia (chapter II boss): a pool combination (a skewer, rated 1157), then the win against the Miles bot. */

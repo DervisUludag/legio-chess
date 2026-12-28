@@ -7,10 +7,10 @@ import { Training } from "./Training";
 import { Lessons } from "./LearnLessons";
 import { SEC_KEY, savedSec, type LearnSec } from "../lib/learnSec";
 import { CastlingLesson, EngineLesson, MovesLesson, NotationLesson, ValuesLesson } from "./LessonNotes";
-import { AugurStop, BattleStop, BridgeStop, CampStop, ForumStop, GateStop, MarchStop, OathStop, PayStop, SignalStop } from "./Stops";
+import { AugurStop, BattleStop, BridgeStop, CampStop, CrossingStop, ForumStop, GateStop, MarchStop, OathStop, PayStop, SignalStop } from "./Stops";
 import { BossPlay } from "./BossPlay";
 import { MarchMap, unlockSeen } from "./MarchMap";
-import { AlesiaBoss, PoolStopView } from "./MarchPool";
+import { AlesiaBoss, FogStop, PoolStopView, ThamesBoss } from "./MarchPool";
 import { MARCH_POOL } from "../lib/marchPool";
 import { CHAPTERS, chapterOpen, chapterStitches, chapterStops, LESSON_LIST, marchState, stitchesOf, type Lesson, type LessonId } from "../lib/progress";
 
@@ -29,6 +29,8 @@ function lockedLine(n: number): string {
 
 /** The Alpine Pass (chapter I boss): K+Q+pawns vs K+pawns against Tiro, mate within 40 moves. */
 const ALPS_FEN = "4k3/pp4pp/8/8/8/8/PP4PP/3QK3 w - - 0 1";
+/** XXVI · The Shore Road: K + 2R vs K, the lone king in the middle; the ladder mates in well under 12. */
+const LADDER_FEN = "8/8/8/4k3/8/8/8/RR4K1 w - - 0 1";
 
 /**
  * Learn is a hub (Derviş, option A, 28 Dec 2026): [ March ][ Puzzles ][ Lessons ] under the title. The last section
@@ -145,6 +147,10 @@ function March({ initial = null, head }: { initial?: LessonId | null; head: Reac
         {MARCH_POOL[lesson.id] ? <PoolStopView key={lesson.id} id={id} onChange={refresh} /> : null}
         {lesson.id === "rhine-bridge" && <BridgeStop onChange={refresh} />}
         {lesson.id === "alesia" && <AlesiaBoss onChange={refresh} />}
+        {lesson.id === "crossing" && <CrossingStop onChange={refresh} />}
+        {lesson.id === "fog" && <FogStop onChange={refresh} />}
+        {lesson.id === "shore-road" && <BossPlay id="shore-road" fen={LADDER_FEN} limit={12} practice winText="The road is swept." drawText="A stalemate: leave the king a square while you close in." onChange={refresh} />}
+        {lesson.id === "thames" && <ThamesBoss onChange={refresh} />}
         {passed ? (
           <button
             type="button"

@@ -1,11 +1,13 @@
-// March stops built on the rated pool (src/lib/marchPool.ts): a fixed set of puzzles per stop, one stitch for each
-// one you play to the end yourself ("Show the answer" earns none). They don't touch the training rating. Alesia,
-// chapter II's boss: the pool combination first, then the game from its last position against the Miles bot.
+// March stops built on line puzzles (src/lib/marchPool.ts from the rated pool, src/lib/britannia.ts by hand): a fixed
+// set per stop, one stitch for each one you play to the end yourself ("Show the answer" earns none). They don't touch
+// the training rating. Alesia, chapter II's boss: the pool combination first, then the game from its last position
+// against the Miles bot. The Thames, chapter III's boss: a famous mate in three.
 import { useEffect, useState } from "react";
 import { TrainingBoard } from "./TrainingBoard";
 import { BossPlay } from "./BossPlay";
 import { loadBand, toPuzzle, type PoolPuzzle } from "../lib/pool";
 import { ALESIA, MARCH_POOL } from "../lib/marchPool";
+import { FOG, THAMES } from "../lib/britannia";
 import { bossTriesLeft, earnStitch, spendBossTry, stitchesOf, type LessonId } from "../lib/progress";
 import { BEGINNERS } from "../lib/bot";
 import { Chess } from "chess.js";
@@ -33,12 +35,6 @@ function usePool(bands: number[], ids: string[]): PoolPuzzle[] | null | "error" 
 export function PoolStopView({ id, onChange }: { id: LessonId; onChange: () => void }) {
   const cfg = MARCH_POOL[id];
   const list = usePool(cfg.bands, cfg.ids);
-  const have = stitchesOf(id);
-  const [i, setI] = useState(() => {
-    const n = cfg.ids.findIndex((x) => !have.includes(x));
-    return n < 0 ? 0 : n;
-  });
-  const [done, setDone] = useState(false);
   if (list === "error") return <p className="notice">These puzzles could not load. Check the connection and try again.</p>;
   if (!list)
     return (
@@ -47,29 +43,44 @@ export function PoolStopView({ id, onChange }: { id: LessonId; onChange: () => v
         <span />
       </div>
     );
+  return <LineSet id={id} list={list} theme={cfg.theme} intro={cfg.intro} onChange={onChange} />;
+}
+
+/**
+ * A stop's fixed set of line puzzles (pool or hand-made): one stitch for each one you play to the end yourself
+ * ("Show the answer" earns none); a hand-made one may carry its own prompt.
+ */
+export function LineSet({ id, list, theme, intro, onChange }: { id: LessonId; list: (PoolPuzzle & { prompt?: string })[]; theme: string; intro?: string[]; onChange: () => void }) {
+  const have = stitchesOf(id);
+  const [i, setI] = useState(() => {
+    const n = list.findIndex((p) => !have.includes(p.id));
+    return n < 0 ? 0 : n;
+  });
+  const [done, setDone] = useState(false);
   const pz = list[i];
   return (
     <div className="lesson">
-      {cfg.intro ? (
+      {intro ? (
         <ul className="gate-ways">
-          {cfg.intro.map((t) => (
+          {intro.map((t) => (
             <li key={t}>{t}</li>
           ))}
         </ul>
       ) : null}
       <ul className="ticks" aria-label="Tasks">
-        {cfg.ids.map((x, n) => (
-          <li key={x} className={have.includes(x) ? "on" : ""}>
+        {list.map((x, n) => (
+          <li key={x.id} className={have.includes(x.id) ? "on" : ""}>
             <i aria-hidden="true" />
-            {n + 1}. {cfg.theme}
-            <span className="sr-only">{have.includes(x) ? " (done)" : ""}</span>
+            {n + 1}. {theme}
+            <span className="sr-only">{have.includes(x.id) ? " (done)" : ""}</span>
           </li>
         ))}
       </ul>
+      {pz.prompt ? <p className="learn-task">{pz.prompt}</p> : null}
       <TrainingBoard
         key={pz.id}
         pz={pz}
-        packName={cfg.theme}
+        packName={theme}
         onFinished={(byPlayer) => {
           setDone(true);
           if (byPlayer && earnStitch(id, pz.id)) onChange();
@@ -87,6 +98,59 @@ export function PoolStopView({ id, onChange }: { id: LessonId; onChange: () => v
           Next position
         </button>
       ) : null}
+    </div>
+  );
+}
+
+/** XXV · The Fog: three hand-made smothered mates (src/lib/britannia.ts). */
+export const FogStop = ({ onChange }: { onChange: () => void }) => (
+  <LineSet id="fog" list={FOG} theme="Smothered mate" intro={["A smothered mate: the king's own pieces fill every square around him.", "One knight check is then enough. Often the queen is given first, to fill the last square."]} onChange={onChange} />
+);
+
+/** XXX · The Thames (chapter III boss): Réti–Tartakower, Vienna 1910, mate in three; three tries a day until solved. */
+export function ThamesBoss({ onChange }: { onChange: () => void }) {
+  const beaten = stitchesOf("thames").length > 0;
+  const [tries, setTries] = useState(() => bossTriesLeft("thames"));
+  const [phase, setPhase] = useState<"ready" | "play" | "missed" | "won">("ready");
+  const begin = () => {
+    if (!beaten) {
+      if (tries <= 0) return;
+      spendBossTry("thames");
+      setTries(bossTriesLeft("thames"));
+    }
+    setPhase("play");
+  };
+  if (phase === "play" || phase === "won")
+    return (
+      <div className="lesson boss">
+        <p className="status">{phase === "won" ? "Mate. The crossing is yours." : THAMES.prompt}</p>
+        <TrainingBoard
+          pz={THAMES}
+          packName="Double check"
+          onFinished={(byPlayer) => {
+            if (byPlayer && earnStitch("thames", "win")) onChange();
+            setPhase(byPlayer ? "won" : "missed");
+          }}
+        />
+        {phase === "won" ? (
+          <p className="hint">9.Qd8+! Kxd8 10.Bg5+ is a double check (bishop and rook). After 10…Kc7 11.Bd8# (10…Ke8 11.Rd8#).</p>
+        ) : null}
+      </div>
+    );
+  return (
+    <div className="lesson boss">
+      <p className="status">
+        {phase === "missed"
+          ? "The answer was shown: this try is over."
+          : beaten
+            ? "Beaten. Replay it any time."
+            : tries > 0
+              ? `Mate in three. ${tries} of 3 tries left today.`
+              : "No tries left today. Come back tomorrow."}
+      </p>
+      <button type="button" className="btn btn--primary" onClick={begin} disabled={!beaten && tries <= 0}>
+        <span>{beaten ? "Replay the boss" : phase === "missed" ? "Try again" : "Start the boss"}</span> <span aria-hidden="true">→</span>
+      </button>
     </div>
   );
 }
