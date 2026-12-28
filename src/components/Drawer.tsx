@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Logo } from "./Ui";
-import { IconBtn } from "./Icon";
+import { Icon, IconBtn } from "./Icon";
+import type { IconId } from "../lib/icons";
 import { CHANNEL } from "../lib/links";
 import { signOutCloud, useCloud } from "../lib/cloud";
 import { useSocial } from "../lib/social";
@@ -9,12 +10,19 @@ import { RANKS, rankImg, rankProgress, useXp } from "../lib/xp";
 export type NavTarget = "home" | "build" | "play" | "learn" | "puzzles" | "friends";
 type Props = { open: boolean; current: string; onClose: () => void; onNav: (t: NavTarget) => void; onSettings: (section: string | null) => void };
 
-const TABS: { id: NavTarget; label: string }[] = [
-  { id: "home", label: "Home" },
-  { id: "build", label: "Battle" },
-  { id: "play", label: "Play" },
-  { id: "learn", label: "Learn" },
+const TABS: { id: NavTarget; label: string; icon: IconId }[] = [
+  { id: "home", label: "Home", icon: "tab-home" },
+  { id: "build", label: "Battle", icon: "tab-battle" },
+  { id: "play", label: "Play", icon: "tab-play" },
+  { id: "learn", label: "Learn", icon: "tab-learn" },
 ];
+/** A row's 24 px icon (Astra, design-lab/astra-drawer-icons; aria-hidden) and its label. */
+const Row = ({ icon, children }: { icon: IconId; children: ReactNode }) => (
+  <>
+    <Icon id={icon} />
+    <span className="drawer__label">{children}</span>
+  </>
+);
 
 /**
  * Side drawer (menu button, top left): the four tab destinations (current one in gold), then
@@ -75,40 +83,40 @@ export function Drawer({ open, current, onClose, onNav, onSettings }: Props) {
               onClick={() => onNav(t.id)}
               tabIndex={open ? 0 : -1}
             >
-              {t.label}
+              <Row icon={t.icon}>{t.label}</Row>
             </button>
           ))}
           <span className="drawer__rule" aria-hidden="true" />
           <button type="button" className={current === "learn" ? "drawer__item--on" : ""} onClick={() => onNav("learn")} tabIndex={open ? 0 : -1}>
-            Signifer's March <em>6 stops</em>
+            <Row icon="drawer-march">Signifer's March <em>6 stops</em></Row>
           </button>
           <button type="button" className={current === "puzzles" ? "drawer__item--on" : ""} onClick={() => onNav("puzzles")} tabIndex={open ? 0 : -1}>
-            Puzzles <em>Daily Puzzle</em>
+            <Row icon="drawer-puzzles">Puzzles <em>Daily Puzzle</em></Row>
           </button>
           {cloud.status !== "off" ? (
             <button type="button" className={current === "friends" ? "drawer__item--on" : ""} onClick={() => onNav("friends")} tabIndex={open ? 0 : -1}>
-              Friends <em>Invite · this week</em>
+              <Row icon="drawer-friends">Friends <em>Invite · this week</em></Row>
             </button>
           ) : null}
           <button type="button" onClick={() => onSettings(null)} tabIndex={open ? 0 : -1}>
-            Settings
+            <Row icon="drawer-settings">Settings</Row>
           </button>
           <button type="button" onClick={() => onSettings("credits")} tabIndex={open ? 0 : -1}>
-            Credits &amp; source
+            <Row icon="drawer-credits">Credits &amp; source</Row>
           </button>
           {CHANNEL.url ? (
             <a href={CHANNEL.url} target="_blank" rel="noreferrer" tabIndex={open ? 0 : -1}>
-              ▶ Watch the shorts <em>YouTube</em>
+              <Row icon="drawer-youtube">Watch the shorts <em>YouTube</em></Row>
             </a>
           ) : null}
           {CHANNEL.tiktok ? (
             <a href={CHANNEL.tiktok} target="_blank" rel="noreferrer" tabIndex={open ? 0 : -1}>
-              ▶ Watch the shorts <em>TikTok</em>
+              <Row icon="drawer-tiktok">Watch the shorts <em>TikTok</em></Row>
             </a>
           ) : null}
           <span className="drawer__sep">Coming soon</span>
           <span className="drawer__soon">
-            Watch <em>Coming soon</em>
+            <Row icon="drawer-soon">Watch <em>Coming soon</em></Row>
           </span>
         </nav>
         <footer className="drawer__foot">
@@ -118,6 +126,7 @@ export function Drawer({ open, current, onClose, onNav, onSettings }: Props) {
           {cloud.status === "signed-in" ? (
             <div className="drawer__account">
               <p className="drawer__acct-name">
+                <Icon id="drawer-account" />
                 <span className={`dot${connected ? " dot--on" : ""}`} aria-hidden="true" />
                 <span>
                   Signed in as <b>{shownName}</b>
@@ -139,7 +148,8 @@ export function Drawer({ open, current, onClose, onNav, onSettings }: Props) {
                     setToast("Signed out · your progress stays on this device");
                   }}
                 >
-                  Sign out
+                  <Icon id="drawer-signout" />
+                  <span>Sign out</span>
                 </button>
               </span>
             </div>
@@ -147,7 +157,10 @@ export function Drawer({ open, current, onClose, onNav, onSettings }: Props) {
             preview ? <p className="drawer__account drawer__account--note dim">Preview build: sign-in is off here.</p> : null
           ) : (
             <button type="button" className="drawer__account drawer__account--out" onClick={() => onSettings("account")} tabIndex={open ? 0 : -1}>
-              <b>Sign in</b> <em>save your progress</em>
+              <Icon id="drawer-signin" />
+              <span>
+                <b>Sign in</b> <em>save your progress</em>
+              </span>
             </button>
           )}
         </footer>

@@ -24,6 +24,7 @@ const USED_ICONS: IconId[] = [
   "play",
   "pause",
   "fast-forward-x4",
+  "speed-fast",
   "skip-to-end",
   "show-result",
   "watch-short",
@@ -38,6 +39,17 @@ const USED_ICONS: IconId[] = [
   "tab-battle",
   "tab-play",
   "tab-learn",
+  "drawer-march",
+  "drawer-puzzles",
+  "drawer-friends",
+  "drawer-settings",
+  "drawer-credits",
+  "drawer-youtube",
+  "drawer-tiktok",
+  "drawer-soon",
+  "drawer-account",
+  "drawer-signin",
+  "drawer-signout",
 ];
 
 /** The guide's name where the button's tooltip names the current side. */

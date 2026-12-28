@@ -503,7 +503,7 @@ html[data-metal] .btn--primary:active::after { animation: legio-sweep-once 0.5s 
 .drawer__rank img { width: 44px; height: 44px; }
 .drawer__rank > span { display: flex; flex-direction: column; }
 .drawer__rank b { font-family: var(--display); color: var(--accent-text); }
-.drawer__list button em { font-style: normal; color: var(--muted); font-weight: 500; margin-left: 6px; font-size: 14px; }
+.drawer__list :is(button, a) em { font-style: normal; color: var(--muted); font-weight: 500; margin-left: 6px; font-size: 14px; }
 
 /* Signifer's March: the valley map (390 × 648 art band) with DOM stops on top */
 .march { position: relative; margin: 0 -20px; aspect-ratio: 390 / 648; overflow: hidden; background: #100e10; }
@@ -1082,3 +1082,13 @@ button.drawer__account--out em { font-style: normal; color: var(--muted); font-s
 .play-card__thumb .frame--small { padding: 2px; }
 .play-card__go { grid-column: 1 / -1; }
 html[data-metal] .play-card { background: var(--metal-plate); }
+
+/* Drawer rows: a 24 px icon (Astra, design-lab/astra-drawer-icons) left of the label; the gold active row keeps its ink */
+.drawer__list > button, .drawer__list > a, .drawer__soon { justify-content: flex-start; gap: 12px; }
+.drawer__label { flex: 1; min-width: 0; display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+.drawer__list .ico, .drawer__account .ico { color: var(--accent-text); }
+.drawer__list > .drawer__tab--on .ico { color: inherit; }
+.drawer__soon .ico { opacity: 0.7; }
+button.drawer__account--out { align-items: center; gap: 12px; }
+.drawer__acct-acts .btn--sm { gap: 8px; }
+.drawer__acct-acts .btn--sm .ico { color: inherit; }

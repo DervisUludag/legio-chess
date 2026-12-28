@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="url(#lc-drawer-account-gold)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="lc-drawer-account-gold" gradientUnits="userSpaceOnUse" x1="9" y1="1" x2="14" y2="23">
+      <stop offset="0%" stop-color="#ffe49a"/>
+      <stop offset="17%" stop-color="#fff8c5"/>
+      <stop offset="31%" stop-color="#f3c15a"/>
+      <stop offset="47%" stop-color="#d89639"/>
+      <stop offset="53%" stop-color="#fff1a2"/>
+      <stop offset="69%" stop-color="#f4cb73"/>
+      <stop offset="85%" stop-color="#d49438"/>
+      <stop offset="100%" stop-color="#ffe597"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(0 .38)" stroke="#743610" stroke-width="2.15">
+    <path d="M10.2 6.7V5.4L6.3 2.7a12.3 12.3 0 0 1 11.4 0l-3.9 2.7v1.3Z" stroke-width=".48" fill="#743610"/>
+    <path d="M5 12h14M6.3 12a5.7 5.7 0 0 1 11.4 0M6.6 12v4.7l3.4 2v-4M17.4 12v4.7l-3.4 2v-4M2 21.5q.6-3 4.6-4.8M22 21.5q-.6-3-4.6-4.8M10 18.7l2 2.8 2-2.8"/>
+  </g>
+  <path d="M10.2 6.7V5.4L6.3 2.7a12.3 12.3 0 0 1 11.4 0l-3.9 2.7v1.3Z" fill="url(#lc-drawer-account-gold)" stroke="none"/>
+  <path d="M5 12h14M6.3 12a5.7 5.7 0 0 1 11.4 0M6.6 12v4.7l3.4 2v-4M17.4 12v4.7l-3.4 2v-4M2 21.5q.6-3 4.6-4.8M22 21.5q-.6-3-4.6-4.8M10 18.7l2 2.8 2-2.8"/>
+  <g transform="translate(-.12 -.48)" stroke="#fffbd2" stroke-width=".45" opacity=".86">
+    <path d="M5 12h14M6.3 12a5.7 5.7 0 0 1 11.4 0M6.6 12v4.7l3.4 2v-4M17.4 12v4.7l-3.4 2v-4M2 21.5q.6-3 4.6-4.8M22 21.5q-.6-3-4.6-4.8M10 18.7l2 2.8 2-2.8"/>
+  </g>
+</svg>
