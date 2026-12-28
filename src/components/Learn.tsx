@@ -9,7 +9,7 @@ import { SEC_KEY, savedSec, type LearnSec } from "../lib/learnSec";
 import { CastlingLesson, EngineLesson, MovesLesson, NotationLesson, ValuesLesson } from "./LessonNotes";
 import { AugurStop, BattleStop, BridgeStop, CampStop, ForumStop, GateStop, MarchStop, OathStop, PayStop, SignalStop } from "./Stops";
 import { BossPlay } from "./BossPlay";
-import { ItaliaMap } from "./ItaliaMap";
+import { MarchMap, unlockSeen } from "./MarchMap";
 import { AlesiaBoss, PoolStopView } from "./MarchPool";
 import { MARCH_POOL } from "../lib/marchPool";
 import { CHAPTERS, chapterOpen, chapterStitches, chapterStops, LESSON_LIST, marchState, stitchesOf, type Lesson, type LessonId } from "../lib/progress";
@@ -75,8 +75,8 @@ export function Learn({ initial = null, section, onSection }: { initial?: Lesson
 
 /**
  * The March: Signifer's March (docs/MARCH_PLAN.md): five chapters of ten stops. Chapter I is Astra's Italia map
- * (ItaliaMap, the walking signifer and the mist); chapters II–V show their stops under fog until their maps exist.
- * Stitches = real completion. The daily puzzles (Seven Lamps) have their own screen (Puzzles in Lamps.tsx).
+ * (MarchMap, the walking signifer and the mist), chapter II Gallia too; chapters III–V list their stops until their maps exist.
+ * Stitches = real completion. The daily puzzles (Seven Lamps) are Learn › Puzzles.
  */
 function March({ initial = null, head }: { initial?: LessonId | null; head: ReactNode }) {
   const [open, setOpenState] = useState<LessonId | null>(initial);
@@ -91,15 +91,16 @@ function March({ initial = null, head }: { initial?: LessonId | null; head: Reac
   const lesson = LESSON_LIST.find((l) => l.id === open);
   const curIdx = states.findIndex((s) => s.state === "current");
   // the current stop's chapter, except right after the Alpine Pass: Italia first, where Gallia's unlock card plays
+  // (the same for Alesia: Gallia first, where Britannia's card plays)
   const [chapter, setChapter] = useState(() =>
-    stitchesOf("alps").length && localStorage.getItem("legio.marchUnlock2") !== "1" ? 1 : curIdx >= 0 ? LESSON_LIST[curIdx].chapter : 1,
+    stitchesOf("alps").length && !unlockSeen(1) ? 1 : stitchesOf("alesia").length && !unlockSeen(2) ? 2 : curIdx >= 0 ? LESSON_LIST[curIdx].chapter : 1,
   );
   // existing players: the six old stops were all of Italia; tell them once that it grew
   const [grew, setGrew] = useState(() => localStorage.getItem(GREW_KEY) !== "1" && OLD_SIX.every((x) => states[LESSON_LIST.findIndex((l) => l.id === x)].state === "done") && !stitchesOf("alps").length);
 
   if (lesson) {
     const id = lesson.id as LessonId;
-    const k = chapterStops(lesson.chapter).indexOf(lesson);
+    const k = LESSON_LIST.indexOf(lesson); // stops are numbered straight through (Gallia's seals read XI–XX)
     const n = stitchesOf(id).length;
     const passed = n >= lesson.pass;
     const i = LESSON_LIST.indexOf(lesson);
@@ -188,10 +189,12 @@ function March({ initial = null, head }: { initial?: LessonId | null; head: Reac
   // Continue: the first stop not passed in this chapter; once all pass, the first with stitches still to earn.
   const cont = stops.find((l) => stateOf(l).state === "current") ?? stops.find((l) => l.ready !== false && stateOf(l).stitches < l.max);
   const open_ = chapterOpen(chapter);
+  // chapters with Astra's map (the others list their stops under fog until theirs exist)
+  const mapped = chapter === 1 || chapter === 2;
   const C = CHAPTERS[chapter - 1];
-  const stopLabel = (l: Lesson, k: number) => {
+  const stopLabel = (l: Lesson) => {
     const st = stateOf(l).state;
-    return `${ROMAN[k]} ${l.stop}${l.boss ? " (boss)" : ""}: ${st === "done" ? "done" : st === "current" ? "current stop" : l.ready === false ? "coming soon" : "locked"}, ${stateOf(l).stitches} of ${l.max} stitches`;
+    return `${ROMAN[LESSON_LIST.indexOf(l)]} ${l.stop}${l.boss ? " (boss)" : ""}: ${st === "done" ? "done" : st === "current" ? "current stop" : l.ready === false ? "coming soon" : "locked"}, ${stateOf(l).stitches} of ${l.max} stitches`;
   };
   const tapStop = (l: Lesson) => {
     const k = LESSON_LIST.indexOf(l);
@@ -235,13 +238,24 @@ function March({ initial = null, head }: { initial?: LessonId | null; head: Reac
           );
         })}
       </nav>
-      {chapter === 1 ? (
-        <ItaliaMap
+      {mapped && !open_ ? (
+        <div className="chapter-fog chapter-fog--locked">
+          <h2 className="display-h">
+            {C.name} <span className="dim">· {C.sub}</span>
+          </h2>
+          <p className="dim">{lockedLine(chapter)}</p>
+        </div>
+      ) : null}
+      {mapped ? (
+        <MarchMap
+          key={chapter}
+          chapter={chapter as 1 | 2}
+          open={open_}
           stops={stops.map((l) => ({ l, state: stateOf(l).state, stitches: stateOf(l).stitches }))}
           onOpen={(l) => setOpen(l.id as LessonId)}
           onLocked={(l) => tapStop(l)}
           onEnterNext={() => {
-            setChapter(2);
+            setChapter(chapter + 1);
             setLocked("");
           }}
         />
@@ -253,16 +267,15 @@ function March({ initial = null, head }: { initial?: LessonId | null; head: Reac
           <p className="dim">{open_ ? (stops.some((l) => l.ready !== false) ? `${stops.length} stops. ${stops.find((l) => l.boss)?.stop} waits at the end.` : "This chapter is being prepared. Its stops open soon.") : lockedLine(chapter)}</p>
         </div>
       )}
-      {chapter === 1 ? null : (
+      {mapped ? null : (
       <ol className={`road${open_ ? "" : " road--fog"}`} aria-label={`${C.name}: ten stops`}>
         {stops.map((l) => {
-          const k = stops.indexOf(l);
           const st = stateOf(l);
           return (
             <li key={l.id} className={`road__stop road__stop--${st.state}${l.boss ? " road__stop--boss" : ""}${l.ready === false ? " road__stop--soon" : ""}`}>
-              <button type="button" onClick={() => tapStop(l)} aria-label={stopLabel(l, k)}>
+              <button type="button" onClick={() => tapStop(l)} aria-label={stopLabel(l)}>
                 <span className="road__stone" aria-hidden="true">
-                  {ROMAN[k]}
+                  {ROMAN[LESSON_LIST.indexOf(l)]}
                 </span>
                 <span className="road__text">
                   <b>{l.stop}</b>
@@ -282,7 +295,7 @@ function March({ initial = null, head }: { initial?: LessonId | null; head: Reac
             {locked}
           </p>
         ) : null}
-        {chapter === 1 || open_ ? (
+        {mapped || open_ ? (
           <div className="march-strip" aria-label={`Chapter ${ROMAN[chapter - 1]}, ${C.name}: ${passed} of ${stops.length} stops passed, ${total} of ${max} stitches`}>
             <span className="march-strip__ch">
               {ROMAN[chapter - 1]} · {C.name}
@@ -304,7 +317,7 @@ function March({ initial = null, head }: { initial?: LessonId | null; head: Reac
             </span>{" "}
             <span aria-hidden="true">→</span>
           </button>
-        ) : chapter === 1 ? (
+        ) : mapped && open_ ? (
           <p className="status">All {max} stitches of {C.name} earned. Tap any stop to replay it.</p>
         ) : null}
       </div>

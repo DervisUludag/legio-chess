@@ -33,9 +33,9 @@ async function open(theme, w, h, seed, extra = {}) {
   p.on("console", (m) => m.type() === "error" && !/502|ERR_|net::|Failed to load resource/.test(m.text()) && errors.push(`${theme}: ${m.text()}`));
   await p.goto(`${BASE}/?view=learn`);
   await p.waitForSelector(".chapters");
-  // Italia complete (and its card seen) opens on Gallia: go to the Italia map
-  if (!(await p.locator(".italia__base").count())) await p.locator(".chapter-tab").first().click();
-  await p.waitForSelector(".italia__base");
+  // Italia complete (and its card seen) opens on Gallia (its own map since the Gallia map): go to the Italia map
+  if (!(await p.locator(".march-map--italia").count())) await p.locator(".chapter-tab").first().click();
+  await p.waitForSelector(".march-map--italia .italia__base");
   await p.waitForFunction(() => document.querySelector(".italia__base")?.complete);
   return { ctx, p };
 }
@@ -100,8 +100,8 @@ const inView = (p, k) =>
   // reload: no second walk
   await p.goto(`${BASE}/?view=learn`); // (the URL drops ?view=learn once open)
   await p.waitForSelector(".chapters");
-  if (!(await p.locator(".italia__base").count())) await p.locator(".chapter-tab").first().click();
-  await p.waitForSelector(".italia__base");
+  if (!(await p.locator(".march-map--italia").count())) await p.locator(".chapter-tab").first().click();
+  await p.waitForSelector(".march-map--italia .italia__base");
   const d2 = await walkerAt(p);
   expect(nearest(d2) === 7, "reload walked again");
   report.push("VII passed: the walker walks the via from VII to VIII (walk.mp4), once");
@@ -142,8 +142,8 @@ const inView = (p, k) =>
   await p.screenshot({ path: `${OUT}dark-390-gallia.png` });
   await p.goto(`${BASE}/?view=learn`); // (the URL drops ?view=learn once open)
   await p.waitForSelector(".chapters");
-  if (!(await p.locator(".italia__base").count())) await p.locator(".chapter-tab").first().click();
-  await p.waitForSelector(".italia__base");
+  if (!(await p.locator(".march-map--italia").count())) await p.locator(".chapter-tab").first().click();
+  await p.waitForSelector(".march-map--italia .italia__base");
   await p.waitForTimeout(1500);
   expect(!(await p.locator('[role="dialog"][aria-labelledby="unlock-title"]').count()), "the unlock card showed twice");
   expect(await p.locator(".italia__gallia--lifted").count(), "fog back after a reload");

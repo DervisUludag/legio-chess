@@ -154,7 +154,10 @@ const xp = (p) => p.evaluate(() => Number(localStorage.getItem("legio.xp")) || 0
   const tab2 = await p.locator(".chapter-tab").nth(1).getAttribute("aria-label");
   expect(!/locked/.test(tab2), `chapter II still locked (${tab2})`);
   await p.locator(".chapter-tab").nth(1).click();
-  expect(/Alesia waits at the end/.test(await p.locator(".chapter-fog").textContent()), "chapter II: not open");
+  // Gallia has its own map now (scripts/gallia-map.mjs): open = XI is the next stop, the walker on it
+  await p.waitForSelector(".march-map--gallia .italia__base");
+  const g = await p.$$eval(".italia__stop img", (els) => els.map((e) => e.getAttribute("src").replace(/.*seal-/, "")));
+  expect(g[0] === "1-next.svg" && (await p.locator(".italia__walker").count()) === 1, `chapter II: not open (${g[0]})`);
   await p.screenshot({ path: `${OUT}dark-390-gallia-open.png`, fullPage: true });
   report.push("chapter II Gallia opens after the boss");
   await ctx.close();

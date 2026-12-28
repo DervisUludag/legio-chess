@@ -1,8 +1,9 @@
-// Chapter I's map (Astra, design-lab/astra-march/, the historically fixed Italia): a 390 × 1400 portrait scroll from
-// Rome up the via to the Alpine fort. Ten medallions on Astra's stop centres (route.json), each a native button in
+// A chapter's map (Astra, design-lab/astra-march/): a 390 × 1400 portrait scroll, stop 1 at the bottom. Chapter I is
+// Italia (Rome up the via to the Alpine fort), chapter II Gallia (the Rhone up to Alesia, Britannia across the Channel);
+// both share the route geometry, the walker and the mist, and differ in MAPS below (art, titles, storage keys). Ten medallions on Astra's stop centres (route.json), each a native button in
 // its state (locked / next / done / boss); the signifer stands above the current stop and walks the via to the next
 // one after a pass (getPointAtLength, smoothstep, four poses every 100 ms); the mist covers the road ahead and moves
-// up with him; a fade hides II · Gallia until the Alpine Pass is beaten, then lifts and the unlock card shows once.
+// up with him; a fade hides the next chapter until this chapter's boss is beaten, then lifts and the unlock card shows once.
 // Reduced motion: no walk, no wipe, no auto-pan easing, no pulse (the final state at once).
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ROMAN } from "./Ui";
@@ -10,7 +11,15 @@ import type { Lesson, LessonState } from "../lib/progress";
 
 const W = 390;
 const H = 1400;
-const BASE = "/march/italia/";
+const SHARED = "/march/italia/"; // the walker and the mist (Gallia's are the same files)
+
+export type MapChapter = 1 | 2;
+/** Per chapter: art folder, titles, the first stop's global number, and the storage keys (Italia's kept as shipped). */
+const MAPS: Record<MapChapter, { dir: string; name: string; title: string; next: string; nextName: string; from: number; seen: string; unlock: string; label: string }> = {
+  1: { dir: "/march/italia/", name: "Italia", title: "I · ITALIA", next: "II · GALLIA", nextName: "Gallia", from: 0, seen: "legio.marchSeen", unlock: "legio.marchUnlock2", label: "Chapter I, Italia: the road from Rome to the Alpine Pass" },
+  2: { dir: "/march/gallia/", name: "Gallia", title: "II · GALLIA", next: "III · BRITANNIA", nextName: "Britannia", from: 10, seen: "legio.marchSeen2", unlock: "legio.marchUnlock3", label: "Chapter II, Gallia: the road from the Rhone to Alesia" },
+};
+export const unlockSeen = (c: MapChapter) => localStorage.getItem(MAPS[c].unlock) === "1";
 /** Astra's stop centres and distances along the via (route.json), stop 1 at the bottom. */
 const ROUTE = [
   { x: 134, y: 1239, len: 0 },
@@ -27,18 +36,21 @@ const ROUTE = [
 const VIA =
   "M134,1239C135,1177,274,1200 269,1118C262,1057,141,1079 139,995C136,934,261,945 264,875C260,802,119,832 115,751C109,688,247,699 248,638C249,587,109,562 105,503C101,447,253,463 253,392C250,334,101,350 95,287C89,224,203,242 199,178";
 const REST = 32; // the walker stands this far above the stop centre (tapering to 0 while walking)
-const SEEN = "legio.marchSeen"; // the stop the walker last stood on (so a pass animates the walk once)
-const UNLOCK_SEEN = "legio.marchUnlock2";
 const pct = (v: number, of: number) => `${(v / of) * 100}%`;
 const smooth = (t: number) => t * t * (3 - 2 * t);
 const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 type StopView = { l: Lesson; state: LessonState; stitches: number };
 
-export function ItaliaMap({ stops, onOpen, onLocked, onEnterNext }: { stops: StopView[]; onOpen: (l: Lesson) => void; onLocked: (l: Lesson, k: number) => void; onEnterNext: () => void }) {
+export function MarchMap({ chapter, open = true, stops, onOpen, onLocked, onEnterNext }: { chapter: MapChapter; /** false: the chapter is still locked (no walker, all under mist) */ open?: boolean; stops: StopView[]; onOpen: (l: Lesson) => void; onLocked: (l: Lesson, k: number) => void; onEnterNext: () => void }) {
+  const M = MAPS[chapter];
+  const BASE = M.dir;
+  const SEEN = M.seen; // the stop the walker last stood on (so a pass animates the walk once)
+  const UNLOCK_SEEN = M.unlock;
+  const num = (k: number) => ROMAN[M.from + k];
   const cur = stops.findIndex((s) => s.state === "current");
-  // the walker's stop: the current one, or the boss once everything is passed
-  const here = cur >= 0 ? cur : stops.length - 1;
+  // the walker's stop: the current one, or the boss once everything is passed (the first stop while locked)
+  const here = !open ? 0 : cur >= 0 ? cur : stops.length - 1;
   const bossDone = stops[stops.length - 1].state === "done";
   const scroller = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLDivElement>(null);
@@ -65,6 +77,7 @@ export function ItaliaMap({ stops, onOpen, onLocked, onEnterNext }: { stops: Sto
 
   // the walk from the last seen stop to the current one, once per pass
   useEffect(() => {
+    if (!open) return;
     localStorage.setItem(SEEN, String(here));
     if (from === here) return;
     const p = path.current;
@@ -100,9 +113,9 @@ export function ItaliaMap({ stops, onOpen, onLocked, onEnterNext }: { stops: Sto
     };
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);
-  }, [from, here]);
+  }, [from, here, open, SEEN]);
 
-  // the boss beaten: the fade over Gallia lifts, then the unlock card shows once
+  // the boss beaten: the fade over the next chapter lifts, then the unlock card shows once
   useEffect(() => {
     if (!bossDone || localStorage.getItem(UNLOCK_SEEN) === "1") return;
     const t = setTimeout(() => setLifted(true), reduced() ? 0 : 300);
@@ -111,7 +124,7 @@ export function ItaliaMap({ stops, onOpen, onLocked, onEnterNext }: { stops: Sto
       clearTimeout(t);
       clearTimeout(u);
     };
-  }, [bossDone]);
+  }, [bossDone, UNLOCK_SEEN]);
   const closeUnlock = () => {
     localStorage.setItem(UNLOCK_SEEN, "1");
     setUnlock(false);
@@ -125,25 +138,25 @@ export function ItaliaMap({ stops, onOpen, onLocked, onEnterNext }: { stops: Sto
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [unlock]);
+  }, [unlock, UNLOCK_SEEN]);
 
   const sealOf = (k: number, st: LessonState) => `${BASE}seal-${k + 1}-${st === "done" ? "done" : st === "current" ? "next" : "locked"}.svg`;
   return (
-    <div className="italia">
+    <div className={`italia march-map--${M.name.toLowerCase()}`}>
       <div className="italia__scroll" ref={scroller}>
-        <div className={`italia__canvas${loaded ? "" : " italia__canvas--loading"}`} ref={canvas} role="group" aria-label="Chapter I, Italia: the road from Rome to the Alpine Pass">
+        <div className={`italia__canvas${loaded ? "" : " italia__canvas--loading"}`} ref={canvas} role="group" aria-label={M.label}>
           <img className="italia__base" src={`${BASE}base.webp`} alt="" width={780} height={2800} loading="lazy" decoding="async" onLoad={() => setLoaded(true)} />
           <svg className="italia__via" viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
             <path ref={path} d={VIA} fill="none" stroke="none" />
           </svg>
           {/* the road ahead under mist (the wash ends 324 above the walker's stop, the soft edge 504 above) */}
           <div className="italia__wash" style={{ height: pct(Math.max(0, mistY - 324), H) }} aria-hidden="true" />
-          <img className="italia__mist" src={`${BASE}mist.webp`} alt="" aria-hidden="true" style={{ top: pct(mistY - 504, H), height: pct(600, H) }} />
+          <img className="italia__mist" src={`${SHARED}mist.webp`} alt="" aria-hidden="true" style={{ top: pct(mistY - 504, H), height: pct(600, H) }} />
           <div className={`italia__gallia${lifted ? " italia__gallia--lifted" : ""}`} aria-hidden="true">
-            <span>II · GALLIA</span>
+            <span>{M.next}</span>
           </div>
           <p className="italia__cartouche" aria-hidden="true">
-            I · ITALIA
+            {M.title}
           </p>
           {stops.map((s, k) => {
             const p = ROUTE[k];
@@ -155,7 +168,7 @@ export function ItaliaMap({ stops, onOpen, onLocked, onEnterNext }: { stops: Sto
                   type="button"
                   className="italia__seal"
                   onClick={() => (s.state === "locked" ? onLocked(s.l, k) : onOpen(s.l))}
-                  aria-label={`${ROMAN[k]} ${s.l.stop}${boss ? " (boss)" : ""}: ${s.state === "done" ? "done" : s.state === "current" ? "current stop" : "locked"}, ${s.stitches} of ${s.l.max} stitches`}
+                  aria-label={`${num(k)} ${s.l.stop}${boss ? " (boss)" : ""}: ${s.state === "done" ? "done" : s.state === "current" ? "current stop" : "locked"}, ${s.stitches} of ${s.l.max} stitches`}
                 >
                   <img src={sealOf(k, s.state)} alt="" draggable={false} />
                 </button>
@@ -165,24 +178,26 @@ export function ItaliaMap({ stops, onOpen, onLocked, onEnterNext }: { stops: Sto
               </div>
             );
           })}
+          {open ? (
           <img
             className={`italia__walker${walker.walking ? " italia__walker--walking" : ""}`}
-            src={`${BASE}signifer-${walker.frame}.svg`}
+            src={`${SHARED}signifer-${walker.frame}.svg`}
             alt=""
             aria-hidden="true"
             style={{ left: pct(walker.x - 32, W), top: pct(walker.y - 86, H), transform: walker.flip ? "scaleX(-1)" : undefined }}
           />
+          ) : null}
         </div>
       </div>
       <p className="sr-only" aria-live="polite">
-        {walker.walking ? "" : cur >= 0 ? `The signifer stands at ${ROMAN[here]}, ${stops[here].l.stop}.` : ""}
+        {walker.walking || !open ? "" : cur >= 0 ? `The signifer stands at ${num(here)}, ${stops[here].l.stop}.` : ""}
       </p>
       {unlock ? (
         <div className="modal" role="dialog" aria-modal="true" aria-labelledby="unlock-title" onClick={(e) => e.target === e.currentTarget && closeUnlock()}>
           <div className="unlock-card">
             <img src={`${BASE}unlock.svg`} alt="" width={340} height={422} />
             <h2 id="unlock-title" className="sr-only">
-              Chapter unlocked: II Gallia. Italia complete, 10 of 10 stops.
+              Chapter unlocked: {ROMAN[chapter]} {M.nextName}. {M.name} complete, 10 of 10 stops.
             </h2>
             <button
               type="button"
@@ -193,7 +208,7 @@ export function ItaliaMap({ stops, onOpen, onLocked, onEnterNext }: { stops: Sto
                 onEnterNext();
               }}
             >
-              <span className="sr-only">Enter Gallia</span>
+              <span className="sr-only">Enter {M.nextName}</span>
             </button>
             <button type="button" className="unlock-card__close" onClick={closeUnlock} aria-label="Close">
               ×

@@ -1,4 +1,4 @@
-// Signifer's March, chapter I map assets (Astra, design-lab/astra-march/) → public/march/italia/:
+// Signifer's March map assets. Chapter I (Astra, design-lab/astra-march/) → public/march/italia/:
 // one seal per stop and state (Astra's locked / next / done seals with the stop's numeral; the boss seal locked,
 // next = without the padlock, done = with the gold check), the walker poses, the mist and the unlock card.
 // The base plate is re-encoded separately (WebP q 42, 780 × 2800 ≈ 286 KB):
@@ -47,3 +47,13 @@ copyFileSync(`${SRC}route.json`, `${OUT}route.json`);
 const via = read("via.svg").match(/ d="([^"]+)"/)[1];
 writeFileSync(`${OUT}via.json`, JSON.stringify({ d: via }));
 console.log(`seals, walker, mist, unlock card and route → ${OUT}`);
+
+// Chapter II (Astra, design-lab/astra-march/gallia/): her seals already carry XI–XX and the boss's next / done
+// states; the walker and the mist are Italia's byte for byte; the unlock card opens III · Britannia. The base plate:
+//   ~/.venvs/hc-geo/bin/python -c "from PIL import Image; Image.open('design-lab/astra-march/gallia/gallia-base.jpg').save('public/march/gallia/base.webp', quality=42, method=6)"
+const G = `${SRC}gallia/`;
+const GOUT = "public/march/gallia/";
+mkdirSync(GOUT, { recursive: true });
+for (const state of ["locked", "next", "done"]) for (let n = 1; n <= 10; n++) copyFileSync(`${G}seal-${n}-${state}.svg`, `${GOUT}seal-${n}-${state}.svg`);
+for (const f of ["unlock.svg", "route.json", "via.json"]) copyFileSync(G + f, GOUT + f);
+console.log(`Gallia seals, unlock card and route → ${GOUT}`);

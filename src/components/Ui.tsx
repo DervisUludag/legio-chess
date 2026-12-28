@@ -5,7 +5,12 @@ import { BATTLE_SHORTS, SHORTS } from "../lib/links";
 import { counts, type Board, type Color, type Kind } from "../lib/position";
 import { armyValue, fmtPts, usePointsSystem, setPointsSystem, type PointsSystem } from "../lib/values";
 
-export const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
+/** I … L (the March numbers its 50 stops straight through; ranks and chapters use the first ten). */
+export const ROMAN = Array.from({ length: 50 }, (_, i) => {
+  const n = i + 1;
+  const tens = ["", "X", "XX", "XXX", "XL", "L"][Math.floor(n / 10)];
+  return tens + ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX"][n % 10];
+});
 
 /** Text glyphs (U+FE0E keeps them from turning into emoji). Used only on flags and chips. */
 export const GLYPH: Record<Kind, string> = { K: "♚︎", Q: "♛︎", R: "♜︎", B: "♝︎", N: "♞︎", P: "♟︎" };
