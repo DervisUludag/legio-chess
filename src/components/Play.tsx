@@ -17,8 +17,19 @@ import { applyUci, endOf } from "../lib/sim";
 import { award } from "../lib/xp";
 import { createRoom, onlineAvailable } from "../lib/online";
 import type { Battle } from "../state";
+import { clearGame, loadGame, saveGame } from "../lib/playGame";
 
-type Props = { battle: Battle | null; startFrom: "standard" | "battle"; onBack?: () => void; initialLevel?: number; onOnline?: (code: string) => void; onIcons?: () => void };
+type Props = {
+  battle: Battle | null;
+  startFrom: "standard" | "battle";
+  /** Resume the saved game (if any) instead of opening a fresh setup. */
+  resume?: boolean;
+  /** Back to the editor; shown for a game started from a battle. */
+  onBack?: () => void;
+  initialLevel?: number;
+  onOnline?: (code: string) => void;
+  onIcons?: () => void;
+};
 type Outcome = { text: string; winner?: "w" | "b" } | null;
 type Mode = "engine" | "friend" | "online";
 
@@ -30,15 +41,22 @@ const PDEPTH_KEY = "legio.playDepth";
  * Play: against the opponent ladder (four beginner bots, then Stockfish levels I-X, or an exact depth under
  * Advanced) or a friend on the same device (pass & play, optional board flip every turn). Odds games: Stockfish
  * starts without its queen, a rook or a knight. Board first; settings in a compact panel.
+ * The game in progress is saved (src/lib/playGame.ts) and resumed when Play opens again: tab switches and reloads
+ * never end it; only New game / Change settings (or confirming a new game elsewhere) do.
  */
-export function Play({ battle, startFrom: initialStart, onBack, initialLevel, onOnline, onIcons }: Props) {
-  const [startFrom, setStartFrom] = useState<"standard" | "battle">(battle ? initialStart : "standard");
-  const [side, setSide] = useState<"w" | "b">("w");
-  const [odds, setOddsState] = useState<OddsId>(savedOdds);
+export function Play({ battle, startFrom: initialStart, resume = false, onBack, initialLevel, onOnline, onIcons }: Props) {
+  const [saved] = useState(() => (resume ? loadGame() : null));
+  const [startFrom, setStartFrom] = useState<"standard" | "battle">(saved?.startFrom ?? (battle ? initialStart : "standard"));
+  const [side, setSide] = useState<"w" | "b">(saved?.side ?? "w");
+  const [odds, setOddsState] = useState<OddsId>(() => (saved?.odds as OddsId | undefined) ?? savedOdds());
   const [mode, setModeState] = useState<Mode>(() => {
+    if (saved) return saved.mode;
     const m = localStorage.getItem(MODE_KEY);
     return m === "friend" || m === "online" ? m : "engine";
   });
+  // the started game's own start position and army names (fixed at Start)
+  const [gameFen, setGameFen] = useState<string | null>(saved?.startFen ?? null);
+  const [gameNames, setGameNames] = useState<[string, string] | null>(saved ? [saved.nameW, saved.nameB] : null);
   const [onlineColor, setOnlineColor] = useState<"w" | "b" | "random">("w");
   const [creating, setCreating] = useState("");
   const [canOnline, setCanOnline] = useState(false);
@@ -54,29 +72,29 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel, on
     };
   }, []);
   const [autoFlip, setAutoFlipState] = useState(() => localStorage.getItem(FLIP_KEY) === "1"); // off by default
-  const [flipped, setFlipped] = useState(false);
+  const [flipped, setFlipped] = useState(saved?.flipped ?? false);
   const ladder = useLadder();
   // the opponent of the game being played (fixed at Start, so the ladder moving at the end doesn't change it)
-  const [gameStep, setGameStep] = useState<number | null>(null);
+  const [gameStep, setGameStep] = useState<number | null>(saved?.gameStep ?? null);
   const [toast, setToast] = useState("");
-  const [ladderLine, setLadderLine] = useState("");
-  const [exactDepth, setExactDepthState] = useState<number>(() => Number(localStorage.getItem(PDEPTH_KEY)) || 0);
-  const [evalText, setEvalText] = useState("");
+  const [ladderLine, setLadderLine] = useState(saved?.ladderLine ?? "");
+  const [exactDepth, setExactDepthState] = useState<number>(() => saved?.exactDepth ?? (Number(localStorage.getItem(PDEPTH_KEY)) || 0));
+  const [evalText, setEvalText] = useState(saved?.evalText ?? "");
   // the engine's own scores, by ply (from White's side): its move searches, hints and draw checks. No extra search.
-  const [evals, setEvals] = useState<Record<number, number>>({});
-  const [started, setStarted] = useState(false);
-  const [uci, setUci] = useState<string[]>([]);
+  const [evals, setEvals] = useState<Record<number, number>>(saved?.evals ?? {});
+  const [started, setStarted] = useState(Boolean(saved));
+  const [uci, setUci] = useState<string[]>(saved?.uci ?? []);
   const [selected, setSelected] = useState<string | null>(null);
   const [thinking, setThinking] = useState(false);
-  const [hint, setHint] = useState<[string, string] | null>(null);
-  const [outcome, setOutcome] = useState<Outcome>(null);
+  const [hint, setHint] = useState<[string, string] | null>(saved?.hint ?? null);
+  const [outcome, setOutcome] = useState<Outcome>(saved?.outcome ?? null);
   const [note, setNote] = useState("");
   const [drawOffer, setDrawOffer] = useState<"w" | "b" | null>(null);
   const [confirm, setConfirm] = useState<"resign" | "restart" | null>(null);
-  const undos = useRef(0);
-  const paid = useRef(false);
+  const undos = useRef(saved?.undos ?? 0);
+  const paid = useRef(saved?.paid ?? false);
   /** This game moves the ladder (set at Start). */
-  const ladderGame = useRef(false);
+  const ladderGame = useRef(saved?.ladderGame ?? false);
   const engine = useRef<Engine | null>(null);
 
   const setMode = (m: Mode) => {
@@ -119,7 +137,11 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel, on
   const oddsOn = engineMode && startFrom === "standard" && odds !== "none";
   const oddsShort = ODDS.find((o) => o.id === odds)!.short;
   const baseFen = startFrom === "battle" && battle ? toFen(battle.board) : STANDARD_FEN.replace(" - - ", " KQkq - ");
-  const startFen = oddsOn ? oddsFen(baseFen, odds, side === "w" ? "b" : "w") : baseFen;
+  const setupFen = oddsOn ? oddsFen(baseFen, odds, side === "w" ? "b" : "w") : baseFen;
+  // a started game keeps its own start position (the editor may have changed the battle since)
+  const startFen = started && gameFen ? gameFen : setupFen;
+  const setupNames: [string, string] = startFrom === "battle" && battle ? [battle.nameA, battle.nameB] : ["White", "Black"];
+  const [nameW, nameB] = started && gameNames ? gameNames : setupNames;
 
   // The game is rebuilt from the move list, so undo is just "drop the last moves".
   const game = new Chess(startFen);
@@ -211,6 +233,36 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel, on
     } else if (oddsOn && ladder.on && !exactDepth) say("Odds game: the ladder doesn't move.");
   }, [started, friend, end, outcome, exactDepth, step, turn, side, oddsOn, oddsShort, ladder.on]);
 
+  // keep the game (vs the computer or a friend here) for the next time Play opens; the setup screen has none
+  useEffect(() => {
+    if (!started || online || !gameFen) {
+      if (!started) clearGame();
+      return;
+    }
+    saveGame({
+      v: 1,
+      startFen: gameFen,
+      startFrom,
+      nameW,
+      nameB,
+      mode: friend ? "friend" : "engine",
+      side,
+      odds,
+      exactDepth,
+      gameStep,
+      ladderGame: ladderGame.current,
+      uci,
+      evals,
+      outcome,
+      undos: undos.current,
+      paid: paid.current,
+      ladderLine,
+      hint,
+      evalText,
+      flipped,
+    });
+  }, [started, online, gameFen, startFrom, nameW, nameB, friend, side, odds, exactDepth, gameStep, uci, evals, outcome, ladderLine, hint, evalText, flipped]);
+
   const targets = selected ? game.moves({ square: selected as Square, verbose: true }).map((m) => m.to as string) : [];
 
   const tap = (sq: string) => {
@@ -263,6 +315,8 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel, on
     // the next opponent: the ladder's current step (it may have moved at the end of the last game)
     setGameStep(pickedStep);
     ladderGame.current = useLadderNow && !oddsOn && startFrom === "standard";
+    setGameFen(setupFen);
+    setGameNames(setupNames);
     setStarted(true);
     setFlipped(false);
   };
@@ -325,8 +379,6 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel, on
   const last = history.length ? ([history[history.length - 1].from, history[history.length - 1].to] as [string, string]) : null;
   const check = game.inCheck() ? (Object.entries(fromFen(game.fen())).find(([, p]) => p === `${turn}K`)?.[0] ?? null) : null;
 
-  const nameW = startFrom === "battle" && battle ? battle.nameA : "White";
-  const nameB = startFrom === "battle" && battle ? battle.nameB : "Black";
   const baseOrientation: "w" | "b" = friend ? (autoFlip && started ? turn : "w") : side;
   const orientation: "w" | "b" = flipped ? (baseOrientation === "w" ? "b" : "w") : baseOrientation;
 
@@ -613,7 +665,7 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel, on
             >
               Change settings
             </button>
-            {onBack ? (
+            {onBack && startFrom === "battle" ? (
               <IconBtn icon="back" onClick={onBack}>
                 Back to the battle
               </IconBtn>
@@ -694,7 +746,7 @@ export function Play({ battle, startFrom: initialStart, onBack, initialLevel, on
                 <button type="button" className="btn btn--ghost" onClick={restart}>
                   {confirm === "restart" ? "Tap again: end this game" : "New game"}
                 </button>
-                {onBack ? (
+                {onBack && startFrom === "battle" ? (
                   <IconBtn icon="back" className="btn--ghost" onClick={onBack}>
                     Back to the battle
                   </IconBtn>

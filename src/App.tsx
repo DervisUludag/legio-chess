@@ -22,10 +22,12 @@ import { useCloud } from "./lib/cloud";
 import { presence } from "./lib/social";
 import type { GameRecord } from "./lib/sim";
 import { battleFromPreset, readUrl, writeUrl, type Battle, type View } from "./state";
+import { clearGame, gameInProgress } from "./lib/playGame";
 
 type Tab = View | "learn" | "puzzles";
 // count/speed set: a quick start (a short's link, Home's Today's battle: 2 fast games); unset: the saved fight settings
-type SimRun = { key: number; autostart: boolean; count?: number; speed?: SpeedId; guess: "A" | "B" | null };
+// battle: the armies of this run (fixed when it starts, so editing the armies meanwhile never changes a running fight)
+type SimRun = { key: number; autostart: boolean; count?: number; speed?: SpeedId; guess: "A" | "B" | null; battle: Battle };
 
 export default function App() {
   const [initial] = useState(readUrl);
@@ -33,10 +35,21 @@ export default function App() {
   const [tab, setTab] = useState<Tab>(initial.view);
   const [prevTab, setPrevTab] = useState<Tab>("home");
   const [share, setShare] = useState<GameRecord[] | null | undefined>(undefined);
+  // the armies the share card shows: the fight's own (from its result) or the editor's
+  const [shareBattle, setShareBattle] = useState<Battle | null>(null);
   // A short's link (?battle=<slug>&watch=1) starts 2 fast games at once, with no pick and no setup.
-  const [sim, setSim] = useState<SimRun>(
-    initial.watch ? { key: 1, autostart: true, count: 2, speed: "fast", guess: null } : { key: 0, autostart: false, guess: null },
+  const [sim, setSim] = useState<SimRun>(() =>
+    initial.watch
+      ? { key: 1, autostart: true, count: 2, speed: "fast", guess: null, battle }
+      : { key: 0, autostart: false, guess: null, battle },
   );
+  // The fight screen stays mounted (hidden) once opened, so a running fight goes on and its result is still
+  // there after visiting another tab; the Battle tab returns to whichever of the editor / fight was shown last.
+  const [simMounted, setSimMounted] = useState(initial.view === "sim" || Boolean(initial.watch));
+  const [battleView, setBattleView] = useState<"build" | "sim">(initial.view === "sim" ? "sim" : "build");
+  // Play resumes the saved game unless a new one was asked for (and confirmed when a game was going on)
+  const [playResume, setPlayResume] = useState(true);
+  const [askNew, setAskNew] = useState<{ from: "standard" | "battle"; mode?: "online" } | null>(null);
   const [notice, setNotice] = useState(initial.notFound ? "That battle link is not known. Here is today's battle." : "");
   const [drawer, setDrawer] = useState(false);
   const [settingsAt, setSettingsAt] = useState<string | null>(initial.signin ? "account" : null);
@@ -60,23 +73,43 @@ export default function App() {
   };
 
   useEffect(() => {
-    writeUrl(battle, tab === "learn" || tab === "puzzles" ? "home" : tab, room ?? undefined);
+    writeUrl(tab === "sim" ? sim.battle : battle, tab === "learn" || tab === "puzzles" ? "home" : tab, room ?? undefined);
     window.scrollTo(0, 0);
-  }, [battle, tab, room]);
+  }, [battle, sim.battle, tab, room]);
 
   const go = (t: Tab) => {
     setPrevTab(tab);
     setTab(t);
+    if (t === "build" || t === "sim") setBattleView(t);
   };
-  const runSim = (autostart: boolean, guess: "A" | "B" | null = null, quick = false) => {
-    setSim((s) => ({ key: s.key + 1, autostart, guess, ...(quick ? { count: 2, speed: "fast" as const } : {}) }));
+  const runSim = (b: Battle, autostart: boolean, guess: "A" | "B" | null = null, quick = false) => {
+    setSim((s) => ({ key: s.key + 1, autostart, guess, battle: b, ...(quick ? { count: 2, speed: "fast" as const } : {}) }));
+    setSimMounted(true);
     go("sim");
+  };
+  /** The Play tab: back to the game in progress (an open online room first), else Play's setup. */
+  const resumePlay = () => {
+    if (room) return go("online");
+    setPlayResume(true);
+    go("play");
+  };
+  /** A new game on purpose ("Play it yourself", a friend's link game, New game after an online game). */
+  const newPlay = (from: "standard" | "battle", mode?: "online") => {
+    if (gameInProgress()) return setAskNew({ from, mode });
+    startNewPlay(from, mode);
+  };
+  const startNewPlay = (from: "standard" | "battle", mode?: "online") => {
+    setAskNew(null);
+    clearGame();
+    if (mode) localStorage.setItem("legio.playMode", mode);
+    setPlayFrom(from);
+    setPlayResume(false);
+    setPlayKey((k) => k + 1);
+    go("play");
   };
   const openPlay = (from: "standard" | "battle", level?: number) => {
     if (level) saveLevel(level);
-    setPlayFrom(from);
-    setPlayKey((k) => k + 1);
-    go("play");
+    newPlay(from);
   };
 
   const nav: { id: Tab; label: string; icon: IconId }[] = [
@@ -113,8 +146,9 @@ export default function App() {
         {tab === "home" && (
           <Home
             onWatch={(p, guess) => {
-              setBattle(battleFromPreset(p));
-              runSim(true, guess, true);
+              const b = battleFromPreset(p);
+              setBattle(b);
+              runSim(b, true, guess, true);
             }}
             onEdit={(p) => {
               setBattle(battleFromPreset(p));
@@ -128,8 +162,11 @@ export default function App() {
             battle={battle}
             setBattle={setBattle}
             onPlay={() => openPlay("battle")}
-            onRun={() => runSim(true)}
-            onShare={() => setShare(null)}
+            onRun={() => runSim(battle, true)}
+            onShare={() => {
+              setShareBattle(battle);
+              setShare(null);
+            }}
             onIcons={openIcons}
           />
         )}
@@ -138,7 +175,8 @@ export default function App() {
             key={`${playFrom}-${playKey}`}
             battle={battle}
             startFrom={playFrom}
-            onBack={playFrom === "battle" ? () => go("build") : undefined}
+            resume={playResume}
+            onBack={() => go("build")}
             onOnline={(code) => {
               setRoom(code);
               go("online");
@@ -146,18 +184,24 @@ export default function App() {
             onIcons={openIcons}
           />
         )}
-        {tab === "sim" && (
+        {tab === "sim" || simMounted ? (
+          <div hidden={tab !== "sim"}>
           <Simulate
             key={sim.key}
-            battle={battle}
+            battle={sim.battle}
+            visible={tab === "sim"}
             guess={sim.guess}
             autostart={sim.autostart}
             initialCount={sim.count}
             initialSpeed={sim.speed}
             onEdit={() => go("build")}
-            onShare={(g) => setShare(g)}
+            onShare={(g) => {
+              setShareBattle(sim.battle);
+              setShare(g);
+            }}
           />
-        )}
+          </div>
+        ) : null}
         {tab === "friends" && (
           <Friends
             initialCode={initial.friend}
@@ -165,8 +209,7 @@ export default function App() {
             onRoom={openRoom}
             onLinkGame={() => {
               // an offline friend: the existing share-link flow (Play › A friend online)
-              localStorage.setItem("legio.playMode", "online");
-              openPlay("standard");
+              newPlay("standard", "online");
             }}
           />
         )}
@@ -199,8 +242,9 @@ export default function App() {
               className={`tabbar__item${on ? " tabbar__item--on" : ""}`}
               aria-current={on ? "page" : undefined}
               onClick={() => {
-                if (n.id === "play") openPlay("standard");
+                if (n.id === "play") resumePlay();
                 else if (n.id === "learn") openFresh("learn");
+                else if (n.id === "build") go(battleView);
                 else go(n.id);
               }}
             >
@@ -218,7 +262,8 @@ export default function App() {
         onClose={() => setDrawer(false)}
         onNav={(t) => {
           setDrawer(false);
-          if (t === "play") openPlay("standard");
+          if (t === "play") resumePlay();
+          else if (t === "build") go(battleView);
           else if (t === "learn" || t === "puzzles") openFresh(t);
           else go(t);
         }}
@@ -226,7 +271,32 @@ export default function App() {
       />
       <RankUp />
       <InviteModal onRoom={openRoom} />
-      {share !== undefined ? <ShareModal battle={battle} games={share} onClose={() => setShare(undefined)} /> : null}
+      {share !== undefined ? <ShareModal battle={shareBattle ?? battle} games={share} onClose={() => setShare(undefined)} /> : null}
+      {askNew ? (
+        <div className="modal modal--sheet">
+          <div className="modal__body" role="alertdialog" aria-modal="true" aria-labelledby="newgame-title" aria-describedby="newgame-desc">
+            <h2 id="newgame-title">Start a new game?</h2>
+            <p id="newgame-desc" className="dim">
+              A game is in progress in Play. A new game ends it{askNew.from === "battle" ? " and starts from this battle" : ""}.
+            </p>
+            <div className="actions">
+              <button type="button" className="btn btn--primary" onClick={() => startNewPlay(askNew.from, askNew.mode)}>
+                <span>Start a new game</span>
+              </button>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => {
+                  setAskNew(null);
+                  resumePlay();
+                }}
+              >
+                Keep my game
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

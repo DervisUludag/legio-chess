@@ -26,6 +26,8 @@ type Props = {
   autostart?: boolean;
   initialCount?: number;
   initialSpeed?: SpeedId;
+  /** False while another tab is shown (the fight keeps running hidden). */
+  visible?: boolean;
 };
 
 
@@ -36,7 +38,7 @@ const wins = (name: string) => `${name} ${/s$/i.test(name) ? "win" : "wins"}`;
 type Frame = { kind: "move"; index: number; board: BoardMap; ply: number; last: [string, string] | null } | { kind: "end"; game: GameRecord };
 type Shown = { board: BoardMap; index: number; ply: number; last: [string, string] | null };
 
-export function Simulate({ battle, onEdit, onShare, guess, autostart, initialCount, initialSpeed }: Props) {
+export function Simulate({ battle, onEdit, onShare, guess, autostart, initialCount, initialSpeed, visible = true }: Props) {
   usePointsSystem();
   // this run's settings: the saved fight settings (src/lib/fight.ts), or a short's quick start (2 fast games);
   // a change here is saved too, so the editor's settings row stays in sync
@@ -169,7 +171,8 @@ export function Simulate({ battle, onEdit, onShare, guess, autostart, initialCou
     if (!skipped.current && !cancel.current) awardCapped("battle", "Battle watched", 5, 5);
     const firstDecisive = games.findIndex((g) => g.winner !== "draw");
     setGraphGame(firstDecisive >= 0 ? firstDecisive : 0);
-    window.scrollTo(0, 0);
+    // (not while hidden behind another tab: that page keeps its scroll)
+    if (visible) window.scrollTo(0, 0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [finished]);
 
