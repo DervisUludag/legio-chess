@@ -486,6 +486,21 @@ function Replay({ game, battle, onClose }: { game: GameRecord; battle: Battle; o
     return () => clearTimeout(t);
   }, [auto, ply, game.uci.length]);
 
+  // keyboard: ← / → step a move, Home / End jump (not while typing)
+  useEffect(() => {
+    const n = game.uci.length;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.altKey || e.ctrlKey || e.metaKey || (e.target as HTMLElement)?.closest?.("input, textarea, select, [contenteditable]")) return;
+      const to = e.key === "ArrowLeft" ? (p: number) => Math.max(0, p - 1) : e.key === "ArrowRight" ? (p: number) => Math.min(n, p + 1) : e.key === "Home" ? () => 0 : e.key === "End" ? () => n : null;
+      if (!to) return;
+      e.preventDefault();
+      setAuto(false);
+      setPly(to);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [game.uci.length]);
+
   // plates: army A (red) at the bottom, B (blue) at the top; the board turns so A always sits at the bottom
   const aColor: "w" | "b" = game.aIsWhite ? "w" : "b";
   const atEnd = ply >= game.uci.length;

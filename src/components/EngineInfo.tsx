@@ -1,8 +1,14 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 /** (i) button + panel: what depth, thinking time and the evaluation mean. Used in Battle and Play. */
 export function EngineInfo({ label = "How Stockfish thinks" }: { label?: string }) {
   const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
   return (
     <>
       <button type="button" className="info-btn" onClick={() => setOpen(true)} aria-haspopup="dialog">

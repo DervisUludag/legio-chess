@@ -116,6 +116,16 @@ export function ItaliaMap({ stops, onOpen, onLocked, onEnterNext }: { stops: Sto
     localStorage.setItem(UNLOCK_SEEN, "1");
     setUnlock(false);
   };
+  useEffect(() => {
+    if (!unlock) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      localStorage.setItem(UNLOCK_SEEN, "1");
+      setUnlock(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [unlock]);
 
   const sealOf = (k: number, st: LessonState) => `${BASE}seal-${k + 1}-${st === "done" ? "done" : st === "current" ? "next" : "locked"}.svg`;
   return (
