@@ -1,7 +1,11 @@
 import { IconBtn } from "./Icon";
-import { useReducer, useState } from "react";
+import { useEffect, useReducer, useState, type ReactNode } from "react";
 import { ScreenHead } from "./ScreenHead";
-import { ROMAN, ShortChip } from "./Ui";
+import { ROMAN, Seg, ShortChip } from "./Ui";
+import { SevenLamps } from "./Lamps";
+import { Training } from "./Training";
+import { Lessons } from "./LearnLessons";
+import { SEC_KEY, savedSec, type LearnSec } from "../lib/learnSec";
 import { CastlingLesson, EngineLesson, MovesLesson, NotationLesson, ValuesLesson } from "./LessonNotes";
 import { AugurStop, BattleStop, BridgeStop, CampStop, ForumStop, GateStop, MarchStop, OathStop, PayStop, SignalStop } from "./Stops";
 import { BossPlay } from "./BossPlay";
@@ -27,11 +31,54 @@ function lockedLine(n: number): string {
 const ALPS_FEN = "4k3/pp4pp/8/8/8/8/PP4PP/3QK3 w - - 0 1";
 
 /**
- * Learn: Signifer's March (docs/MARCH_PLAN.md): five chapters of ten stops. Chapter I is Astra's Italia map
+ * Learn is a hub (Derviş, option A, 28 Dec 2026): [ March ][ Puzzles ][ Lessons ] under the title. The last section
+ * is remembered (legio.learnSec); ?view=learn&sec=march|puzzles|lessons and the drawer rows open one directly.
+ * March = the campaign below; Puzzles = the Daily Puzzle, Seven Lamps and rated training; Lessons = the six
+ * lessons and the Chess Explained shorts (LearnLessons.tsx).
+ */
+export function Learn({ initial = null, section, onSection }: { initial?: LessonId | null; section?: LearnSec; onSection?: (s: LearnSec) => void }) {
+  const [sec, setSecState] = useState<LearnSec>(() => (initial ? "march" : section ?? savedSec()));
+  const setSec = (s: LearnSec) => {
+    setSecState(s);
+    onSection?.(s);
+  };
+  // the section shown last (a tap, a deep link or the drawer) is the one Learn opens on next time
+  useEffect(() => localStorage.setItem(SEC_KEY, sec), [sec]);
+  const head = (
+    <>
+      <ScreenHead title="Learn" />
+      <div className="learn-hub">
+        <Seg
+          label="Learn section"
+          value={sec}
+          onChange={setSec}
+          options={[
+            { id: "march", label: "March" },
+            { id: "puzzles", label: "Puzzles" },
+            { id: "lessons", label: "Lessons" },
+          ]}
+        />
+      </div>
+    </>
+  );
+  if (sec === "puzzles")
+    return (
+      <section className="view learn puzzles learn--puzzles">
+        {head}
+        <SevenLamps />
+        <Training />
+      </section>
+    );
+  if (sec === "lessons") return <Lessons head={head} />;
+  return <March initial={initial} head={head} />;
+}
+
+/**
+ * The March: Signifer's March (docs/MARCH_PLAN.md): five chapters of ten stops. Chapter I is Astra's Italia map
  * (ItaliaMap, the walking signifer and the mist); chapters II–V show their stops under fog until their maps exist.
  * Stitches = real completion. The daily puzzles (Seven Lamps) have their own screen (Puzzles in Lamps.tsx).
  */
-export function Learn({ initial = null }: { initial?: LessonId | null }) {
+function March({ initial = null, head }: { initial?: LessonId | null; head: ReactNode }) {
   const [open, setOpenState] = useState<LessonId | null>(initial);
   const [, refresh] = useReducer((n: number) => n + 1, 0);
   const [locked, setLocked] = useState("");
@@ -156,7 +203,7 @@ export function Learn({ initial = null }: { initial?: LessonId | null }) {
 
   return (
     <section className="view learn">
-      <ScreenHead title="Learn" />
+      {head}
       {grew ? (
         <p className="notice notice--inline march-grew" role="status">
           <span>

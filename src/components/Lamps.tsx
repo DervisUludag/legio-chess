@@ -1,7 +1,5 @@
 import { useReducer, useState } from "react";
-import { ScreenHead } from "./ScreenHead";
 import { PuzzleBoard } from "./PuzzleBoard";
-import { Training } from "./Training";
 
 import { lampState, lightToday, solveExtra, type Lamp } from "../lib/lamps";
 import { dailyPuzzle, PUZZLES } from "../lib/puzzles";
@@ -105,16 +103,5 @@ export function SevenLamps() {
         ) : null}
       </section>
     </div>
-  );
-}
-
-/** The puzzles screen (drawer "Puzzles", the Home card): the Daily Puzzle and Seven Lamps, then rated training. */
-export function Puzzles() {
-  return (
-    <section className="view puzzles">
-      <ScreenHead title="Puzzles" />
-      <SevenLamps />
-      <Training />
-    </section>
   );
 }

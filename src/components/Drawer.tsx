@@ -7,8 +7,8 @@ import { signOutCloud, useCloud } from "../lib/cloud";
 import { useSocial } from "../lib/social";
 import { RANKS, rankImg, rankProgress, useXp } from "../lib/xp";
 
-export type NavTarget = "home" | "build" | "play" | "learn" | "puzzles" | "friends";
-type Props = { open: boolean; current: string; onClose: () => void; onNav: (t: NavTarget) => void; onSettings: (section: string | null) => void };
+export type NavTarget = "home" | "build" | "play" | "learn" | "march" | "puzzles" | "friends";
+type Props = { open: boolean; current: string; /** Learn's section, for the March / Puzzles rows */ learnSec?: string; onClose: () => void; onNav: (t: NavTarget) => void; onSettings: (section: string | null) => void };
 
 const TABS: { id: NavTarget; label: string; icon: IconId }[] = [
   { id: "home", label: "Home", icon: "tab-home" },
@@ -30,7 +30,7 @@ const Row = ({ icon, children }: { icon: IconId; children: ReactNode }) => (
  * the channel, and the place where future add-ons live (Watch), so the tab bar stays at four tabs. The account row
  * is the drawer's footer, below the last item (it scrolls with the list on short screens).
  */
-export function Drawer({ open, current, onClose, onNav, onSettings }: Props) {
+export function Drawer({ open, current, learnSec, onClose, onNav, onSettings }: Props) {
   const { xp } = useXp();
   const cloud = useCloud();
   const { i } = rankProgress(xp);
@@ -87,10 +87,10 @@ export function Drawer({ open, current, onClose, onNav, onSettings }: Props) {
             </button>
           ))}
           <span className="drawer__rule" aria-hidden="true" />
-          <button type="button" className={current === "learn" ? "drawer__item--on" : ""} onClick={() => onNav("learn")} tabIndex={open ? 0 : -1}>
+          <button type="button" className={current === "learn" && learnSec === "march" ? "drawer__item--on" : ""} onClick={() => onNav("march")} tabIndex={open ? 0 : -1}>
             <Row icon="drawer-march">Signifer's March <em>50 stops</em></Row>
           </button>
-          <button type="button" className={current === "puzzles" ? "drawer__item--on" : ""} onClick={() => onNav("puzzles")} tabIndex={open ? 0 : -1}>
+          <button type="button" className={current === "learn" && learnSec === "puzzles" ? "drawer__item--on" : ""} onClick={() => onNav("puzzles")} tabIndex={open ? 0 : -1}>
             <Row icon="drawer-puzzles">Puzzles <em>Daily Puzzle</em></Row>
           </button>
           {cloud.status !== "off" ? (

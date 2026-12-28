@@ -12,7 +12,7 @@ import { IconGuide } from "./components/IconGuide";
 import { Builder } from "./components/Builder";
 import { Home } from "./components/Home";
 import { Learn } from "./components/Learn";
-import { Puzzles } from "./components/Lamps";
+import { LEARN_SECS, savedSec, type LearnSec } from "./lib/learnSec";
 import { Online } from "./components/Online";
 import { RankUp } from "./components/Rank";
 import { Play } from "./components/Play";
@@ -27,7 +27,7 @@ import type { GameRecord } from "./lib/sim";
 import { battleFromPreset, readUrl, writeUrl, type Battle, type View } from "./state";
 import { clearGame, gameInProgress } from "./lib/playGame";
 
-type Tab = View | "learn" | "puzzles";
+type Tab = View | "learn";
 // count/speed set: a quick start (a short's link, Home's Today's battle: 2 fast games); unset: the saved fight settings
 // battle: the armies of this run (fixed when it starts, so editing the armies meanwhile never changes a running fight)
 type SimRun = { key: number; autostart: boolean; count?: number; speed?: SpeedId; guess: "A" | "B" | null; battle: Battle };
@@ -35,7 +35,14 @@ type SimRun = { key: number; autostart: boolean; count?: number; speed?: SpeedId
 export default function App() {
   const [initial] = useState(readUrl);
   const [battle, setBattle] = useState<Battle>(initial.battle ?? battleFromPreset(PRESETS[0]));
-  const [tab, setTab] = useState<Tab>(initial.view);
+  // ?view=puzzles (old links) opens Learn › Puzzles; ?view=learn&sec=march|puzzles|lessons opens that section
+  const [tab, setTab] = useState<Tab>((initial.view as string) === "puzzles" ? "learn" : initial.view);
+  const [learnSec, setLearnSec] = useState<LearnSec>(() => {
+    const q = new URLSearchParams(window.location.search);
+    if (q.get("view") === "puzzles") return "puzzles";
+    const s = q.get("sec") as LearnSec | null;
+    return s && LEARN_SECS.includes(s) ? s : savedSec();
+  });
   const [prevTab, setPrevTab] = useState<Tab>("home");
   const [share, setShare] = useState<GameRecord[] | null | undefined>(undefined);
   // the armies the share card shows: the fight's own (from its result) or the editor's
@@ -71,14 +78,16 @@ export default function App() {
     setRoom(code);
     go("online");
   };
-  const openFresh = (t: "learn" | "puzzles") => {
+  /** Learn, fresh (its map, today's puzzle, the lesson list): in a given section, or the last one used. */
+  const openLearn = (sec: LearnSec = savedSec()) => {
+    setLearnSec(sec);
     setViewKey((k) => k + 1);
     setDrawer(false);
-    go(t);
+    go("learn");
   };
 
   useEffect(() => {
-    writeUrl(tab === "sim" ? sim.battle : battle, tab === "learn" || tab === "puzzles" ? "home" : tab, room ?? undefined);
+    writeUrl(tab === "sim" ? sim.battle : battle, tab === "learn" ? "home" : tab, room ?? undefined);
     window.scrollTo(0, 0);
   }, [battle, sim.battle, tab, room]);
 
@@ -161,7 +170,7 @@ export default function App() {
               setBattle(battleFromPreset(p));
               go("build");
             }}
-            onPuzzle={() => openFresh("puzzles")}
+            onPuzzle={() => openLearn("puzzles")}
             social={
               <LegionCard
                 onFriends={(board) => {
@@ -239,8 +248,7 @@ export default function App() {
             }}
           />
         )}
-        {tab === "learn" && <Learn key={viewKey} />}
-        {tab === "puzzles" && <Puzzles key={viewKey} />}
+        {tab === "learn" && <Learn key={viewKey} section={learnSec} onSection={setLearnSec} />}
         {tab === "online" && room ? (
           <Online
             key={room}
@@ -269,7 +277,7 @@ export default function App() {
               aria-current={on ? "page" : undefined}
               onClick={() => {
                 if (n.id === "play") resumePlay();
-                else if (n.id === "learn") openFresh("learn");
+                else if (n.id === "learn") openLearn();
                 else if (n.id === "build") go(battleView);
                 else go(n.id);
               }}
@@ -285,12 +293,15 @@ export default function App() {
       <Drawer
         open={drawer}
         current={tab === "sim" ? "build" : tab === "online" ? "play" : tab}
+        learnSec={learnSec}
         onClose={() => setDrawer(false)}
         onNav={(t) => {
           setDrawer(false);
           if (t === "play") resumePlay();
           else if (t === "build") go(battleView);
-          else if (t === "learn" || t === "puzzles") openFresh(t);
+          else if (t === "learn") openLearn();
+          else if (t === "march") openLearn("march");
+          else if (t === "puzzles") openLearn("puzzles");
           else go(t);
         }}
         onSettings={openSettings}
