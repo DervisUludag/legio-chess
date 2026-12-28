@@ -86,7 +86,7 @@ export function Home({ onWatch, onEdit, onPuzzle, play }: Props) {
       <article className="featured" aria-labelledby="featured-title">
         <div className="featured__head">
           <div className="featured__titles">
-            <span className="lab">Today's battle</span>
+            <span className="orn-lab">Today's battle</span>
             <h2 id="featured-title" className="display-h">
               {daily.title}
             </h2>
@@ -103,9 +103,13 @@ export function Home({ onWatch, onEdit, onPuzzle, play }: Props) {
           <Vexillum board={board} side="b" name={daily.b} budget={budget} lit={guess === "B"} seal={guess === "B"} onClick={() => pick("B")} pressed={guess === "B"} verb="Pick" />
           <VsMedal />
         </div>
-        <p className={`dim note${guess ? " note--pick" : ""}`} aria-live="polite">
-          {guess ? `Your pick · ${guess === "A" ? daily.a : daily.b}` : "Who wins? Tap a flag to pick."}
+        {/* the pick shows on the banner itself (glow, seal, the cloth swells); before it, an engraved cue */}
+        <p className={`pick-cue${guess ? " pick-cue--off" : ""}`} aria-hidden={guess ? true : undefined}>
+          <span className="pick-cue__text">Who wins? · Tap a flag</span>
         </p>
+        <span className="sr-only" aria-live="polite">
+          {guess ? `Your pick: ${guess === "A" ? daily.a : daily.b}` : ""}
+        </span>
         <div className="featured__go">
           <button type="button" className="btn btn--primary" onClick={() => onWatch(daily, guess)}>
             <span>Watch the fight</span> <span aria-hidden="true">→</span>
@@ -120,10 +124,10 @@ export function Home({ onWatch, onEdit, onPuzzle, play }: Props) {
       <button type="button" className="lamp-card" onClick={onPuzzle}>
         <LampIcon lamp={lamps.today} />
         <span className="lamp-card__text">
-          <span className="lab">Daily Puzzle · {lamps.streak}-day streak</span>
+          <span className="orn-lab">Daily Puzzle</span>
           <b>{lamps.today ? "Lamp lit. Well done." : pz.theme}</b>
           <span className="dim">
-            {lamps.inSpan} of 7 lamps lit
+            {lamps.inSpan} of 7 lamps lit · {lamps.streak}-day streak
           </span>
         </span>
         <span className="badge-go" aria-hidden="true">

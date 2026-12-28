@@ -1071,18 +1071,20 @@ button.drawer__account--out em { font-style: normal; color: var(--muted); font-s
 
 /* Home's Play card (under Today's battle, option A: the battle card's layout): title row with the dial or the game's
    thumbnail top right, one small line, the primary + two 52 px icon buttons */
-.play-card { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; background: var(--panel); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); }
+/* no box: the header sits above the button row like the battle card's, so the red primaries share one column
+   (same left edge; the last icon ends where the quill does) */
+.play-card { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); }
 .play-card__head { display: flex; align-items: flex-start; gap: 12px; }
 .play-card__titles { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-.play-card__titles .lab { font-family: var(--display); font-weight: 700; font-size: 19px; line-height: 22px; letter-spacing: 0.01em; color: var(--text); }
-.play-card__line { font-size: 14px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.play-card__line { font-size: 14px; line-height: 20px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.play-card__line b { font-family: var(--display); font-size: 17px; color: var(--text); }
+.play-card__key { font: 700 11px/1 var(--ui); letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent-text); margin-right: 2px; }
 .play-card__head .diff { flex: none; margin-top: 2px; }
 .play-card__thumb { flex: none; width: 56px; margin: -2px 0 -4px; }
 .play-card__thumb .frame--small { padding: 2px; }
 .featured__go.play-card__go { grid-template-columns: minmax(0, 1fr) auto auto; }
 .play-card__go .btn--primary { min-width: 0; }
 .play-card__go .btn--primary > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-html[data-metal] .play-card { background: var(--metal-plate); }
 
 /* Drawer rows: a 24 px icon (Astra, design-lab/astra-drawer-icons) left of the label; the gold active row keeps its ink */
 .drawer__list > button, .drawer__list > a, .drawer__soon { justify-content: flex-start; gap: 12px; }
@@ -1131,3 +1133,20 @@ html[data-metal]:is([data-theme="light"], [data-theme="ice"], [data-theme="bloss
 .play-card__go .btn--primary { padding: 0 12px; }
 /* 360: "Continue the game" → "Continue" (the card's title already says "Your game") */
 @media (max-width: 370px) { .play-card__long { display: none; } }
+
+/* Card labels as title ornaments (Derviş, 27 Dec 2026): small caps in the display font between two gold
+   line-and-diamond flourishes (Today's battle, Play, Daily Puzzle) */
+.orn-lab { align-self: flex-start; display: inline-flex; align-items: center; gap: 7px; font: 700 12px/16px var(--display); letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent-text); white-space: nowrap; }
+.orn-lab::before, .orn-lab::after { content: ""; flex: none; width: 22px; height: 8px; background: currentColor; opacity: 0.85; -webkit-mask: var(--orn) center / contain no-repeat; mask: var(--orn) center / contain no-repeat; }
+.orn-lab::before { --orn: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 8'%3E%3Cpath d='M0 4h14' stroke='%23000' stroke-width='1.2' stroke-opacity='.7'/%3E%3Cpath d='M18 .8 21.2 4 18 7.2 14.8 4z'/%3E%3C/svg%3E"); }
+.orn-lab::after { --orn: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 8'%3E%3Cpath d='M8 4h14' stroke='%23000' stroke-width='1.2' stroke-opacity='.7'/%3E%3Cpath d='M4 .8 7.2 4 4 7.2 .8 4z'/%3E%3C/svg%3E"); }
+.lamp-card__text .orn-lab { margin-bottom: 2px; }
+
+/* "Who wins? · Tap a flag": an engraved plaque under the banners; it keeps its place (hidden) after a pick */
+.pick-cue { margin: 0; display: flex; justify-content: center; }
+.pick-cue__text { display: inline-flex; align-items: center; gap: 10px; padding: 6px 14px; font: 700 12px/16px var(--display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent-text); background: color-mix(in srgb, var(--panel) 92%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 60%, transparent), inset 0 0 0 3px color-mix(in srgb, var(--panel) 92%, transparent), inset 0 0 0 4px color-mix(in srgb, var(--accent) 30%, transparent); animation: cue-in 0.5s ease-out both; }
+.pick-cue__text::before, .pick-cue__text::after { content: ""; width: 5px; height: 5px; background: currentColor; transform: rotate(45deg); }
+html[data-metal] .pick-cue__text { background: var(--metal-plate); box-shadow: inset 0 0 0 1px var(--metal-rim-mid), inset 0 0 0 3px transparent, inset 0 0 0 4px color-mix(in srgb, var(--metal-rim-lo) 70%, transparent), 0 2px 5px #0006; }
+.pick-cue--off { visibility: hidden; }
+@keyframes cue-in { from { opacity: 0; transform: translateY(3px); } }
+@media (prefers-reduced-motion: reduce) { .pick-cue__text { animation: none; } }

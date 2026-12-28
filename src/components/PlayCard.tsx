@@ -24,11 +24,11 @@ type Props = {
 
 export function PlayCard({ room, onContinue, onPlayNow, onSettings, onFriend }: Props) {
   const ladder = useLadder();
-  const card = (lab: string, line: string, mark: ReactNode, go: ReactNode, onGo: () => void, game = false) => (
+  const card = (lab: string, line: ReactNode, mark: ReactNode, go: ReactNode, onGo: () => void, game = false) => (
     <article className={`play-card${game ? " play-card--game" : ""}`} aria-labelledby="play-card-title">
       <div className="play-card__head">
         <div className="play-card__titles">
-          <span className="lab" id="play-card-title">
+          <span className="orn-lab" id="play-card-title">
             {lab}
           </span>
           <span className="play-card__line">{line}</span>
@@ -45,7 +45,9 @@ export function PlayCard({ room, onContinue, onPlayNow, onSettings, onFriend }: 
     </article>
   );
 
-  if (room) return card("Online game", `Room ${room} · with your friend`, null, "Rejoin", onContinue);
+  const key = (k: string) => <span className="play-card__key">{k}</span>;
+  if (room)
+    return card("Online game", <>{key("Room")} <b>{room}</b> · with your friend</>, null, "Rejoin", onContinue);
 
   const g = loadGame();
   if (g && !g.outcome) {
@@ -63,7 +65,9 @@ export function PlayCard({ room, onContinue, onPlayNow, onSettings, onFriend }: 
       );
       return card(
         "Your game",
-        `vs ${opp} · Move ${c.moveNumber()} · ${whose}`,
+        <>
+          {key("vs")} <b>{opp}</b> · Move {c.moveNumber()} · {whose}
+        </>,
         thumb,
         <>
           Continue<span className="play-card__long"> the game</span>
@@ -76,5 +80,13 @@ export function PlayCard({ room, onContinue, onPlayNow, onSettings, onFriend }: 
 
   const step = ladder.on ? ladder.state.step : ladder.manual;
   const S = STEPS[step];
-  return card("Play Stockfish", `${ladder.on ? "Next" : "Opponent"}: ${S.beginner ? S.name : `Stockfish ${S.name}`} · ${S.hint}`, <DifficultyMark kind="dial" step={step} />, "Play now", onPlayNow);
+  return card(
+    "Play Stockfish",
+    <>
+      {key(ladder.on ? "Next" : "Opponent")} <b>{S.beginner ? S.name : `Stockfish ${S.name}`}</b> · {S.hint}
+    </>,
+    <DifficultyMark kind="dial" step={step} />,
+    "Play now",
+    onPlayNow,
+  );
 }
