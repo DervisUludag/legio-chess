@@ -5,31 +5,17 @@ import { ROMAN, ShortChip } from "./Ui";
 import { CastlingLesson, EngineLesson, MovesLesson, NotationLesson, ValuesLesson } from "./LessonNotes";
 import { AugurStop, BattleStop, CampStop, ForumStop, GateStop, MarchStop, OathStop, PayStop, SignalStop } from "./Stops";
 import { BossPlay } from "./BossPlay";
+import { ItaliaMap } from "./ItaliaMap";
 import { CHAPTERS, chapterOpen, chapterStitches, chapterStops, LESSON_LIST, marchState, stitchesOf, type Lesson, type LessonId } from "../lib/progress";
 
 /** The Alpine Pass (chapter I boss): K+Q+pawns vs K+pawns against Tiro, mate within 40 moves. */
 const ALPS_FEN = "4k3/pp4pp/8/8/8/8/PP4PP/3QK3 w - - 0 1";
 
 /**
- * Learn: Signifer's March (docs/MARCH_PLAN.md): five chapters of ten stops. Chapter I's first six stops sit on Astra's
- * valley map, stops VII–X continue below it as a road list until the chapter map arrives; chapters II–V show their
- * stops under fog. Stitches = real completion.
- * The daily puzzles (Seven Lamps) have their own screen (Puzzles in Lamps.tsx). Map coordinates come from the 390 × 702 art band (scripts/game-art.mjs).
+ * Learn: Signifer's March (docs/MARCH_PLAN.md): five chapters of ten stops. Chapter I is Astra's Italia map
+ * (ItaliaMap, the walking signifer and the mist); chapters II–V show their stops under fog until their maps exist.
+ * Stitches = real completion. The daily puzzles (Seven Lamps) have their own screen (Puzzles in Lamps.tsx).
  */
-const SPOTS = [
-  { x: 86, y: 606, k: 1.04, dx: 87 },
-  { x: 284, y: 528, k: 1, dx: -83 },
-  { x: 112, y: 445, k: 1, dx: 82 },
-  { x: 247, y: 346, k: 1.05, dx: -86 },
-  { x: 96, y: 269, k: 0.88, dx: 79 },
-  { x: 224, y: 218, k: 0.83, dx: 78 },
-];
-const MAP_W = 390;
-const MAP_TOP = 58;
-const MAP_H = 702;
-const px = (x: number) => `${(x / MAP_W) * 100}%`;
-const py = (y: number) => `${((y - MAP_TOP) / MAP_H) * 100}%`;
-
 export function Learn({ initial = null }: { initial?: LessonId | null }) {
   const [open, setOpenState] = useState<LessonId | null>(initial);
   const [, refresh] = useReducer((n: number) => n + 1, 0);
@@ -117,10 +103,7 @@ export function Learn({ initial = null }: { initial?: LessonId | null }) {
   const stops = chapterStops(chapter);
   const total = stops.reduce((t, l) => t + stateOf(l).stitches, 0);
   const max = chapterStitches(chapter);
-  const mapStops = stops.slice(0, SPOTS.length);
-  const cur = mapStops.findIndex((l) => stateOf(l).state === "current");
-  // the signifer stands on the current map stone, or the last one once the road continues below the map
-  const token = cur >= 0 ? cur : mapStops.length - 1;
+  const passed = stops.filter((l) => stateOf(l).state === "done").length;
   // Continue: the first stop not passed in this chapter; once all pass, the first with stitches still to earn.
   const cont = stops.find((l) => stateOf(l).state === "current") ?? stops.find((l) => l.ready !== false && stateOf(l).stitches < l.max);
   const open_ = chapterOpen(chapter);
@@ -162,55 +145,15 @@ export function Learn({ initial = null }: { initial?: LessonId | null }) {
         })}
       </nav>
       {chapter === 1 ? (
-        <div className="march" role="group" aria-label={`Signifer's March, chapter I, ${C.name}: stops I to VI`}>
-          <img className="march__art" src="/game/march.webp" alt="" width={780} height={1404} />
-          <h2 className="march__title">
-            {C.name} <span>· {C.sub}</span>
-          </h2>
-          {SPOTS.map((p, i) =>
-            stateOf(mapStops[i]).state === "locked" ? <span key={`f${i}`} className="march__fog" style={{ left: px(p.x), top: py(p.y) }} aria-hidden="true" /> : null,
-          )}
-          {SPOTS.map((p, i) => {
-            const l = mapStops[i];
-            const st = stateOf(l);
-            const on = i === token && st.state !== "locked";
-            const size = (64 / MAP_W) * 100 * p.k * (on ? 1.2 : 1);
-            const art = st.state === "done" && !on ? "done" : st.state === "locked" ? "locked" : "on";
-            return (
-              <button
-                key={l.id}
-                type="button"
-                className={`march__stop march__stop--${st.state}${on ? " march__stop--here" : ""}`}
-                style={{ left: px(p.x), top: py(p.y), width: `${size}%` }}
-                onClick={() => tapStop(l)}
-                aria-label={stopLabel(l, i)}
-              >
-                <img src={`/game/stop-${i + 1}-${art}.webp`} alt="" draggable={false} />
-              </button>
-            );
-          })}
-          {SPOTS.map((p, i) => (
-            <span
-              key={`l${i}`}
-              className={`march__label march__label--${stateOf(mapStops[i]).state}`}
-              style={{ left: px(p.x + p.dx), top: py(p.y + 1) }}
-              aria-hidden="true"
-            >
-              {mapStops[i].stop}
-            </span>
-          ))}
-          <img
-            className="march__knight"
-            src="/game/signifer.webp"
-            alt=""
-            key={token}
-            style={{
-              left: px(SPOTS[token].x - 46),
-              top: py(SPOTS[token].y - 116),
-              width: px(104),
-            }}
-          />
-        </div>
+        <ItaliaMap
+          stops={stops.map((l) => ({ l, state: stateOf(l).state, stitches: stateOf(l).stitches }))}
+          onOpen={(l) => setOpen(l.id as LessonId)}
+          onLocked={(l) => tapStop(l)}
+          onEnterNext={() => {
+            setChapter(2);
+            setLocked("");
+          }}
+        />
       ) : (
         <div className={`chapter-fog${open_ ? "" : " chapter-fog--locked"}`}>
           <h2 className="display-h">
@@ -221,8 +164,9 @@ export function Learn({ initial = null }: { initial?: LessonId | null }) {
           </p>
         </div>
       )}
-      <ol className={`road${chapter === 1 ? " road--after-map" : " road--fog"}`} aria-label={chapter === 1 ? "The road continues: stops VII to X" : `${C.name}: ten stops`} start={chapter === 1 ? SPOTS.length + 1 : 1}>
-        {(chapter === 1 ? stops.slice(SPOTS.length) : stops).map((l) => {
+      {chapter === 1 ? null : (
+      <ol className="road road--fog" aria-label={`${C.name}: ten stops`}>
+        {stops.map((l) => {
           const k = stops.indexOf(l);
           const st = stateOf(l);
           return (
@@ -242,6 +186,7 @@ export function Learn({ initial = null }: { initial?: LessonId | null }) {
           );
         })}
       </ol>
+      )}
       <div className="march-foot">
         {locked ? (
           <p className="notice notice--inline" role="status">
@@ -249,11 +194,18 @@ export function Learn({ initial = null }: { initial?: LessonId | null }) {
           </p>
         ) : null}
         {chapter === 1 || open_ ? (
-          <div className="banner-bar" aria-label={`${total} of ${max} stitches in ${C.name}`}>
-            <span>
-              {C.name} · {total} / {max} stitches
+          <div className="march-strip" aria-label={`Chapter ${ROMAN[chapter - 1]}, ${C.name}: ${passed} of ${stops.length} stops passed, ${total} of ${max} stitches`}>
+            <span className="march-strip__ch">
+              {ROMAN[chapter - 1]} · {C.name}
             </span>
-            <StitchRow n={total} max={max} />
+            <span className="march-strip__chev" aria-hidden="true">
+              {stops.map((l) => (
+                <i key={l.id} className={stateOf(l).state === "done" ? "on" : ""} />
+              ))}
+            </span>
+            <span className="march-strip__n">
+              {passed} / {stops.length} stops
+            </span>
           </div>
         ) : null}
         {cont ? (

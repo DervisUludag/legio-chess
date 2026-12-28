@@ -1248,3 +1248,45 @@ html[data-metal] .chapter-tab--on { background: var(--metal-active); box-shadow:
 .pack--on { background: var(--active-bg); color: var(--active-fg); }
 .pack--on .dim { color: inherit; opacity: 0.85; }
 html[data-metal] .pack--on { background: var(--metal-active); box-shadow: var(--metal-bevel-active), inset 0 0 0 1.5px var(--gold-line); }
+
+/* Chapter I map (Astra's Italia scroll, 390 × 1400 design units; --u = one design unit) */
+.italia { margin: 0 -20px; position: relative; }
+.italia__scroll { height: clamp(340px, calc(100dvh - 340px), 620px); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; box-shadow: inset 0 0 0 3px var(--accent), inset 0 0 0 5px color-mix(in srgb, var(--accent) 30%, transparent); border-radius: 2px; scrollbar-width: none; }
+.italia__scroll::-webkit-scrollbar { display: none; }
+.italia__canvas { position: relative; width: 100%; aspect-ratio: 390 / 1400; container-type: inline-size; --u: calc(100cqw / 390); background: #d9c697; }
+.italia__canvas--loading { background: linear-gradient(180deg, #cdb98a, #e3d2a6 40%, #cdb98a) 0 0 / 100% 300px; animation: skel 1.4s linear infinite; }
+.italia__base { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.italia__via { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.italia__wash { position: absolute; left: 0; right: 0; top: 0; background: rgb(228 229 210 / 78%); pointer-events: none; }
+.italia__mist { position: absolute; left: 0; width: 100%; pointer-events: none; }
+.italia__gallia { position: absolute; left: 0; right: 0; top: 0; height: calc(var(--u) * 115); display: grid; place-items: start center; padding-top: calc(var(--u) * 26); background: linear-gradient(180deg, rgb(232 233 216 / 96%), rgb(232 233 216 / 70%) 60%, transparent); pointer-events: none; transition: opacity 0.9s ease, transform 0.9s ease; }
+.italia__gallia span { font: 700 calc(var(--u) * 14) / 1 Georgia, serif; letter-spacing: 0.18em; color: #453d31; text-shadow: 0 1px 0 #fff8e2; }
+.italia__gallia--lifted { background: linear-gradient(180deg, rgb(232 233 216 / 0%), transparent); }
+.italia__cartouche { position: absolute; left: 0; right: 0; top: calc(var(--u) * 1318); margin: 0; text-align: center; font: 700 calc(var(--u) * 26) / 1 Georgia, serif; letter-spacing: 0.09em; color: #f6d77e; text-shadow: 0 2px 0 #280e0b, 0 0 6px #280e0b; pointer-events: none; }
+.italia__stop { position: absolute; width: 0; height: 0; z-index: 3; }
+.italia__seal { position: absolute; left: 0; top: 0; width: max(52px, calc(var(--u) * 56)); height: max(52px, calc(var(--u) * 56)); transform: translate(-50%, -50%); padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+.italia__seal img { position: absolute; left: 50%; top: 50%; width: calc(var(--u) * 104); height: calc(var(--u) * 104); transform: translate(-50%, -50%); pointer-events: none; }
+.italia__stop--boss .italia__seal img { width: calc(var(--u) * 116); height: calc(var(--u) * 116); }
+.italia__seal:focus-visible { outline: 3px solid #fff1a7; outline-offset: 3px; }
+.italia__stop--current .italia__seal::before { content: ""; position: absolute; inset: -40%; border-radius: 50%; background: radial-gradient(circle, rgb(255 246 190 / 55%), rgb(252 182 57 / 22%) 45%, transparent 70%); }
+@media (prefers-reduced-motion: no-preference) { .italia__stop--current .italia__seal::before { animation: halo 2s ease-in-out infinite; } }
+@keyframes halo { 0%, 100% { transform: scale(0.99); } 50% { transform: scale(1.24); } }
+.italia__plate { position: absolute; top: 0; transform: translateY(-50%); white-space: nowrap; padding: calc(var(--u) * 4) calc(var(--u) * 11); border-radius: calc(var(--u) * 7); font: 700 calc(var(--u) * 13.25) / 1.1 Georgia, serif; color: #39200f; background: linear-gradient(180deg, #fff4d2, #edd29a 55%, #e2bf7c); box-shadow: inset 0 0 0 1px #6b4519, inset 0 0 0 2.5px #fff3cc, 0 2px 3px rgb(40 14 11 / 45%); pointer-events: none; }
+.italia__plate--right { left: calc(var(--u) * 38); }
+.italia__plate--left { right: calc(var(--u) * 38); }
+.italia__stop--current .italia__plate { color: #fff1c7; background: linear-gradient(180deg, #a8283b, #8f1c2e 55%, #6d1220); box-shadow: inset 0 0 0 1px #3a0a10, inset 0 0 0 2.5px #e8c46a, 0 2px 4px rgb(40 14 11 / 55%); }
+.italia__stop--locked .italia__plate { color: #4a3a2a; }
+.italia__walker { position: absolute; z-index: 4; width: calc(var(--u) * 64); height: calc(var(--u) * 88); transform-origin: 50% 97.7%; pointer-events: none; filter: drop-shadow(0 3px 2px rgb(40 14 11 / 45%)); }
+/* the progress strip under the map: chapter, one chevron per stop passed, "6 / 10 stops" */
+.march-strip { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 14px; margin: 0 -20px; background: var(--surface); box-shadow: inset 0 1px var(--accent), inset 0 -1px color-mix(in srgb, var(--accent) 40%, transparent); }
+.march-strip__ch { font: 700 12px/1 var(--display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent-text); white-space: nowrap; }
+.march-strip__chev { flex: 1; display: flex; justify-content: center; gap: 3px; }
+.march-strip__chev i { width: 9px; height: 12px; background: currentColor; color: color-mix(in srgb, var(--muted) 45%, transparent); clip-path: polygon(0 0, 50% 0, 100% 50%, 50% 100%, 0 100%, 50% 50%); }
+.march-strip__chev i.on { color: var(--accent-text); background: linear-gradient(180deg, #fffce2, #ffe19a 45%, #e9ba65); }
+.march-strip__n { font-size: 14px; font-weight: 700; color: var(--text); white-space: nowrap; }
+/* the Gallia unlock card (Astra's art; the real button sits over the painted one) */
+.unlock-card { position: relative; width: min(340px, 92vw); }
+.unlock-card img { width: 100%; height: auto; display: block; }
+.unlock-card__go { position: absolute; left: 10%; width: 80%; top: 78.5%; height: 11%; border: 0; border-radius: 6px; background: none; cursor: pointer; }
+.unlock-card__go:focus-visible { outline: 3px solid #fff1a7; outline-offset: 2px; }
+.unlock-card__close { position: absolute; right: 6px; top: 6px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgb(18 7 8 / 55%); color: #f0d27a; font-size: 24px; cursor: pointer; }
