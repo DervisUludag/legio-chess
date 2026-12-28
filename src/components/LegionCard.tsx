@@ -1,12 +1,17 @@
-// Home's "Legion" card (Derviş, 27 Dec 2026), where All battles used to be: friends with presence and this week's
-// friends board (top 3 + your line), or the first-friend step with your code, or a sign-in prompt. Fetched after
-// Home has painted (a skeleton meanwhile), quietly hidden on an error. Usernames only; the only friend code shown
-// is your own.
+// Home's "Legion" card (Derviş, 27 / 28 Dec 2026) in the Play card's layout: "— LEGION —" with a Friends | Global
+// toggle (remembered), friends as one row of round chips with presence, a board table (# · name · value; top 3 and
+// your row) inside the card's panel, then the button row in the battle card's column. Friends = XP this week;
+// Global = the opt-in global board, this week's wins (as the Friends screen opens it), with a "Show me" switch when
+// you are hidden. Or the first-friend step with your code, or a sign-in prompt. Fetched after Home has painted (a
+// skeleton meanwhile), quietly hidden on an error. Usernames only; the only friend code shown is your own.
 import { useEffect, useState, type ReactNode } from "react";
 import { IconBtn } from "./Icon";
 import { useCloud } from "../lib/cloud";
 import { remember } from "../lib/online";
-import { friendLink, getBoard, getFriends, invite, useSocial, type BoardRow, type FriendsData } from "../lib/social";
+import { friendLink, getBoard, getFriends, getGlobal, invite, setGlobalShown, useSocial, type BoardRow, type FriendsData, type GlobalBoard } from "../lib/social";
+
+const SCOPE_KEY = "legio.legionScope";
+type Scope = "friends" | "global";
 
 type Props = {
   onFriends: (board?: "global") => void;
@@ -22,6 +27,23 @@ export function LegionCard({ onFriends, onAccount, onRoom }: Props) {
   const [failed, setFailed] = useState(false);
   const [msg, setMsg] = useState("");
   const [copied, setCopied] = useState(false);
+  const [scope, setScopeState] = useState<Scope>(() => (localStorage.getItem(SCOPE_KEY) === "global" ? "global" : "friends"));
+  const setScope = (v: Scope) => {
+    setScopeState(v);
+    localStorage.setItem(SCOPE_KEY, v);
+  };
+  const [global, setGlobal] = useState<GlobalBoard | null | "error">(null);
+  const [gVer, setGVer] = useState(0);
+  useEffect(() => {
+    if (!named || scope !== "global") return;
+    let live = true;
+    getGlobal("week")
+      .then((r) => live && setGlobal(r.ok ? r.data : "error"))
+      .catch(() => live && setGlobal("error"));
+    return () => {
+      live = false;
+    };
+  }, [named, scope, gVer]);
 
   useEffect(() => {
     if (!named) return;
@@ -49,8 +71,8 @@ export function LegionCard({ onFriends, onAccount, onRoom }: Props) {
 
   if (cloud.status === "off" || failed) return null;
   const shell = (body: ReactNode, go: ReactNode, busy = false) => (
-    <section className={`legion-card${busy ? " legion-card--busy" : ""}`} aria-labelledby="legion-title" aria-busy={busy || undefined}>
-      {body}
+    <section className={`play-card legion-card${busy ? " legion-card--busy" : ""}`} aria-labelledby="legion-title" aria-busy={busy || undefined}>
+      <div className="play-card__head legion-card__panel">{body}</div>
       {go}
       <p className="legion-card__msg" role="status" aria-live="polite">
         {msg}
@@ -62,7 +84,7 @@ export function LegionCard({ onFriends, onAccount, onRoom }: Props) {
     shell(
       <>
         <span className="orn-lab" id="legion-title">
-          Friends
+          Legion
         </span>
         <div className="legion-skel" aria-hidden="true">
           <span />
@@ -81,9 +103,9 @@ export function LegionCard({ onFriends, onAccount, onRoom }: Props) {
     return shell(
       <div className="legion-card__head">
         <span className="orn-lab" id="legion-title">
-          Friends &amp; board
+          Legion
         </span>
-        <span className="play-card__line">Play your friends and climb the weekly board.</span>
+        <span className="play-card__line legion-card__wrap">Play your friends and climb the weekly board.</span>
       </div>,
       <div className="featured__go">
         <button type="button" className="btn btn--primary" onClick={onAccount}>
@@ -97,9 +119,9 @@ export function LegionCard({ onFriends, onAccount, onRoom }: Props) {
     return shell(
       <div className="legion-card__head">
         <span className="orn-lab" id="legion-title">
-          Friends
+          Legion
         </span>
-        <span className="play-card__line">Choose a username to add friends and join the weekly board.</span>
+        <span className="play-card__line legion-card__wrap">Choose a username to add friends and join the weekly board.</span>
       </div>,
       <div className="featured__go featured__go--one">
         <button type="button" className="btn btn--primary" onClick={() => onFriends()}>
@@ -120,8 +142,9 @@ export function LegionCard({ onFriends, onAccount, onRoom }: Props) {
     return shell(
       <div className="legion-card__head">
         <span className="orn-lab" id="legion-title">
-          Add your first friend
+          Legion
         </span>
+        <span className="legion-card__sub">Add your first friend</span>
         <span className="play-card__line">
           <span className="play-card__key">Your code</span> <b>{me.code}</b>
         </span>
@@ -148,14 +171,67 @@ export function LegionCard({ onFriends, onAccount, onRoom }: Props) {
     );
   }
 
-  const top = data.rows.slice(0, 3);
-  const myRank = data.rows.findIndex((r) => r.me);
-  const myRow = myRank >= 0 ? data.rows[myRank] : null;
+  // the board: friends (XP this week) or the global board (this week's wins)
+  type Row = { key: string; rank: number; name: string; value: string; me: boolean };
+  let rows: Row[] = [];
+  let mine: Row | null = null;
+  let boardNote: ReactNode = null;
+  if (scope === "friends") {
+    rows = data.rows.slice(0, 3).map((r, i) => ({ key: r.code, rank: i + 1, name: r.me ? "You" : r.username, value: `${r.xp.toLocaleString("en-US")} XP`, me: Boolean(r.me) }));
+    const k = data.rows.findIndex((r) => r.me);
+    if (k >= 3) mine = { key: "me", rank: k + 1, name: "You", value: `${data.rows[k].xp.toLocaleString("en-US")} XP`, me: true };
+  } else if (global === null) boardNote = <span className="dim">Loading the global board…</span>;
+  else if (global === "error") boardNote = <span className="dim">The global board could not load.</span>;
+  else {
+    const g = global;
+    const wins = (n: number) => `${n.toLocaleString("en-US")} ${n === 1 ? "win" : "wins"}`;
+    rows = g.rows.slice(0, 3).map((r, i) => ({ key: r.ref, rank: i + 1, name: r.ref === g.me.ref ? "You" : r.username, value: wins(r.value), me: r.ref === g.me.ref }));
+    if (!g.rows.length) boardNote = <span className="dim">Nobody on this week's board yet.</span>;
+    if (!g.me.shown)
+      boardNote = (
+        <>
+          {boardNote}
+          <button
+            type="button"
+            role="switch"
+            aria-checked={false}
+            className="legion-optin"
+            onClick={async () => {
+              await setGlobalShown(true);
+              setGVer((v) => v + 1);
+            }}
+          >
+            <span>Show me on the global board</span>
+            <span className="toggle__knob" aria-hidden="true" />
+          </button>
+        </>
+      );
+    else if (g.me.rank && g.me.rank > 3) mine = { key: "me", rank: g.me.rank, name: "You", value: wins(g.me.value), me: true };
+    else if (!g.me.eligible) boardNote = <>{boardNote}<span className="dim">You: not on this week's board yet (a counted online win puts you on it).</span></>;
+  }
+  const line = (r: Row) => (
+    <tr key={r.key} className={r.me ? "legion-table__me" : undefined}>
+      <td className="legion-table__rank">#{r.rank}</td>
+      <th scope="row" className="legion-table__name">
+        {r.name}
+      </th>
+      <td className="legion-table__val">{r.value}</td>
+    </tr>
+  );
   return shell(
     <>
-      <span className="orn-lab" id="legion-title">
-        Friends
-      </span>
+      <div className="legion-card__top">
+        <span className="orn-lab" id="legion-title">
+          Legion
+        </span>
+        <div className="legion-scope" role="radiogroup" aria-label="Board">
+          {(["friends", "global"] as const).map((v) => (
+            <button key={v} type="button" role="radio" aria-checked={scope === v} className={scope === v ? "on" : ""} onClick={() => setScope(v)}>
+              {v === "friends" ? "Friends" : "Global"}
+            </button>
+          ))}
+        </div>
+      </div>
       <ul className="legion-friends" aria-label="Friends, online first">
         {friends.slice(0, 4).map((f) => {
           const on = online.has(f.code);
@@ -181,27 +257,34 @@ export function LegionCard({ onFriends, onAccount, onRoom }: Props) {
           );
         })}
       </ul>
-      <span className="orn-lab">This week</span>
-      <ol className="legion-board" aria-label="This week among friends">
-        {top.map((r, i) => (
-          <li key={r.code} className={r.me ? "legion-board__me" : undefined}>
-            <span className="legion-board__rank">#{i + 1}</span>
-            <span className="legion-board__name">{r.me ? "You" : r.username}</span>
-            <span className="legion-board__xp">{r.xp.toLocaleString("en-US")} XP</span>
-          </li>
-        ))}
-      </ol>
-      {myRow && myRank >= 3 ? (
-        <p className="legion-board__you">
-          <span className="play-card__key">You</span> #{myRank + 1} · {myRow.xp.toLocaleString("en-US")} XP
-        </p>
+      {rows.length || mine ? (
+        <table className="legion-table">
+          <caption className="sr-only">{scope === "friends" ? "This week among friends" : "The global board, this week's wins"}</caption>
+          <colgroup>
+            <col className="legion-table__c-rank" />
+            <col />
+            <col className="legion-table__c-val" />
+          </colgroup>
+          <tbody>
+            {rows.map(line)}
+            {mine ? (
+              <>
+                <tr className="legion-table__gap" aria-hidden="true">
+                  <td colSpan={3} />
+                </tr>
+                {line(mine)}
+              </>
+            ) : null}
+          </tbody>
+        </table>
       ) : null}
+      {boardNote ? <div className="legion-card__note">{boardNote}</div> : null}
     </>,
     <div className="featured__go">
       <button type="button" className="btn btn--primary" onClick={() => onFriends()}>
         <span>Friends</span> <span aria-hidden="true">→</span>
       </button>
-      <IconBtn icon="review-graph" label="Global board" tip="Global board" onClick={() => onFriends("global")} />
+      <IconBtn icon="review-graph" label={scope === "global" ? "The full global board" : "The full friends board"} tip="Full board" onClick={() => onFriends(scope === "global" ? "global" : undefined)} />
     </div>,
   );
 }

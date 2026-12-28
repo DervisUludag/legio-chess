@@ -22,3 +22,4 @@ design-lab/astra-wood/**/*.png
 
 # Lichess puzzle CSV (311 MB, CC0): downloaded by scripts/pool-build.mjs, never committed
 .cache
+scripts/.tmp/

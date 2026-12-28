@@ -73,12 +73,12 @@ const layout = (p) =>
   await p.locator(".tabbar__item", { hasText: "Learn" }).click();
   await p.waitForTimeout(300);
   expect((await secOn(p)) === "Puzzles", `tab bar Learn → ${await secOn(p)} (want the last, Puzzles)`);
-  // Home's Daily Puzzle card
+  // Home's Learn card, Puzzles part (it replaced the Daily Puzzle card)
   await p.goto(`${BASE}/?view=learn&sec=lessons`);
   await p.waitForTimeout(200);
   await p.goto(`${BASE}/`);
-  await p.waitForSelector(".lamp-card");
-  await p.locator(".lamp-card").click();
+  await p.waitForSelector(".learn-card");
+  await p.locator(".learn-card .seg-go__b", { hasText: "Puzzles" }).click();
   await p.waitForTimeout(300);
   expect((await secOn(p)) === "Puzzles", `Home Daily Puzzle → ${await secOn(p)}`);
   // the drawer rows

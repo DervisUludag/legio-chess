@@ -68,7 +68,7 @@ async function checks(p, w, tag) {
     return {
       wide: document.documentElement.scrollWidth,
       aL: R(a[0]).left, aR: R(a.at(-1)).right, bL: b.length ? R(b[0]).left : null, bR: b.length ? R(b.at(-1)).right : null,
-      small: [...document.querySelectorAll(".legion-card button")].filter((e) => R(e).height < 44 && !e.closest(".legion-board")).map((e) => e.textContent),
+      small: [...document.querySelectorAll(".legion-card button")].filter((e) => R(e).height < 44 && !e.closest(".legion-table")).map((e) => e.textContent),
       watchlist: Boolean(document.querySelector(".home .watchlist")),
       text: document.querySelector(".legion-card").textContent.replace(/\s+/g, " "),
     };
@@ -150,7 +150,7 @@ for (const t of THEMES)
     const dots = await card(p).locator(".legion-friend .dot--on").count();
     expect(names.length === 4, `${t}: ${names.length} friends shown`);
     expect(dots === 2 && (await card(p).locator(".legion-friend").first().locator(".dot--on").count()) === 1, `${t}: online not first (${dots} online)`);
-    expect((await card(p).locator(".legion-board li").count()) === 3 && /You/.test(r.text), `${t}: board rows / your line missing (${r.text})`);
+    expect((await card(p).locator(".legion-table tbody tr:not(.legion-table__gap)").count()) >= 3 && /You/.test(r.text), `${t}: board rows / your line missing (${r.text})`);
     expect(!friends.some((f) => r.text.includes(f.code)) && !r.text.includes(me.code), `${t}: a friend code is shown`);
     await shot(p, `${OUT}${t}-${w}-friends.png`);
     if (t === "dark" && w === 390) {
@@ -158,7 +158,9 @@ for (const t of THEMES)
       await card(p).locator(".legion-friend").nth(3).click();
       expect(/offline/.test(await card(p).locator(".legion-card__msg").textContent()), "offline friend: no note");
       await p.screenshot({ path: `${OUT}dark-390-offline-note.png` });
-      await card(p).getByRole("button", { name: "Global board" }).click();
+      // (since the Learn/Legion redesign: the Global toggle, then the full board)
+      await card(p).getByRole("radio", { name: "Global" }).click();
+      await card(p).getByRole("button", { name: "The full global board" }).click();
       await p.waitForSelector(".friends");
       await p.waitForTimeout(400);
       expect((await p.locator('.friends [role="radio"][aria-checked="true"]', { hasText: "Global" }).count()) === 1, "Global board: not on the global scope");

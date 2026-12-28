@@ -6,9 +6,8 @@ import type { Preset } from "../lib/battles";
 import { dailyBattle, untilText, utcDay } from "../lib/schedule";
 import { Icon, IconBtn } from "./Icon";
 import { fromFen } from "../lib/position";
-import { lampState } from "../lib/lamps";
-import { dailyPuzzle } from "../lib/puzzles";
-import { LampIcon } from "./Lamps";
+import { LearnCard } from "./LearnCard";
+import type { LearnSec } from "../lib/learnSec";
 import { RankBadge } from "./Rank";
 import { BATTLE_SHORTS } from "../lib/links";
 
@@ -17,7 +16,7 @@ type Props = {
   onWatch: (p: Preset, guess: "A" | "B" | null) => void;
   onEdit: (p: Preset) => void;
   /** Opens Puzzles (the Daily Puzzle). */
-  onPuzzle: () => void;
+  onLearn: (s: LearnSec) => void;
   /** The Play card, right under Today's battle. */
   play?: ReactNode;
   /** The Legion card (friends and the weekly board), where All battles used to be. */
@@ -48,10 +47,8 @@ function NextBadge({ left, start, now, video }: { left: number; start: number; n
   );
 }
 
-/** Home: today's battle, Play, the Daily Puzzle and the Legion card (the shorts' battles live in the Battle tab). */
-export function Home({ onWatch, onEdit, onPuzzle, play, social }: Props) {
-  const lamps = lampState();
-  const pz = dailyPuzzle();
+/** Home: today's battle, Play, Learn and the Legion card (the shorts' battles live in the Battle tab). */
+export function Home({ onWatch, onEdit, onLearn, play, social }: Props) {
   // the clock ticks each minute: the countdown, and the battle itself changes at its end
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -123,19 +120,7 @@ export function Home({ onWatch, onEdit, onPuzzle, play, social }: Props) {
 
       {play}
 
-      <button type="button" className="lamp-card" onClick={onPuzzle}>
-        <LampIcon lamp={lamps.today} />
-        <span className="lamp-card__text">
-          <span className="orn-lab">Daily Puzzle</span>
-          <b>{lamps.today ? "Lamp lit. Well done." : pz.theme}</b>
-          <span className="dim">
-            {lamps.inSpan} of 7 lamps lit · {lamps.streak}-day streak
-          </span>
-        </span>
-        <span className="badge-go" aria-hidden="true">
-          ›
-        </span>
-      </button>
+      <LearnCard onOpen={onLearn} />
 
       {social}
     </section>

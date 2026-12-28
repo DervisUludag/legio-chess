@@ -578,10 +578,6 @@ html[data-metal] .btn--primary:active::after { animation: legio-sweep-once 0.5s 
 .extras { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
 
 /* Home: today's puzzle card */
-.lamp-card { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border: 0; background: var(--panel); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); color: var(--text); font: inherit; text-align: left; cursor: pointer; margin-top: 6px; }
-.lamp-card .lamp { width: 64px; flex: none; margin-top: 18px; }
-.lamp-card__text { flex: 1; display: flex; flex-direction: column; gap: 1px; }
-.lamp-card__text b { font-family: var(--display); font-size: 17px; }
 
 /* Settings: backup code */
 .backup { display: flex; flex-direction: column; gap: 8px; }
@@ -1140,7 +1136,6 @@ html[data-metal]:is([data-theme="light"], [data-theme="ice"], [data-theme="bloss
 .orn-lab::before, .orn-lab::after { content: ""; flex: none; width: 22px; height: 8px; background: currentColor; opacity: 0.85; -webkit-mask: var(--orn) center / contain no-repeat; mask: var(--orn) center / contain no-repeat; }
 .orn-lab::before { --orn: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 8'%3E%3Cpath d='M0 4h14' stroke='%23000' stroke-width='1.2' stroke-opacity='.7'/%3E%3Cpath d='M18 .8 21.2 4 18 7.2 14.8 4z'/%3E%3C/svg%3E"); }
 .orn-lab::after { --orn: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 8'%3E%3Cpath d='M8 4h14' stroke='%23000' stroke-width='1.2' stroke-opacity='.7'/%3E%3Cpath d='M4 .8 7.2 4 4 7.2 .8 4z'/%3E%3C/svg%3E"); }
-.lamp-card__text .orn-lab { margin-bottom: 2px; }
 
 /* "Who wins? · Tap a flag": an engraved plaque under the banners; it keeps its place (hidden) after a pick */
 .pick-cue { margin: 0; display: flex; justify-content: center; }
@@ -1153,23 +1148,13 @@ html[data-metal] .pick-cue__text { background: var(--metal-plate); box-shadow: i
 
 /* Home's Legion card (friends + this week's board), the Play card's layout: header, then the button row in the
    battle card's column */
-.legion-card { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); }
 .legion-card__head { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .legion-card__pitch { font-size: 13px; color: var(--muted); }
 .legion-card__msg { margin: 0; min-height: 0; font-size: 13px; color: var(--accent-text); }
 .legion-card__msg:empty { display: none; }
 .featured__go--one { grid-template-columns: 1fr; }
-.legion-friends { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-.legion-friend { width: 100%; min-height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 10px; border: 0; border-radius: 22px; cursor: pointer; background: var(--panel); color: var(--text); font: 600 14px/1.2 var(--ui); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); text-align: left; }
 .legion-friend .dot { flex: none; }
 .legion-friend__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.legion-board { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-.legion-board li { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 30px; box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--accent) 22%, transparent); font-size: 14px; }
-.legion-board__rank { font: 700 13px/1 var(--display); color: var(--accent-text); }
-.legion-board__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
-.legion-board__xp { color: var(--muted); font-variant-numeric: tabular-nums; }
-.legion-board__me .legion-board__name { color: var(--accent-text); }
-.legion-board__you { margin: 0; font-size: 14px; color: var(--muted); }
 .legion-skel { display: flex; flex-direction: column; gap: 6px; }
 .legion-skel span { height: 30px; border-radius: 6px; background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 10%, transparent), color-mix(in srgb, var(--accent) 22%, transparent), color-mix(in srgb, var(--accent) 10%, transparent)) 0 0 / 200% 100%; animation: skel 1.4s linear infinite; }
 .legion-skel span:first-child { height: 44px; }
@@ -1313,3 +1298,39 @@ html[data-metal] .pack--on { background: var(--metal-active); box-shadow: var(--
 .explained__acts .short-chip, .explained__acts .link { min-height: 44px; }
 .explained__soon { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; font-size: 14px; color: var(--muted); }
 html[data-metal] .explained__card { background: var(--metal-plate); }
+
+/* Home's Learn and Legion cards in the Play card's layout (Derviş, 28 Dec 2026): a head (the reading panel on wood)
+   and the button row in the battle card's column */
+.learn-card__line b { font: 700 14px/20px var(--ui); color: var(--text); }
+.learn-card__streak { flex: none; display: flex; align-items: center; gap: 2px; margin-top: 6px; font: 700 15px/1 var(--display); color: var(--accent-text); }
+.learn-card__streak .lamp { width: 44px; }
+.seg-go { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; padding: 0; min-height: 52px; cursor: default; }
+.seg-go__b { position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; min-height: 52px; padding: 0 4px; border: 0; background: none; color: inherit; font: 700 15px/1 var(--ui); cursor: pointer; }
+.seg-go__b + .seg-go__b::before { content: ""; position: absolute; left: 0; top: 11px; bottom: 11px; width: 1px; background: var(--gold-line, currentColor); opacity: 0.75; }
+.seg-go__b:hover { background: rgb(255 255 255 / 8%); }
+.seg-go__b:focus-visible { outline: 2px solid var(--focus); outline-offset: -5px; }
+.seg-go__b > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seg-go__b .ico { flex: none; width: 20px; height: 20px; }
+.legion-card__panel { flex-direction: column; align-items: stretch; gap: 8px; }
+.legion-card__top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.legion-card__sub { font: 700 17px/22px var(--display); color: var(--text); }
+.legion-card__wrap { white-space: normal; }
+.legion-scope { flex: none; display: inline-grid; grid-template-columns: 1fr 1fr; box-shadow: inset 0 0 0 1px var(--accent); }
+.legion-scope button { min-height: 44px; min-width: 64px; padding: 0 10px; border: 0; background: none; color: var(--muted); font: 700 12px/1 var(--ui); letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; }
+.legion-scope button.on { background: var(--active-bg); color: var(--active-fg); }
+html[data-metal] .legion-scope button.on { background: var(--metal-active); box-shadow: var(--metal-bevel-active), inset 0 0 0 1.5px var(--gold-line); }
+.legion-friends { list-style: none; margin: 0; padding: 0; display: flex; gap: 4px; }
+.legion-friends li { flex: 1 1 0; min-width: 0; }
+.legion-friend { width: 100%; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 4px; padding: 0 6px; border: 0; border-radius: 22px; cursor: pointer; background: var(--panel); color: var(--text); font: 600 13px/1.2 var(--ui); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); }
+.legion-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 14px; }
+.legion-table :is(td, th) { padding: 7px 0; border-bottom: 1px solid color-mix(in srgb, var(--accent) 22%, transparent); }
+.legion-table__c-rank { width: 2.8em; }
+.legion-table__c-val { width: 6.8em; }
+.legion-table__rank { font: 700 13px/1 var(--display); color: var(--accent-text); text-align: left; }
+.legion-table__name { text-align: left; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.legion-table__val { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.legion-table__me .legion-table__name { color: var(--accent-text); }
+.legion-table__gap td { height: 4px; padding: 0; border-bottom: 0; }
+.legion-card__note { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.legion-optin { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 44px; padding: 0; border: 0; background: none; color: var(--text); font: 600 14px/1.2 var(--ui); text-align: left; cursor: pointer; }
+.legion-friend .dot { width: 9px; height: 9px; }

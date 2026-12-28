@@ -34,20 +34,20 @@ async function open(w, h, seed) {
   page.on("console", (m) => m.type() === "error" && !/502|ERR_|net::|Failed to load resource/.test(m.text()) && errors.push(m.text()));
   return { ctx, page };
 }
-const card = (p) => p.locator(".play-card");
+const card = (p) => p.locator(".play-card:not(.learn-card):not(.legion-card)");
 let tallest = 0;
 async function checks(page, w, tag) {
   expect((await page.evaluate(() => document.documentElement.scrollWidth)) <= w, `${tag}: Home overflows`);
   const order = await page.evaluate(() => {
-    const f = document.querySelector(".featured"), c = document.querySelector(".play-card"), l = document.querySelector(".lamp-card");
+    const f = document.querySelector(".featured"), c = document.querySelector(".play-card"), l = document.querySelector(".learn-card");
     return f.compareDocumentPosition(c) & 4 && c.compareDocumentPosition(l) & 4;
   });
-  expect(order, `${tag}: Play card not between Today's battle and the Daily Puzzle`);
+  expect(order, `${tag}: Play card not between Today's battle and the Learn card`);
   const row = await card(page).locator(".play-card__go > button").evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return { top: Math.round(r.top), w: r.width, h: r.height, cut: e.firstElementChild?.scrollWidth > e.firstElementChild?.clientWidth + 1 }; }));
   expect(row.length === 3 && new Set(row.map((r) => r.top)).size === 1, `${tag}: Play card buttons not one row`);
   expect(row.slice(1).every((r) => r.w >= 44 && r.h >= 44), `${tag}: icon buttons under 44 px`);
   expect(!row[0].cut, `${tag}: primary label cut`);
-  const heights = await page.evaluate(() => [document.querySelector(".play-card").getBoundingClientRect().height, document.querySelector(".lamp-card").getBoundingClientRect().height]);
+  const heights = await page.evaluate(() => [document.querySelector(".play-card").getBoundingClientRect().height, document.querySelector(".learn-card").getBoundingClientRect().height]);
   tallest = Math.max(tallest, heights[0]);
   const small = await card(page).locator("button").evaluateAll((els) => els.filter((e) => !e.closest("[inert]") && e.getBoundingClientRect().height < 44).map((e) => e.textContent));
   expect(!small.length, `${tag}: targets under 44 px (${small.join(", ")})`);

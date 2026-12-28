@@ -184,7 +184,7 @@ export default function App() {
               setBattle(battleFromPreset(p));
               go("build");
             }}
-            onPuzzle={() => openLearn("puzzles")}
+            onLearn={(sec) => openLearn(sec)}
             social={
               <LegionCard
                 onFriends={(board) => {
