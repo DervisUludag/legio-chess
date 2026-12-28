@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { isDesktop } from "../lib/desktop";
 import { ScreenHead } from "./ScreenHead";
 import { Chess, type Square } from "chess.js";
 import { Board } from "./Board";
@@ -654,6 +655,10 @@ export function Play({ battle, startFrom: initialStart, resume = false, autostar
   const canPromote = started && !over && game.moves({ verbose: true }).some((m) => m.promotion);
   const turnName = turn === "w" ? nameW : nameB;
   const moreOpen = useRef<HTMLDetailsElement>(null);
+  // desktop: the side panel shows the move list (and draw / resign) from the start
+  useEffect(() => {
+    if (isDesktop() && moreOpen.current) moreOpen.current.open = true;
+  }, [started]);
 
   return (
     <section className="view play">

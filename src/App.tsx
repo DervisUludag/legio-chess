@@ -3,6 +3,8 @@ import { AdSlot } from "./components/AdSlot";
 import { Drawer } from "./components/Drawer";
 import { PlayCard } from "./components/PlayCard";
 import { UpdateToast } from "./components/UpdateToast";
+import { TopBar } from "./components/TopBar";
+import { useDesktop } from "./lib/desktop";
 import { LegionCard } from "./components/LegionCard";
 import { Friends } from "./components/Friends";
 import { Icon } from "./components/Icon";
@@ -71,6 +73,7 @@ export default function App() {
   const [viewKey, setViewKey] = useState(0);
   const [room, setRoom] = useState<string | null>(initial.room ?? null);
   const cloud = useCloud();
+  const desktop = useDesktop();
   // presence (the green dot) and invites: signed in, terms ticked, a username chosen
   const social = cloud.status === "signed-in" && Boolean(cloud.profile?.username) && !cloud.profile?.needsTerms;
   useEffect(() => presence(social), [social]);
@@ -128,12 +131,19 @@ export default function App() {
     newPlay(from);
   };
 
-  const nav: { id: Tab; label: string; icon: IconId }[] = [
+  const nav: { id: "home" | "build" | "play" | "learn"; label: string; icon: IconId }[] = [
     { id: "home", label: "Home", icon: "tab-home" },
     { id: "build", label: "Battle", icon: "tab-battle" },
     { id: "play", label: "Play", icon: "tab-play" },
     { id: "learn", label: "Learn", icon: "tab-learn" },
   ];
+  const tabOn = (id: (typeof nav)[number]["id"]) => tab === id || (id === "build" && tab === "sim") || (id === "play" && tab === "online");
+  const openTab = (id: (typeof nav)[number]["id"]) => {
+    if (id === "play") resumePlay();
+    else if (id === "learn") openLearn();
+    else if (id === "build") go(battleView);
+    else go(id);
+  };
   const openSettings = (section: string | null = null) => {
     setSettingsAt(section);
     setDrawer(false);
@@ -146,10 +156,14 @@ export default function App() {
   };
 
   return (
-    <div className="app">
-      <button type="button" className="menu-btn" onClick={() => setDrawer(true)} aria-label="Menu" aria-expanded={drawer} aria-controls="drawer">
-        <span aria-hidden="true" />
-      </button>
+    <div className={`app${desktop ? " app--desk" : ""}`}>
+      {desktop ? (
+        <TopBar nav={nav} isOn={tabOn} onTab={openTab} drawerOpen={drawer} onMenu={() => setDrawer(true)} onAccount={() => openSettings("account")} />
+      ) : (
+        <button type="button" className="menu-btn" onClick={() => setDrawer(true)} aria-label="Menu" aria-expanded={drawer} aria-controls="drawer">
+          <span aria-hidden="true" />
+        </button>
+      )}
       {notice ? (
         <p className="notice" role="status">
           {notice}{" "}
@@ -266,21 +280,17 @@ export default function App() {
       </main>
 
       <AdSlot />
+      {desktop ? null : (
       <nav className="tabbar" aria-label="Main">
         {nav.map((n) => {
-          const on = tab === n.id || (n.id === "build" && tab === "sim") || (n.id === "play" && tab === "online");
+          const on = tabOn(n.id);
           return (
             <button
               key={n.id}
               type="button"
               className={`tabbar__item${on ? " tabbar__item--on" : ""}`}
               aria-current={on ? "page" : undefined}
-              onClick={() => {
-                if (n.id === "play") resumePlay();
-                else if (n.id === "learn") openLearn();
-                else if (n.id === "build") go(battleView);
-                else go(n.id);
-              }}
+              onClick={() => openTab(n.id)}
             >
               {/* the label names the button; the icon is decoration (gold on the active enamel plate when metal is on) */}
               <Icon id={n.icon} gold={on} className="tabbar__ico" />
@@ -289,6 +299,7 @@ export default function App() {
           );
         })}
       </nav>
+      )}
 
       <Drawer
         open={drawer}

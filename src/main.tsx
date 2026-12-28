@@ -8,6 +8,7 @@ import "@fontsource-variable/inter";
 import "./index.css";
 import "./styles/wood.css";
 import "./styles/woodbg.css";
+import "./styles/desktop.css";
 import App from "./App.tsx";
 import { applyTheme, savedTheme } from "./lib/theme";
 import { initMotion } from "./lib/motion";
