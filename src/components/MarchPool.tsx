@@ -114,7 +114,7 @@ export function AlesiaBoss({ onChange }: { onChange: () => void }) {
     return (
       <>
         <p className="status">Part 2 · the ring is broken. Now win it: checkmate the Miles bot within 40 moves.</p>
-        <BossPlay id="alesia" fen={after.fen()} side={after.turn() === "w" ? "b" : "w"} winText="The ring is broken. Gallia is yours." limit={40} bot={BEGINNERS[1]} free autostart onRetry={() => setPhase("ready")} onChange={onChange} />
+        <BossPlay id="alesia" fen={after.fen()} side={after.turn() === "w" ? "b" : "w"} winText="The ring is broken. Gallia is yours." drawText="A draw doesn't break the ring." limit={40} bot={BEGINNERS[1]} free autostart onRetry={() => setPhase("ready")} onChange={onChange} />
       </>
     );
   if (phase === "combo")

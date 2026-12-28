@@ -24,13 +24,15 @@ type Props = {
   side?: "w" | "b";
   /** The line shown on a win (after "Checkmate in N moves."). */
   winText?: string;
+  /** The line after "A draw: stalemate or a repetition." */
+  drawText?: string;
   /** With `free`: what "Try again" does after a lost game (back to the boss's start). */
   onRetry?: () => void;
   onChange: () => void;
 };
 type Result = "win" | "draw" | "limit" | "lost" | "gaveup" | null;
 
-export function BossPlay({ id, fen, limit, bot = BEGINNERS[0], free = false, autostart = false, side: mySide, winText = "The pass is yours.", onRetry, onChange }: Props) {
+export function BossPlay({ id, fen, limit, bot = BEGINNERS[0], free = false, autostart = false, side: mySide, winText = "The pass is yours.", drawText = "A draw doesn't cross the pass.", onRetry, onChange }: Props) {
   const beaten = free || stitchesOf(id).length > 0;
   const [tries, setTries] = useState(() => bossTriesLeft(id));
   const [started, setStarted] = useState(autostart);
@@ -128,7 +130,7 @@ export function BossPlay({ id, fen, limit, bot = BEGINNERS[0], free = false, aut
     : result === "win"
       ? `Checkmate in ${yourMoves} moves. ${winText}`
       : result === "draw"
-        ? "A draw: stalemate or a repetition. A draw doesn't cross the pass."
+        ? `A draw: stalemate or a repetition. ${drawText}`
         : result === "limit"
           ? `${limit} moves gone and no mate yet.`
           : result === "lost"
