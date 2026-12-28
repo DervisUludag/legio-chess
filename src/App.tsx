@@ -199,6 +199,8 @@ export default function App() {
             startFrom={playFrom}
             resume={playResume}
             autostart={playAuto}
+            onFriends={() => go("friends")}
+            onCustom={() => go("build")}
             onBack={() => go("build")}
             onOnline={(code) => {
               setRoom(code);

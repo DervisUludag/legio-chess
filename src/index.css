@@ -1210,3 +1210,23 @@ html[data-metal] .chapter-tab--on { background: var(--metal-active); box-shadow:
 .march-foot .stitches { flex-wrap: wrap; justify-content: flex-end; max-width: 55%; row-gap: 3px; }
 .boss-tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font: 700 11px/16px var(--display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--active-fg); background: var(--active-bg); }
 .gate-ways { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 4px; font-size: 15px; }
+
+/* The Play menu: the opponent selector and one big Start, then full-width option rows (28 px icon, title + hint,
+   chevron or switch) */
+.play-menu { display: flex; flex-direction: column; gap: 10px; }
+.play-menu .opp-row .diff { width: auto; }
+.pm-start { min-height: 56px; font-size: 18px; }
+.pm-rows { display: flex; flex-direction: column; background: var(--panel); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent); }
+.pm-row { width: 100%; min-height: 60px; display: flex; align-items: center; gap: 14px; padding: 8px 14px; border: 0; cursor: pointer; text-align: left; background: none; color: var(--text); font: inherit; box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--accent) 22%, transparent); }
+.pm-rows > .pm-row:last-child, .pm-rows > .pm-panel:last-child { box-shadow: none; }
+.pm-row > .ico { color: var(--accent-text); }
+.pm-row__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pm-row__text b { font-size: 16px; font-weight: 700; }
+.pm-row__text .dim { font-size: 13px; line-height: 17px; }
+.pm-row__go { flex: none; font-size: 20px; color: var(--accent-text); }
+.pm-row--switch .toggle__knob { flex: none; }
+.pm-rows--friend { box-shadow: inset 0 0 0 2px var(--accent-text); }
+.pm-panel { display: flex; flex-direction: column; gap: 8px; padding: 10px 14px 14px; box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--accent) 22%, transparent); }
+.pm-panel .field-label { margin: 2px 0 0; }
+.toggle__knob--on { background: var(--active-bg); }
+.toggle__knob--on::after { left: 26px; background: var(--active-fg); }

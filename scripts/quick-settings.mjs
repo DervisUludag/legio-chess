@@ -1,7 +1,7 @@
 // Settings in the open (Derviş, 27 Dec 2026). Battle: the quick bar (games · strength · watch speed) in one row
 // at 360 and 390, each chip's popover, a choice saves and closes; the result screen uses the same bar. Play: the
 // setup shows every choice inline, Start is visible without scrolling at 390×844, the level list folds into one
-// row (Change › opens it, a pick closes it). ☰ never covers the board when scrolled. Dark and Legion wood (+ wood
+// row (Change ▾ opens it, a pick closes it). ☰ never covers the board when scrolled. Dark and Legion wood (+ wood
 // background).   BASE=http://localhost:4173 OUT=… node scripts/quick-settings.mjs
 import { mkdirSync } from "node:fs";
 import { chromium } from "playwright-core";
@@ -98,16 +98,16 @@ for (const [theme, seed] of THEMES)
     {
       const { ctx, page } = await open(w, h, { ...seed, "legio.playMode": "engine" });
       await page.goto(`${BASE}/?view=play`);
-      await page.waitForSelector(".play-setup");
+      await page.waitForSelector(".play-menu");
       const go = await rect(page, "button:has-text('Start the game')");
       const tabTop = (await rect(page, ".tabbar")).top;
       if (w === 390) expect(go.bottom <= tabTop && go.top >= 0, `${tag}: Start the game not visible without scrolling (${go.top}–${go.bottom}, tab bar ${tabTop})`);
       expect(!(await page.locator(".lvl-pick").count()), `${tag}: level list open by default`);
       expect((await wide(page)) <= w, `${tag}: Play overflows`);
       await page.screenshot({ path: `${OUT}${tag}-play-setup.png` });
-      await page.locator(".play-setup").evaluate((e) => window.scrollTo(0, e.getBoundingClientRect().top + window.scrollY - 70));
+      await page.locator(".play-menu").evaluate((e) => window.scrollTo(0, e.getBoundingClientRect().top + window.scrollY - 70));
       await page.screenshot({ path: `${OUT}${tag}-play-setup-panel.png` });
-      await page.getByRole("button", { name: "Change ›" }).click();
+      await page.getByRole("button", { name: "Change ▾" }).click();
       await page.waitForSelector(".lvl-pick");
       expect((await wide(page)) <= w, `${tag}: Play with the list overflows`);
       await page.screenshot({ path: `${OUT}${tag}-play-levels.png`, fullPage: true });

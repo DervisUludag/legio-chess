@@ -91,10 +91,10 @@ report.push("13 themes × (no game, game in progress) at 390: card under Today's
   const { ctx, page } = await open(390, 844, { "legio.theme": "dark", "legio.playMode": "engine" });
   await page.goto(`${BASE}/`);
   await card(page).getByRole("button", { name: "Play a friend" }).click();
-  await page.waitForSelector("button:has-text('Start (2 players)')");
+  await page.waitForSelector(".pm-rows--friend");
   await page.locator(".tabbar").getByRole("button", { name: "Home" }).click();
   await card(page).getByRole("button", { name: "Play settings" }).click();
-  await page.waitForSelector(".play-setup");
+  await page.waitForSelector(".play-menu");
   expect(await page.locator("button:has-text('Start the game')").count(), "Play settings: not the Stockfish setup");
   report.push("Play a friend (icon) → the friend setup; Play settings (icon) → the Stockfish setup");
   await ctx.close();

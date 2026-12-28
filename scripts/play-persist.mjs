@@ -117,7 +117,7 @@ const yourMove = (p) => p.waitForSelector(".status:has-text('Your move.')", { ti
 {
   const { ctx, page } = await open({ "legio.playMode": "friend" });
   await page.goto(`${BASE}/?view=play`);
-  await page.getByRole("button", { name: /Start \(2 players\)/ }).click();
+  await page.getByRole("button", { name: /Play a friend · same phone/ }).click();
   await move(page, "e2", "e4");
   await move(page, "e7", "e5");
   await move(page, "g1", "f3");
