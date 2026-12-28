@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Logo, ShortChip, budgetOf } from "./Ui";
 import { Vexillum, VsMedal } from "./Vexillum";
 import { usePointsSystem } from "../lib/values";
-import { PRESETS, type Preset } from "../lib/battles";
+import type { Preset } from "../lib/battles";
 import { dailyBattle, untilText, utcDay } from "../lib/schedule";
 import { Icon, IconBtn } from "./Icon";
 import { fromFen } from "../lib/position";
@@ -20,6 +20,8 @@ type Props = {
   onPuzzle: () => void;
   /** The Play card, right under Today's battle. */
   play?: ReactNode;
+  /** The Legion card (friends and the weekly board), where All battles used to be. */
+  social?: ReactNode;
 };
 
 const DAY_MS = 86400000;
@@ -46,8 +48,8 @@ function NextBadge({ left, start, now, video }: { left: number; start: number; n
   );
 }
 
-/** Home: today's battle first; the other battles from the shorts below it, one tap each. */
-export function Home({ onWatch, onEdit, onPuzzle, play }: Props) {
+/** Home: today's battle, Play, the Daily Puzzle and the Legion card (the shorts' battles live in the Battle tab). */
+export function Home({ onWatch, onEdit, onPuzzle, play, social }: Props) {
   const lamps = lampState();
   const pz = dailyPuzzle();
   // the clock ticks each minute: the countdown, and the battle itself changes at its end
@@ -135,31 +137,7 @@ export function Home({ onWatch, onEdit, onPuzzle, play }: Props) {
         </span>
       </button>
 
-      <section className="watchlist" aria-labelledby="watchlist-title">
-        <h2 id="watchlist-title" className="lab">
-          All battles
-        </h2>
-        <ul>
-          {PRESETS.filter((p) => p.slug !== daily.slug).map((p) => (
-            <li key={p.slug}>
-              <button type="button" className="watchlist__go" onClick={() => onWatch(p, null)} aria-label={`Watch ${p.title}`}>
-                <span className="watchlist__title">{p.title}</span>
-                <span className="watchlist__play" aria-hidden="true">
-                  ▶
-                </span>
-              </button>
-              {BATTLE_SHORTS[p.slug] ? (
-                <a className="watchlist__edit watchlist__short" href={BATTLE_SHORTS[p.slug]} target="_blank" rel="noreferrer" aria-label={`Watch the short: ${p.title}`}>
-                  Short
-                </a>
-              ) : null}
-              <button type="button" className="link link--inline watchlist__edit" onClick={() => onEdit(p)} aria-label={`Edit ${p.title}`}>
-                Edit
-              </button>
-            </li>
-          ))}
-        </ul>
-      </section>
+      {social}
     </section>
   );
 }

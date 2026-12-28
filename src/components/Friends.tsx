@@ -1,7 +1,7 @@
 // Friends (docs/SOCIAL_PLAN.md): a username, your friend code and link, requests, the friends list with a green
 // dot for who has the app open, invites to a game, remove / block / report, and the friends-only weekly board.
 // Signed-in players who ticked the terms (13+); players without an account see why it is closed.
-import { Fragment, useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { ScreenHead } from "./ScreenHead";
 import { IconBtn } from "./Icon";
 import { TermsSummary } from "./TermsSummary";
@@ -409,9 +409,17 @@ function FriendRow({
 
 function Board({ board }: { board: { ends: string; rows: BoardRow[]; days: number } | null }) {
   const days = board?.days ?? 0;
-  const [scope, setScope] = useState<"friends" | "global">("friends");
+  // Home › Legion › Global board opens on the global scope (once)
+  const [scope, setScope] = useState<"friends" | "global">(() => (sessionStorage.getItem("legio.boardScope") === "global" ? "global" : "friends"));
+  const at = useRef<HTMLElement>(null);
+  useEffect(() => {
+    sessionStorage.removeItem("legio.boardScope");
+    // after the view's own scroll to the top
+    if (scope === "global") setTimeout(() => at.current?.scrollIntoView({ block: "start" }), 60);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   return (
-    <section className="panel" aria-labelledby="f-board">
+    <section className="panel" aria-labelledby="f-board" ref={at}>
       <h2 className="display-h" id="f-board">
         Leaderboard
       </h2>

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ScreenHead } from "./ScreenHead";
 import { Board } from "./Board";
 import { EngineInfo } from "./EngineInfo";
-import { IconBtn, IconTip } from "./Icon";
+import { Icon, IconBtn, IconTip } from "./Icon";
 import { QuickBar } from "./FightSettings";
 import { pieceUrl, usePieceSet } from "../lib/pieces";
 import { GLYPH, ShortChip, SidePill, budgetOf, fmtPts, pointsOf } from "./Ui";
@@ -14,6 +14,7 @@ import { PRESETS } from "../lib/battles";
 import { counts, fromFen, inCheck, mirror, STANDARD_FEN, validate, KIND_NAME, type Board as BoardMap, type Color, type Kind, type Piece } from "../lib/position";
 import { battleFromPreset, type Battle } from "../state";
 import type { Preset } from "../lib/battles";
+import { BATTLE_SHORTS } from "../lib/links";
 
 const TRAY: Kind[] = ["Q", "R", "B", "N", "P"];
 
@@ -26,6 +27,8 @@ type Props = {
   /** Opens the simulation settings (more games, deeper search). */
   onShare: () => void;
   onIcons?: () => void;
+  /** Watch a battle from the shorts list at once (2 fast games). */
+  onWatch?: (p: Preset) => void;
 };
 
 const pawnRankOk = (sq: string) => sq[1] !== "1" && sq[1] !== "8";
@@ -34,7 +37,7 @@ const pawnRankOk = (sq: string) => sq[1] !== "1" && sq[1] !== "8";
  * Army editor. Tap a piece on the board to select it, then Remove, Swap (pick the new piece
  * in the tray) or tap an empty square to move it. Tap a tray piece to place new ones.
  */
-export function Builder({ battle, setBattle, onPlay, onRun, onShare, onIcons }: Props) {
+export function Builder({ battle, setBattle, onPlay, onRun, onShare, onIcons, onWatch }: Props) {
   const [side, setSide] = useState<Color>("w");
   const [selected, setSelected] = useState<string | null>(null);
   const [tool, setTool] = useState<Kind | null>(null);
@@ -307,6 +310,16 @@ export function Builder({ battle, setBattle, onPlay, onRun, onShare, onIcons }: 
     );
   };
 
+  const loadPreset = (p: Preset) => {
+    setHistory((h) => [...h, battle]);
+    setOrigin(p);
+    setBattle(battleFromPreset(p));
+    setAdded({});
+    setSelected(null);
+    setTool(null);
+    setNote("");
+  };
+
   return (
     <section className="view builder">
       <ScreenHead title="Edit armies" />
@@ -350,15 +363,7 @@ export function Builder({ battle, setBattle, onPlay, onRun, onShare, onIcons }: 
             key={p.slug}
             type="button"
             className={`pill${battle.preset?.slug === p.slug ? " pill--on" : ""}`}
-            onClick={() => {
-              setHistory((h) => [...h, battle]);
-              setOrigin(p);
-              setBattle(battleFromPreset(p));
-              setAdded({});
-              setSelected(null);
-              setTool(null);
-              setNote("");
-            }}
+            onClick={() => loadPreset(p)}
           >
             {p.title}
           </button>
@@ -430,6 +435,41 @@ export function Builder({ battle, setBattle, onPlay, onRun, onShare, onIcons }: 
         <EngineInfo />
         {battle.preset ? <ShortChip slug={battle.preset.slug} /> : null}
       </div>
+
+      {/* the battles from the shorts (moved here from Home): watch one at once, its short, or edit it */}
+      <details className="sheet battle-list">
+        <summary>
+          <Icon id="watch-short" /> Battles from the shorts ▾ <span className="dim">&nbsp;{PRESETS.length}</span>
+        </summary>
+        <ul className="watchlist">
+          {PRESETS.map((p) => (
+            <li key={p.slug}>
+              <button type="button" className="watchlist__go" onClick={() => onWatch?.(p)} aria-label={`Watch ${p.title}`}>
+                <span className="watchlist__title">{p.title}</span>
+                <span className="watchlist__play" aria-hidden="true">
+                  ▶
+                </span>
+              </button>
+              {BATTLE_SHORTS[p.slug] ? (
+                <a className="watchlist__edit watchlist__short" href={BATTLE_SHORTS[p.slug]} target="_blank" rel="noreferrer" aria-label={`Watch the short: ${p.title}`}>
+                  Short
+                </a>
+              ) : null}
+              <button
+                type="button"
+                className="link link--inline watchlist__edit"
+                onClick={() => {
+                  loadPreset(p);
+                  window.scrollTo({ top: 0 });
+                }}
+                aria-label={`Edit ${p.title}`}
+              >
+                Edit
+              </button>
+            </li>
+          ))}
+        </ul>
+      </details>
 
       <div className="toast-region" role="status" aria-live="polite">
         {card ? (

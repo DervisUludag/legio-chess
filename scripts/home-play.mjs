@@ -75,7 +75,7 @@ report.push("13 themes × (no game, game in progress) at 390: card under Today's
   const { ctx, page } = await open(390, 844, { "legio.theme": "dark" });
   await page.goto(`${BASE}/`);
   const text = await card(page).textContent();
-  expect(/Next: Tiro · just learning the moves/.test(text) && (await card(page).locator(".diff--dial").count()), `no game: card text/dial wrong (${text})`);
+  expect(/Next\s*Tiro · just learning the moves/.test(text) && (await card(page).locator(".diff--dial").count()), `no game: card text/dial wrong (${text})`);
   await card(page).getByRole("button", { name: /Play now/ }).click();
   await page.waitForSelector(".status:has-text('Your move.')", { timeout: 20000 });
   const g = await page.evaluate(() => JSON.parse(localStorage.getItem("legio.playGame") ?? "null"));

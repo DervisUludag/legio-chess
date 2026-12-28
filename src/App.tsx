@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { AdSlot } from "./components/AdSlot";
 import { Drawer } from "./components/Drawer";
 import { PlayCard } from "./components/PlayCard";
+import { LegionCard } from "./components/LegionCard";
 import { Friends } from "./components/Friends";
 import { Icon } from "./components/Icon";
 import type { IconId } from "./lib/icons";
@@ -160,6 +161,16 @@ export default function App() {
               go("build");
             }}
             onPuzzle={() => openFresh("puzzles")}
+            social={
+              <LegionCard
+                onFriends={(board) => {
+                  if (board) sessionStorage.setItem("legio.boardScope", board);
+                  go("friends");
+                }}
+                onAccount={() => openSettings("account")}
+                onRoom={openRoom}
+              />
+            }
             play={<PlayCard room={room} onContinue={resumePlay} onPlayNow={() => startNewPlay("standard", "engine", true)} onSettings={() => newPlay("standard", "engine")} onFriend={() => newPlay("standard", "friend")} />}
           />
         )}
@@ -169,6 +180,11 @@ export default function App() {
             setBattle={setBattle}
             onPlay={() => openPlay("battle")}
             onRun={() => runSim(battle, true)}
+            onWatch={(p) => {
+              const b = battleFromPreset(p);
+              setBattle(b);
+              runSim(b, true, null, true);
+            }}
             onShare={() => {
               setShareBattle(battle);
               setShare(null);

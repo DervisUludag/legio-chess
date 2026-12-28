@@ -1150,3 +1150,30 @@ html[data-metal] .pick-cue__text { background: var(--metal-plate); box-shadow: i
 .pick-cue--off { visibility: hidden; }
 @keyframes cue-in { from { opacity: 0; transform: translateY(3px); } }
 @media (prefers-reduced-motion: reduce) { .pick-cue__text { animation: none; } }
+
+/* Home's Legion card (friends + this week's board), the Play card's layout: header, then the button row in the
+   battle card's column */
+.legion-card { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); }
+.legion-card__head { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.legion-card__pitch { font-size: 13px; color: var(--muted); }
+.legion-card__msg { margin: 0; min-height: 0; font-size: 13px; color: var(--accent-text); }
+.legion-card__msg:empty { display: none; }
+.featured__go--one { grid-template-columns: 1fr; }
+.legion-friends { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.legion-friend { width: 100%; min-height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 10px; border: 0; border-radius: 22px; cursor: pointer; background: var(--panel); color: var(--text); font: 600 14px/1.2 var(--ui); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); text-align: left; }
+.legion-friend .dot { flex: none; }
+.legion-friend__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.legion-board { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.legion-board li { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 30px; box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--accent) 22%, transparent); font-size: 14px; }
+.legion-board__rank { font: 700 13px/1 var(--display); color: var(--accent-text); }
+.legion-board__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.legion-board__xp { color: var(--muted); font-variant-numeric: tabular-nums; }
+.legion-board__me .legion-board__name { color: var(--accent-text); }
+.legion-board__you { margin: 0; font-size: 14px; color: var(--muted); }
+.legion-skel { display: flex; flex-direction: column; gap: 6px; }
+.legion-skel span { height: 30px; border-radius: 6px; background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 10%, transparent), color-mix(in srgb, var(--accent) 22%, transparent), color-mix(in srgb, var(--accent) 10%, transparent)) 0 0 / 200% 100%; animation: skel 1.4s linear infinite; }
+.legion-skel span:first-child { height: 44px; }
+@keyframes skel { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .legion-skel span { animation: none; } }
+.legion-friend .dot { margin: 0; background: color-mix(in srgb, var(--muted) 55%, transparent); }
+.legion-friend .dot--on { background: #22a653; box-shadow: 0 0 0 2px color-mix(in srgb, #22a653 30%, transparent); }
