@@ -48,12 +48,15 @@ const via = read("via.svg").match(/ d="([^"]+)"/)[1];
 writeFileSync(`${OUT}via.json`, JSON.stringify({ d: via }));
 console.log(`seals, walker, mist, unlock card and route → ${OUT}`);
 
-// Chapter II (Astra, design-lab/astra-march/gallia/): her seals already carry XI–XX and the boss's next / done
-// states; the walker and the mist are Italia's byte for byte; the unlock card opens III · Britannia. The base plate:
-//   ~/.venvs/hc-geo/bin/python -c "from PIL import Image; Image.open('design-lab/astra-march/gallia/gallia-base.jpg').save('public/march/gallia/base.webp', quality=42, method=6)"
-const G = `${SRC}gallia/`;
-const GOUT = "public/march/gallia/";
-mkdirSync(GOUT, { recursive: true });
-for (const state of ["locked", "next", "done"]) for (let n = 1; n <= 10; n++) copyFileSync(`${G}seal-${n}-${state}.svg`, `${GOUT}seal-${n}-${state}.svg`);
-for (const f of ["unlock.svg", "route.json", "via.json"]) copyFileSync(G + f, GOUT + f);
-console.log(`Gallia seals, unlock card and route → ${GOUT}`);
+// Chapters II and III (Astra, design-lab/astra-march/gallia/, …/britannia/): her seals already carry XI–XX / XXI–XXX
+// and the boss's next / done states; the walker and the mist are Italia's byte for byte; each unlock card opens the
+// next chapter. The base plates (q42, ≈ 283 KB each):
+//   for c in gallia britannia; do ~/.venvs/hc-geo/bin/python -c "import sys; from PIL import Image; Image.open(f'design-lab/astra-march/{sys.argv[1]}/{sys.argv[1]}-base.jpg').save(f'public/march/{sys.argv[1]}/base.webp', quality=42, method=6)" $c; done
+for (const ch of ["gallia", "britannia"]) {
+  const G = `${SRC}${ch}/`;
+  const GOUT = `public/march/${ch}/`;
+  mkdirSync(GOUT, { recursive: true });
+  for (const state of ["locked", "next", "done"]) for (let n = 1; n <= 10; n++) copyFileSync(`${G}seal-${n}-${state}.svg`, `${GOUT}seal-${n}-${state}.svg`);
+  for (const f of ["unlock.svg", "route.json", "via.json"]) copyFileSync(G + f, GOUT + f);
+  console.log(`${ch} seals, unlock card and route → ${GOUT}`);
+}

@@ -1,5 +1,6 @@
 // A chapter's map (Astra, design-lab/astra-march/): a 390 × 1400 portrait scroll, stop 1 at the bottom. Chapter I is
-// Italia (Rome up the via to the Alpine fort), chapter II Gallia (the Rhone up to Alesia, Britannia across the Channel);
+// Italia (Rome up the via to the Alpine fort), chapter II Gallia (the Rhone up to Alesia, Britannia across the Channel),
+// chapter III Britannia (the crossing up to the Thames);
 // both share the route geometry, the walker and the mist, and differ in MAPS below (art, titles, storage keys). Ten medallions on Astra's stop centres (route.json), each a native button in
 // its state (locked / next / done / boss); the signifer stands above the current stop and walks the via to the next
 // one after a pass (getPointAtLength, smoothstep, four poses every 100 ms); the mist covers the road ahead and moves
@@ -13,11 +14,12 @@ const W = 390;
 const H = 1400;
 const SHARED = "/march/italia/"; // the walker and the mist (Gallia's are the same files)
 
-export type MapChapter = 1 | 2;
+export type MapChapter = 1 | 2 | 3;
 /** Per chapter: art folder, titles, the first stop's global number, and the storage keys (Italia's kept as shipped). */
 const MAPS: Record<MapChapter, { dir: string; name: string; title: string; next: string; nextName: string; from: number; seen: string; unlock: string; label: string }> = {
   1: { dir: "/march/italia/", name: "Italia", title: "I · ITALIA", next: "II · GALLIA", nextName: "Gallia", from: 0, seen: "legio.marchSeen", unlock: "legio.marchUnlock2", label: "Chapter I, Italia: the road from Rome to the Alpine Pass" },
   2: { dir: "/march/gallia/", name: "Gallia", title: "II · GALLIA", next: "III · BRITANNIA", nextName: "Britannia", from: 10, seen: "legio.marchSeen2", unlock: "legio.marchUnlock3", label: "Chapter II, Gallia: the road from the Rhone to Alesia" },
+  3: { dir: "/march/britannia/", name: "Britannia", title: "III · BRITANNIA", next: "IV · AEGYPTUS", nextName: "Aegyptus", from: 20, seen: "legio.marchSeen3", unlock: "legio.marchUnlock4", label: "Chapter III, Britannia: the road from the Channel to the Thames" },
 };
 export const unlockSeen = (c: MapChapter) => localStorage.getItem(MAPS[c].unlock) === "1";
 /** Astra's stop centres and distances along the via (route.json), stop 1 at the bottom. */

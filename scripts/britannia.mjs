@@ -97,7 +97,7 @@ async function playPool(p, end = null) {
   await p.locator(".chapter-tab").nth(2).click();
   const why = await p.locator(".chapter-fog").textContent();
   expect(/Beat Alesia to cross into Britannia/.test(why), `Britannia locked line: ${why}`);
-  await p.locator(".road__stop button").first().click();
+  await p.locator(".march-map--britannia .italia__seal").first().click();
   expect(/Finish Alesia first/.test(await p.locator(".march-foot").textContent()), "a locked stop: no reason");
   await p.screenshot({ path: `${OUT}dark-390-britannia-locked.png`, fullPage: true });
   report.push(`Gallia not finished: Britannia "${why.replace(/\s+/g, " ").trim().slice(-40)}", a stop tap says "Finish Alesia first."`);
@@ -108,8 +108,8 @@ async function playPool(p, end = null) {
   const { ctx, p } = await open("dark", 390, 844, { "legio.stitches": JSON.stringify(GALLIA), ...SEEN });
   expect(/Britannia/.test(await p.locator(".chapter-tab--on").textContent()), "Gallia complete: Britannia not selected");
   expect(/Continue · The Crossing/.test(await p.locator(".march-foot .btn--primary").textContent()), "Britannia: Continue is not The Crossing");
-  const numerals = await p.locator(".road__stone").allTextContents();
-  expect(numerals[0].trim() === "XXI" && numerals[9].trim() === "XXX", `numerals ${numerals.join(",")}`);
+  const numerals = await p.$$eval(".march-map--britannia .italia__seal", (els) => els.map((e) => e.getAttribute("aria-label").split(" ")[0]));
+  expect(numerals[0] === "XXI" && numerals[9] === "XXX", `numerals ${numerals.join(",")}`);
   await p.screenshot({ path: `${OUT}dark-390-britannia-open.png`, fullPage: true });
   const x0 = await xp(p);
   const solveStop = async (name, kind, n) => {
