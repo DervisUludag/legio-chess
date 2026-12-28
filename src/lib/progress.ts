@@ -2,18 +2,85 @@
 // A stop is done when its stitches reach the pass mark (real completion, not "opened").
 import { award, notifyProgress } from "./xp";
 
-export const LESSONS = [
-  { id: "moves", stop: "The March", title: "How the pieces move", task: "Where can each piece land?", pass: 4, max: 5, short: "CAR-01" },
-  { id: "castling", stop: "The Camp", title: "Castling", task: "Castle short, long, and spot the blocked side.", pass: 2, max: 3, short: "EXP-03" },
-  { id: "notation", stop: "The Signal", title: "Squares and notation", task: "Find the named squares, three in a row.", pass: 2, max: 3, short: "CAR-01" },
-  { id: "values", stop: "The Pay", title: "Piece values", task: "Which army has more points?", pass: 2, max: 3, short: "CHS-016" },
-  { id: "engine", stop: "The Augur", title: "Reading the engine", task: "Read the evaluation: who is ahead?", pass: 2, max: 3, short: "EXP-02" },
-  { id: "tactics", stop: "The Battle", title: "Tactics", task: "Five puzzles, checked by Stockfish.", pass: 3, max: 5, short: "CHS-015" },
+/**
+ * The march (docs/MARCH_PLAN.md): five chapters of ten stops, in a fixed order. Stops 1–6 are the original six (same
+ * ids and storage, so earlier progress carries over). `ready: false` stops are planned but not built yet: they
+ * show on the map under fog and stay locked. A boss pays its chapter's XP once (5 for the stitch + `bonus`).
+ */
+export const CHAPTERS = [
+  { n: 1, name: "Italia", sub: "The training camp" },
+  { n: 2, name: "Gallia", sub: "Caesar's war" },
+  { n: 3, name: "Britannia", sub: "Across the sea" },
+  { n: 4, name: "Aegyptus", sub: "The Alexandrian war" },
+  { n: 5, name: "Germania", sub: "The lost eagles" },
 ] as const;
 
+type Stop = { id: string; chapter: number; stop: string; title: string; task: string; pass: number; max: number; short?: string; boss?: boolean; bonus?: number; ready?: boolean };
+const soon = <I extends string>(chapter: number, id: I, stop: string, title: string, boss = false) => ({ id, chapter, stop, title, task: "Coming soon.", pass: boss ? 1 : 2, max: boss ? 1 : 3, boss, ready: false }) as Stop & { id: I };
+
+export const LESSONS = [
+  { id: "moves", chapter: 1, stop: "The March", title: "How the pieces move", task: "Where can each piece land?", pass: 4, max: 5, short: "CAR-01" },
+  { id: "castling", chapter: 1, stop: "The Camp", title: "Castling", task: "Castle short, long, and spot the blocked side.", pass: 2, max: 3, short: "EXP-03" },
+  { id: "notation", chapter: 1, stop: "The Signal", title: "Squares and notation", task: "Find the named squares, three in a row.", pass: 2, max: 3, short: "CAR-01" },
+  { id: "values", chapter: 1, stop: "The Pay", title: "Piece values", task: "Which army has more points?", pass: 2, max: 3, short: "CHS-016" },
+  { id: "engine", chapter: 1, stop: "The Augur", title: "Reading the engine", task: "Read the evaluation: who is ahead?", pass: 2, max: 3, short: "EXP-02" },
+  { id: "tactics", chapter: 1, stop: "The Battle", title: "Tactics", task: "Five puzzles, checked by Stockfish.", pass: 3, max: 5, short: "CHS-015" },
+  { id: "forum", chapter: 1, stop: "The Forum", title: "Captures and hanging pieces", task: "Take what is free. Leave what is guarded.", pass: 2, max: 3 },
+  { id: "gate", chapter: 1, stop: "The Gate", title: "Check and the three ways out", task: "Move, block or capture: pick the escape that keeps you safe.", pass: 2, max: 3 },
+  { id: "oath", chapter: 1, stop: "The Oath", title: "Checkmate in one", task: "Three positions, one mating move each.", pass: 2, max: 3 },
+  { id: "alps", chapter: 1, stop: "The Alpine Pass", title: "Boss · convert a queen", task: "You have an extra queen. Checkmate the Tiro bot within 40 moves.", pass: 1, max: 1, boss: true, bonus: 95 },
+  soon(2, "rhone", "The Rhone", "Knight forks"),
+  soon(2, "bibracte", "Bibracte", "Queen and pawn forks"),
+  soon(2, "aedui", "The Aedui", "Absolute pins"),
+  soon(2, "sequani", "The Sequani", "Relative pins"),
+  soon(2, "belgae", "The Belgae", "Skewers"),
+  soon(2, "veneti", "The Veneti", "Removing the defender"),
+  soon(2, "rhine-bridge", "The Rhine Bridge", "Counting attackers"),
+  soon(2, "avaricum", "Avaricum", "Trapped pieces"),
+  soon(2, "gergovia", "Gergovia", "Mixed drill"),
+  soon(2, "alesia", "Alesia", "Boss · a combination", true),
+  soon(3, "crossing", "The Crossing", "Forcing moves first"),
+  soon(3, "cliffs", "The Cliffs", "Discovered attacks"),
+  soon(3, "dubris", "Dubris", "Double check"),
+  soon(3, "surf", "The Surf", "Back-rank mate"),
+  soon(3, "fog", "The Fog", "Smothered mate"),
+  soon(3, "shore-road", "The Shore Road", "Ladder mate"),
+  soon(3, "cassivellaunus", "Cassivellaunus", "Mating nets"),
+  soon(3, "chariots", "The Chariots", "Queen mates"),
+  soon(3, "ford", "The Ford", "Mate in 2 drill"),
+  soon(3, "thames", "The Thames", "Boss · double check", true),
+  soon(4, "harbour", "The Harbour", "Defence"),
+  soon(4, "palace", "The Palace", "The in-between move"),
+  soon(4, "canal", "The Canal", "Deflection"),
+  soon(4, "library", "The Library", "Decoy"),
+  soon(4, "causeway", "The Causeway", "Clearance and interference"),
+  soon(4, "granary", "The Granary", "The overloaded defender"),
+  soon(4, "greek-gift", "The Greek Gift", "The bishop sacrifice"),
+  soon(4, "siege-lines", "The Siege Lines", "Saving a lost game"),
+  soon(4, "nile", "The Nile", "Mixed drill"),
+  soon(4, "pharos", "The Pharos", "Boss · sacrifice for mate", true),
+  soon(5, "rhine", "The Rhine", "King and queen mate"),
+  soon(5, "vetera", "Castra Vetera", "King and rook mate"),
+  soon(5, "square", "The Square", "Pawn races"),
+  soon(5, "clearing", "The Clearing", "The opposition"),
+  soon(5, "ems", "The Ford of the Ems", "Key squares"),
+  soon(5, "watchtower", "The Watchtower", "Rook behind the pawn"),
+  soon(5, "philidor", "Philidor's Line", "Holding the draw"),
+  soon(5, "breakthrough", "The Breakthrough", "Pawn breakthrough"),
+  soon(5, "weser", "The Weser", "Converting an extra piece"),
+  soon(5, "eagles", "The Eagles", "Boss · the Lucena position", true),
+] as const satisfies readonly Stop[];
+
 export type LessonId = (typeof LESSONS)[number]["id"];
+export type Lesson = (typeof LESSONS)[number] & Stop;
+export const LESSON_LIST = LESSONS as readonly Lesson[];
 export const LESSON_COUNT = LESSONS.length;
-export const STITCH_TOTAL = LESSONS.reduce((n, l) => n + l.max, 0); // 22
+export const isReady = (l: Lesson) => l.ready !== false;
+/** Chapter `n`'s stops, in order. */
+export const chapterStops = (n: number) => LESSON_LIST.filter((l) => l.chapter === n);
+/** Stitches in one chapter (chapter I: 22 for the first six, 32 with stops 7–10). */
+export const chapterStitches = (n: number) => chapterStops(n).reduce((t, l) => t + l.max, 0);
+export const STITCH_TOTAL = chapterStitches(1);
 
 const SKEY = "legio.stitches";
 const PKEY = "legio.puzzles";
@@ -34,25 +101,25 @@ export function stitchesOf(id: LessonId): string[] {
   const own = readStitches()[id];
   const list = Array.isArray(own) ? own.filter((x) => typeof x === "string") : [];
   if (id === "tactics") for (const p of puzzlesSolved()) if (!list.includes(p)) list.push(p);
-  const max = LESSONS.find((l) => l.id === id)!.max;
+  const max = LESSON_LIST.find((l) => l.id === id)!.max;
   return list.slice(0, max);
 }
 
-export const stitchCount = () => LESSONS.reduce((n, l) => n + stitchesOf(l.id).length, 0);
+export const stitchCount = () => LESSON_LIST.reduce((n, l) => n + stitchesOf(l.id as LessonId).length, 0);
 
 /**
  * Records one stitch (an exercise passed). New stitches earn 5 XP; reaching the stop's pass mark
  * for the first time earns +25. Returns true when the stitch is new.
  */
 export function earnStitch(id: LessonId, item: string): boolean {
-  const lesson = LESSONS.find((l) => l.id === id)!;
+  const lesson = LESSON_LIST.find((l) => l.id === id)!;
   const have = stitchesOf(id);
   if (have.includes(item) || have.length >= lesson.max) return false;
   const all = readStitches();
   all[id] = [...have, item];
   localStorage.setItem(SKEY, JSON.stringify(all));
   award(`Stitch · ${lesson.stop}`, 5);
-  if (have.length + 1 === lesson.pass) award(`Stop done · ${lesson.stop}`, 25);
+  if (have.length + 1 === lesson.pass) award(lesson.boss ? `Boss beaten · ${lesson.stop}` : `Stop done · ${lesson.stop}`, lesson.bonus ?? 25);
   notifyProgress();
   return true;
 }
@@ -72,16 +139,48 @@ export function markPuzzle(id: string) {
 
 export type LessonState = "done" | "current" | "locked";
 
-/** Per stop: done (pass mark reached), current (the first not done) or locked (after it). */
+/** Per stop: done (pass mark reached), current (the first not done) or locked (after it, or not built yet). */
 export function marchState(): { id: LessonId; state: LessonState; stitches: number }[] {
   let current = false;
-  return LESSONS.map((l) => {
-    const n = stitchesOf(l.id).length;
-    if (n >= l.pass) return { id: l.id, state: "done" as const, stitches: n };
-    if (!current) {
+  return LESSON_LIST.map((l) => {
+    const id = l.id as LessonId;
+    const n = stitchesOf(id).length;
+    if (n >= l.pass) return { id, state: "done" as const, stitches: n };
+    if (!current && isReady(l)) {
       current = true;
-      return { id: l.id, state: "current" as const, stitches: n };
+      return { id, state: "current" as const, stitches: n };
     }
-    return { id: l.id, state: "locked" as const, stitches: n };
+    current = true;
+    return { id, state: "locked" as const, stitches: n };
   });
+}
+
+/** A chapter is open once the previous chapter's boss is beaten (chapter I always). */
+export function chapterOpen(n: number): boolean {
+  if (n <= 1) return true;
+  const boss = chapterStops(n - 1).find((l) => l.boss);
+  return Boolean(boss && stitchesOf(boss.id as LessonId).length >= boss.pass);
+}
+
+// Boss tries: three a day (local day), then come back tomorrow. Replays after a pass are free.
+const TKEY = "legio.bossTries";
+export const BOSS_TRIES = 3;
+export function bossTriesLeft(id: LessonId, day = new Date().toDateString()): number {
+  try {
+    const v = JSON.parse(localStorage.getItem(TKEY) ?? "{}");
+    return v.day === day ? Math.max(0, BOSS_TRIES - (Number(v[id]) || 0)) : BOSS_TRIES;
+  } catch {
+    return BOSS_TRIES;
+  }
+}
+export function spendBossTry(id: LessonId, day = new Date().toDateString()) {
+  let v: Record<string, unknown> = {};
+  try {
+    v = JSON.parse(localStorage.getItem(TKEY) ?? "{}");
+  } catch {
+    /* broken: start over */
+  }
+  if (v.day !== day) v = { day };
+  v[id] = (Number(v[id]) || 0) + 1;
+  localStorage.setItem(TKEY, JSON.stringify(v));
 }

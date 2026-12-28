@@ -1177,3 +1177,36 @@ html[data-metal] .pick-cue__text { background: var(--metal-plate); box-shadow: i
 @media (prefers-reduced-motion: reduce) { .legion-skel span { animation: none; } }
 .legion-friend .dot { margin: 0; background: color-mix(in srgb, var(--muted) 55%, transparent); }
 .legion-friend .dot--on { background: #22a653; box-shadow: 0 0 0 2px color-mix(in srgb, #22a653 30%, transparent); }
+
+/* Signifer's March in chapters (docs/MARCH_PLAN.md): chapter strip, the road list after the map (stops VII–X)
+   and the fogged chapters II–V, until Astra's chapter maps arrive */
+.chapters { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+.chapter-tab { min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 2px; border: 0; border-radius: 6px; cursor: pointer; background: var(--panel); color: var(--muted); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent); }
+.chapter-tab b { font: 700 15px/1 var(--display); color: var(--accent-text); }
+.chapter-tab span { font-size: 11px; font-weight: 600; letter-spacing: 0.02em; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chapter-tab--on { background: var(--active-bg); color: var(--active-fg); }
+.chapter-tab--on b { color: inherit; }
+html[data-metal] .chapter-tab--on { background: var(--metal-active); box-shadow: var(--metal-bevel-active), inset 0 0 0 1.5px var(--gold-line); }
+.chapter-tab--locked { opacity: 0.6; }
+.chapter-tab--locked b::after { content: " 🔒︎"; font-size: 10px; }
+.march__title span { font-size: 15px; }
+.chapter-fog { position: relative; padding: 22px 16px; text-align: center; overflow: hidden; background: radial-gradient(ellipse at 50% 30%, color-mix(in srgb, var(--accent) 16%, var(--panel)), var(--panel)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent); }
+.chapter-fog p { margin: 6px 0 0; }
+.road { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.road__stop button { width: 100%; min-height: 56px; display: flex; align-items: center; gap: 12px; padding: 6px 12px; border: 0; cursor: pointer; text-align: left; color: var(--text); font: inherit; background: var(--panel); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent); }
+.road__stone { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font: 700 13px/1 var(--display); color: var(--accent-text); box-shadow: inset 0 0 0 2px var(--accent); }
+.road__stop--done .road__stone { background: var(--active-bg); color: var(--active-fg); }
+.road__stop--current button { box-shadow: inset 0 0 0 2px var(--accent-text); }
+.road__stop--boss .road__stone { width: 42px; height: 42px; box-shadow: inset 0 0 0 2px var(--accent-text), 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent); }
+.road__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.road__text b { font-family: var(--display); font-size: 16px; }
+.road__text .dim { font-size: 13px; }
+.road__signifer { flex: none; width: 30px; height: auto; }
+.road__stop--locked button { opacity: 0.7; }
+.road--fog .road__stop--soon button, .road__stop--soon button { opacity: 0.5; filter: saturate(0.6); }
+.road--fog .road__stop--soon .road__text b { filter: blur(0.4px); }
+.march-foot { display: flex; flex-direction: column; gap: 10px; }
+.march-foot .banner-bar { margin-top: 0; }
+.march-foot .stitches { flex-wrap: wrap; justify-content: flex-end; max-width: 55%; row-gap: 3px; }
+.boss-tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font: 700 11px/16px var(--display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--active-fg); background: var(--active-bg); }
+.gate-ways { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 4px; font-size: 15px; }

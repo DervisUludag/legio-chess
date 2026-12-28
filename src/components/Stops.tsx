@@ -6,7 +6,7 @@ import { PuzzleBoard } from "./PuzzleBoard";
 import { GLYPH } from "./Ui";
 import { earnStitch, markPuzzle, stitchesOf, type LessonId } from "../lib/progress";
 import { fromFen, KIND_NAME, type Kind } from "../lib/position";
-import { PATH_PUZZLES } from "../lib/puzzles";
+import { MARCH_PUZZLES, PATH_PUZZLES, type Puzzle } from "../lib/puzzles";
 
 type StopProps = { onChange: () => void };
 
@@ -423,3 +423,64 @@ export function BattleStop({ onChange }: StopProps) {
     </div>
   );
 }
+
+// VII–IX (The Forum, The Gate, The Oath): three positions each, one stitch per solve (the answer shown earns none).
+function PuzzleSet({ id, puzzles, onChange, intro }: { id: LessonId; puzzles: Puzzle[]; onChange: () => void; intro?: React.ReactNode }) {
+  const earn = useEarn(id, onChange);
+  const have = stitchesOf(id);
+  const [i, setI] = useState(() => {
+    const n = puzzles.findIndex((p) => !have.includes(p.id));
+    return n < 0 ? 0 : n;
+  });
+  const [solved, setSolved] = useState(false);
+  const pz = puzzles[i];
+  return (
+    <div className="lesson">
+      {intro}
+      <Ticks items={puzzles.map((p, n) => ({ id: p.id, label: `${n + 1}. ${p.theme}` }))} have={have} />
+      <PuzzleBoard
+        key={pz.id}
+        pz={pz}
+        onSolved={() => {
+          earn(pz.id);
+          setSolved(true);
+        }}
+      />
+      {solved || have.includes(pz.id) ? (
+        <button
+          type="button"
+          className="btn btn--gold"
+          onClick={() => {
+            setI((i + 1) % puzzles.length);
+            setSolved(false);
+          }}
+        >
+          Next position
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+export const ForumStop = ({ onChange }: StopProps) => <PuzzleSet id="forum" puzzles={MARCH_PUZZLES.forum} onChange={onChange} />;
+export const GateStop = ({ onChange }: StopProps) => (
+  <PuzzleSet
+    id="gate"
+    puzzles={MARCH_PUZZLES.gate}
+    onChange={onChange}
+    intro={
+      <ol className="gate-ways" aria-label="Three ways out of check">
+        <li>
+          <b>Move</b> the king to a safe square.
+        </li>
+        <li>
+          <b>Block</b> the line with a piece.
+        </li>
+        <li>
+          <b>Capture</b> the piece that gives check.
+        </li>
+      </ol>
+    }
+  />
+);
+export const OathStop = ({ onChange }: StopProps) => <PuzzleSet id="oath" puzzles={MARCH_PUZZLES.oath} onChange={onChange} />;

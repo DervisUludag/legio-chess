@@ -5,7 +5,7 @@
 
 export type Puzzle = {
   id: string;
-  theme: "Fork" | "Pin" | "Skewer" | "Discovered check" | "Back-rank mate" | "Rook mate";
+  theme: "Fork" | "Pin" | "Skewer" | "Discovered check" | "Back-rank mate" | "Rook mate" | "Free piece" | "Count first" | "Escape check" | "Mate in 1";
   /** 1–3 stars. */
   level: 1 | 2 | 3;
   fen: string;
@@ -90,6 +90,109 @@ export const PUZZLES: Puzzle[] = [
   },
 ];
 
+/**
+ * March chapter I, stops VII–IX (The Forum, The Gate, The Oath). Checked with Stockfish 19 (multipv 3, depth 16) by
+ * scripts/verify-puzzles.mjs on 27 Dec 2026; for the mates every mating move is listed (chess.js), here exactly one.
+ */
+export const MARCH_PUZZLES: Record<"forum" | "gate" | "oath", Puzzle[]> = {
+  forum: [
+    {
+      id: "forum-free",
+      level: 1,
+      theme: "Free piece",
+      fen: "4k3/8/8/3n4/8/8/8/3QK3 w - - 0 1",
+      prompt: "White to move. One black piece has no guard. Take it.",
+      solution: ["d1d5"],
+      explain: "Qxd5 takes the knight for free: nothing can take the queen back.",
+      check: "Qxd5 #9 · next best +9.54",
+    },
+    {
+      id: "forum-bait",
+      level: 2,
+      theme: "Free piece",
+      fen: "r3k2r/8/8/1p6/b5n1/8/5PPP/3QK3 w - - 0 1",
+      prompt: "White to move. Both the bishop and the knight look free. Only one is.",
+      solution: ["d1g4"],
+      explain: "Qxg4 wins the knight. Qxa4 would be met by bxa4 (or Rxa4): the bishop is guarded, so it is bait.",
+      check: "Qxg4 −0.23 · next best −1.49",
+    },
+    {
+      id: "forum-count",
+      level: 2,
+      theme: "Count first",
+      fen: "6k1/5ppp/1q2p3/3r4/8/2N5/5PPP/3Q2K1 w - - 0 1",
+      prompt: "White to move. The rook attacks your queen. Count before you capture.",
+      solution: ["c3d5"],
+      explain: "Nxd5 exd5 trades a knight (3) for a rook (5). Qxd5 exd5 would give the queen (9) for the rook.",
+      check: "Nxd5 −0.95 · next best −6.06",
+    },
+  ],
+  gate: [
+    {
+      id: "gate-capture",
+      level: 1,
+      theme: "Escape check",
+      fen: "4k3/8/8/8/8/8/3q4/4K3 w - - 0 1",
+      prompt: "Check! The queen came too close. Which way out is best?",
+      solution: ["e1d2"],
+      explain: "Kxd2: capture the checking piece. Nothing guards the queen, so the king can take it.",
+      check: "Kxd2 0.00 · Kf1 is mated",
+    },
+    {
+      id: "gate-block",
+      level: 2,
+      theme: "Escape check",
+      fen: "6k1/8/8/8/8/8/3N1PPP/r5K1 w - - 0 1",
+      prompt: "Check on the back rank! The king can't move. Block it, but with care.",
+      solution: ["d2f1"],
+      explain: "Nf1 blocks next to the king, which guards it: Rxf1+ Kxf1. Nb1 blocks too far away: Rxb1 is mate.",
+      check: "Nf1 +0.44 · Nb1 is mate in 1",
+    },
+    {
+      id: "gate-move",
+      level: 2,
+      theme: "Escape check",
+      fen: "4r1k1/8/8/7b/2n5/6p1/R7/4K3 w - - 0 1",
+      prompt: "Check on the e-file! A block loses the rook. Find the safe square.",
+      solution: ["e1f1"],
+      explain: "Kf1 is the only safe square: d1 and e2 are watched by the bishop, d2 by the knight, f2 by the pawn. Re2 would lose to Bxe2.",
+      check: "Kf1 −8.97 · Re2 is mated in 3",
+    },
+  ],
+  oath: [
+    {
+      id: "oath-queen",
+      level: 1,
+      theme: "Mate in 1",
+      fen: "7k/8/6K1/8/8/8/8/1Q6 w - - 0 1",
+      prompt: "White to move. Checkmate in one: the king guards the escape squares.",
+      solution: ["b1b8"],
+      explain: "Qb8#: the queen takes the back rank, your king covers g7 and h7.",
+      check: "Qb8# · mate in 1 (the only one)",
+    },
+    {
+      id: "oath-rook",
+      level: 1,
+      theme: "Mate in 1",
+      fen: "k7/2K5/8/8/8/8/8/7R w - - 0 1",
+      prompt: "White to move. Checkmate in one with the rook.",
+      solution: ["h1a1"],
+      explain: "Ra1#: the rook checks along the a-file, your king covers b7 and b8.",
+      check: "Ra1# · mate in 1 (the only one)",
+    },
+    {
+      id: "oath-guard",
+      level: 2,
+      theme: "Mate in 1",
+      fen: "6k1/5p1p/5PpQ/8/8/8/8/6K1 w - - 0 1",
+      prompt: "White to move. The queen needs a guard to stand next to the king.",
+      solution: ["h6g7"],
+      explain: "Qg7#: the pawn on f6 guards the queen, so the king can't take her.",
+      check: "Qg7# · mate in 1 (the only one)",
+    },
+  ],
+};
+
 /** The first five are the Learn path's Battle stop (VI). */
 export const PATH_PUZZLES = PUZZLES.slice(0, 5);
 
@@ -108,4 +211,8 @@ export const HINT_THEME: Record<Puzzle["theme"], string> = {
   "Discovered check": "Look for a discovered check: move one piece so another gives check.",
   "Back-rank mate": "Look at the back rank: the king has no way out.",
   "Rook mate": "Look for mate: the rook can cover a whole rank.",
+  "Free piece": "Look for a piece nothing defends. Check each one: who can take back?",
+  "Count first": "Count: what do you give, what do you get back?",
+  "Escape check": "Three ways out: move the king, block the line, or capture the checker.",
+  "Mate in 1": "Look for a check that leaves the king no square at all.",
 };
