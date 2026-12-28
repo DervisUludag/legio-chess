@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { AdSlot } from "./components/AdSlot";
 import { Drawer } from "./components/Drawer";
 import { PlayCard } from "./components/PlayCard";
+import { UpdateToast } from "./components/UpdateToast";
 import { LegionCard } from "./components/LegionCard";
 import { Friends } from "./components/Friends";
 import { Icon } from "./components/Icon";
@@ -296,6 +297,7 @@ export default function App() {
       />
       <RankUp />
       <InviteModal onRoom={openRoom} />
+      <UpdateToast />
       {share !== undefined ? <ShareModal battle={shareBattle ?? battle} games={share} onClose={() => setShare(undefined)} /> : null}
       {askNew ? (
         <div className="modal modal--sheet">

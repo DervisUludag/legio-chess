@@ -1,3 +1,4 @@
+import { startUpdates } from "./lib/update";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "@fontsource/cinzel/700.css";
@@ -23,16 +24,6 @@ createRoot(document.getElementById("root")!).render(
   </StrictMode>,
 );
 
-// PWA: offline support in production builds only (the dev server must not be cached).
-if (import.meta.env.PROD && "serviceWorker" in navigator) {
-  // Check sw.js itself without the HTTP cache; when a new worker takes over a page that already
-  // had one, reload once so the new shell, logo and icons show at once.
-  const hadController = Boolean(navigator.serviceWorker.controller);
-  let reloaded = false;
-  navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (!hadController || reloaded) return;
-    reloaded = true;
-    window.location.reload();
-  });
-  window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).catch(() => undefined));
-}
+// PWA: offline support in production builds only (the dev server must not be cached). A new build installs a
+// new worker that waits; the app shows "New version available · Reload" (src/lib/update.ts) and swaps only on tap.
+if (import.meta.env.PROD && "serviceWorker" in navigator) startUpdates();

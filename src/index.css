@@ -1290,3 +1290,9 @@ html[data-metal] .pack--on { background: var(--metal-active); box-shadow: var(--
 .unlock-card__go { position: absolute; left: 10%; width: 80%; top: 78.5%; height: 11%; border: 0; border-radius: 6px; background: none; cursor: pointer; }
 .unlock-card__go:focus-visible { outline: 3px solid #fff1a7; outline-offset: 2px; }
 .unlock-card__close { position: absolute; right: 6px; top: 6px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgb(18 7 8 / 55%); color: #f0d27a; font-size: 24px; cursor: pointer; }
+
+/* "New version available · Reload" (above the tab bar) */
+.update-toast { position: fixed; z-index: 45; left: 50%; transform: translateX(-50%); bottom: calc(var(--tab-h) + 10px + env(safe-area-inset-bottom)); width: min(500px, calc(100vw - 20px)); display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; border-radius: 10px; background: var(--surface); color: var(--text); box-shadow: inset 0 0 0 1px var(--accent), 0 8px 24px #0009; }
+.update-toast__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; font-size: 14px; }
+.update-toast__text .dim { font-size: 12px; }
+.update-toast__x { width: 44px; height: 44px; flex: none; border: 0; background: none; color: var(--muted); font-size: 22px; cursor: pointer; }

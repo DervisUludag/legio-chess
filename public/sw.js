@@ -1,15 +1,20 @@
 // Offline cache for the PWA. Cache-first only for files whose content never changes under the
 // same URL (hashed /assets/, the versioned engine); everything else (the page, logo, icons,
 // manifest, pieces, game art) is network-first with the cache as the offline fallback, so a new
-// logo or icon shows on the next visit. Bump CACHE on every release that changes such files.
-const CACHE = "legio-v8";
+// logo or icon shows on the next visit. CACHE is stamped with the build's hash by vite.config.ts, so every
+// release is a new worker. A new worker waits until the page asks it to take over ("New version available ·
+// Reload"), so a running page is never swapped under the player.
+const CACHE = "legio-__BUILD__";
 // /wood/ images and the puzzle pool (/puzzles/v1/, a new selection becomes /v2/) never change under the same name:
 // cached on first use (not in the shell), then served offline.
 const IMMUTABLE = (path) => path.startsWith("/assets/") || path.startsWith("/engine/") || path.startsWith("/wood/") || path.startsWith("/puzzles/");
 const SHELL = ["/", "/manifest.webmanifest", "/engine/stockfish-19-lite-single.js", "/engine/stockfish-19-lite-single.wasm"];
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)));
+});
+self.addEventListener("message", (e) => {
+  if (e.data && e.data.type === "skip-waiting") self.skipWaiting();
 });
 self.addEventListener("activate", (e) => {
   e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
