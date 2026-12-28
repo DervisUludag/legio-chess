@@ -2,7 +2,7 @@
 // Format: "LC1." + base64url(deflate-raw(JSON)); "LC0." without compression where the browser lacks it.
 import { notifyProgress } from "./xp";
 
-const KEYS = ["legio.xp", "legio.xpLog", "legio.lamps", "legio.stitches", "legio.puzzles", "legio.ladder"] as const;
+const KEYS = ["legio.xp", "legio.xpLog", "legio.lamps", "legio.stitches", "legio.puzzles", "legio.ladder", "legio.puzzleRating"] as const;
 
 const b64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const unb64 = (s: string) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));

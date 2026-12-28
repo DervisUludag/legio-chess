@@ -1,3 +1,4 @@
+import { POOL_CREDIT } from "../lib/poolCredit";
 import { useEffect, useState } from "react";
 import { ScreenHead } from "./ScreenHead";
 import { Icon, IconBtn } from "./Icon";
@@ -204,6 +205,13 @@ export function Settings({ onBack, onIcons, section = null }: { onBack: () => vo
             github.com/nmrugg/stockfish.js
           </a>{" "}
           · licence text: <a href="/engine/Copying.txt">engine/Copying.txt</a>
+        </li>
+        <li>
+          <strong>Training puzzles</strong>: a curated selection of {POOL_CREDIT.count.toLocaleString("en-US")} puzzles from the Lichess open database (
+          <a href="https://database.lichess.org/#puzzles" target="_blank" rel="noreferrer">
+            database.lichess.org
+          </a>
+          , file of {POOL_CREDIT.date}), released under CC0. Ratings and themes are Lichess's; the explanations are ours.
         </li>
         <li>
           <strong>chess.js</strong>: move generation and validation, © Jeff Hlywa, BSD-2-Clause.{" "}
