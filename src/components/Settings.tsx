@@ -622,14 +622,15 @@ function SetPassword() {
   );
 }
 
-/** "Animated banners": the Vexilla banners' cloth waves (off: today's still banners). Reduced motion always wins. */
+/** "Animated banners & medallion": the banners' cloth waves and the VS medallion's motion (off: both still). Reduced
+ * motion always wins. */
 function WaveToggle() {
   const on = useWave();
   return (
     <button type="button" role="switch" aria-checked={on} className={`toggle${on ? " toggle--on" : ""}`} onClick={() => setWave(!on)}>
       <span className="toggle__text">
-        <b>Animated banners</b>
-        <span className="dim">The army banners wave in the wind. Off, or "reduce motion" on your device = still banners.</span>
+        <b>Animated banners &amp; medallion</b>
+        <span className="dim">The army banners wave in the wind and the VS medallion turns. Off, or "reduce motion" on your device = both still.</span>
       </span>
       <span className="toggle__knob" aria-hidden="true" />
     </button>

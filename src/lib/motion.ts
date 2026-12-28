@@ -30,6 +30,9 @@ export function setWave(on: boolean) {
   listeners.forEach((f) => f());
 }
 
+/** The VS medallion animates: the "Animated banners & medallion" toggle on and motion allowed (VsMedal.tsx). */
+export const vsMotion = () => waveOn() && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
 export const useWave = () =>
   useSyncExternalStore(
     (f) => {

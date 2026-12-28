@@ -1334,3 +1334,60 @@ html[data-metal] .legion-scope button.on { background: var(--metal-active); box-
 .legion-card__note { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
 .legion-optin { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 44px; padding: 0; border: 0; background: none; color: var(--text); font: 600 14px/1.2 var(--ui); text-align: left; cursor: pointer; }
 .legion-friend .dot { width: 9px; height: 9px; }
+
+/* The VS medallion in motion (Astra, design-lab/astra-vs/motion.css; src/components/VsMedal.tsx). The host keeps the
+   old .vs-medal box and positioning transform; every layer is a full-box child, animated by transform / opacity. */
+.vs-die { --smooth: cubic-bezier(0.333333, 0, 0.666667, 1); --out: cubic-bezier(0.333333, 1, 0.666667, 1); --turn: 1; --depth: 2.02px; overflow: visible; }
+.vs-die * { position: absolute; inset: 0; width: 100%; height: 100%; transform-origin: 50% 50%; pointer-events: none; }
+.vs-die.is-blue { --turn: -1; }
+.result-vex:is(.result-vex--a, .result-vex--b) .vs-die { --depth: 1.71px; }
+.vs-flip { transform-style: preserve-3d; }
+.vs-front, .vs-back { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.vs-front { transform: translateZ(var(--depth)); }
+.vs-back { transform: rotateY(180deg) translateZ(var(--depth)); }
+.vs-edge { transform: rotateY(90deg); }
+.vs-mask { clip-path: circle(31.9% at center); }
+.vs-sweep, .vs-pulse, .vs-halo, .vs-ray, .vs-cross, .vs-spark { opacity: 0; }
+/* E without motion too: the winner's face and the glow at once */
+.vs-die.is-result .vs-flip { transform: rotateY(180deg); }
+.vs-die.is-result .vs-halo { opacity: 0.68; }
+.vs-die.is-blue .vs-burst { transform: scaleX(-1); }
+@keyframes vs-orbit { to { transform: rotate(1turn); } }
+@keyframes vs-polish { 0% { transform: translateX(-61.905%); opacity: 0.73; } 14% { transform: translateX(61.905%); opacity: 0.73; } 14.01%, 100% { transform: translateX(61.905%); opacity: 0; } }
+@keyframes vs-pick { 0% { transform: rotateY(0deg); } 44.444%, 55.556% { transform: rotateY(calc(var(--turn) * 180deg)); } 100% { transform: rotateY(calc(var(--turn) * 360deg)); } }
+@keyframes vs-throw { from { transform: translate(var(--x0), var(--y0)) rotate(var(--a)) scale(var(--s)); } to { transform: translate(var(--x1), var(--y1)) rotate(calc(var(--a) + 50deg)) scale(calc(var(--s) * 0.42)); } }
+@keyframes vs-sparkle { 0%, 100% { opacity: 0; } 12%, 23% { opacity: 1; } }
+@keyframes vs-beat { 0%, 100% { transform: scale(1); } 30.303% { transform: scale(1.08); } }
+@keyframes vs-expand { from { transform: scale(0.92); } to { transform: scale(1.45); } }
+@keyframes vs-fade { 0%, 100% { opacity: 0; } 22% { opacity: 0.89; } }
+@keyframes vs-travel { from { transform: translateX(-100%) scaleX(var(--stretch, 1)); } to { transform: translateX(100%) scaleX(var(--stretch, 1)); } }
+@keyframes vs-ray-fade { 0%, 100% { opacity: 0; } 27%, 73% { opacity: 0.77; } }
+@keyframes vs-verdict { from { transform: rotateY(0deg); } to { transform: rotateY(180deg); } }
+@keyframes vs-settle { from { opacity: 0; } to { opacity: 0.68; } }
+@keyframes vs-pick-shadow { 0%, 44.444%, 55.556%, 100% { transform: scaleX(1); } 22.222%, 77.778% { transform: scaleX(0.28); } }
+@keyframes vs-end-shadow { 0%, 100% { transform: scaleX(1); } 50% { transform: scaleX(0.28); } }
+@media (prefers-reduced-motion: no-preference) {
+  html[data-wave] .vs-die.is-picking .vs-shadow { animation: vs-pick-shadow 600ms var(--smooth) both; }
+  html[data-wave] .vs-die.is-result .vs-shadow { animation: vs-end-shadow 800ms var(--smooth) both; }
+  html[data-wave] .vs-die.is-idle .vs-ring { animation: vs-orbit 20s linear infinite; }
+  html[data-wave] .vs-die.is-idle .vs-sweep { animation: vs-polish 7s linear 2.3s infinite; }
+  html[data-wave] .vs-die.is-picking .vs-flip { animation: vs-pick 600ms var(--smooth) both; }
+  html[data-wave] .vs-die.is-picking .vs-sweep { animation: none; }
+  html[data-wave] .vs-die.is-picking .vs-spark { animation: vs-throw 560ms var(--out) var(--lag) both, vs-sparkle 560ms var(--smooth) var(--lag) both; }
+  html[data-wave] .vs-die.is-starting .vs-body { animation: vs-beat 660ms var(--smooth) both; }
+  html[data-wave] .vs-die.is-starting .vs-pulse { animation: vs-expand 800ms var(--out) both, vs-fade 800ms var(--smooth) both; }
+  html[data-wave] .vs-die.is-waiting .vs-ray { animation: vs-travel 3s var(--smooth) infinite alternate, vs-ray-fade 3s var(--smooth) infinite alternate; }
+  html[data-wave] .vs-die.is-waiting .vs-cross { --stretch: 1.35; opacity: 0.23; animation: vs-travel 3s var(--smooth) infinite alternate; }
+  html[data-wave] .vs-die.is-result .vs-flip { animation: vs-verdict 800ms var(--smooth) both; }
+  html[data-wave] .vs-die.is-result .vs-halo { animation: vs-settle 580ms var(--smooth) 340ms both; }
+}
+/* paused while the tab is hidden or the coin is off screen */
+html[data-hidden] .vs-die *, .vs-die[data-off] * { animation-play-state: paused !important; }
+.vs-burst > :nth-child(1) { --a: -148deg; --lag: 180ms; --s: 1.332; --x0: -23.22%; --y0: -14.51%; --x1: -47.45%; --y1: -26.08%; }
+.vs-burst > :nth-child(2) { --a: -109deg; --lag: 225ms; --s: 1.406; --x0: -8.91%; --y0: -25.89%; --x1: -20.93%; --y1: -57.21%; }
+.vs-burst > :nth-child(3) { --a: -68deg; --lag: 190ms; --s: 1.066; --x0: 10.26%; --y0: -25.39%; --x1: 20.96%; --y1: -48.31%; }
+.vs-burst > :nth-child(4) { --a: -26deg; --lag: 220ms; --s: 1.48; --x0: 24.61%; --y0: -12%; --x1: 57.78%; --y1: -24.61%; }
+.vs-burst > :nth-child(5) { --a: 19deg; --lag: 180ms; --s: 1.288; --x0: 25.89%; --y0: 8.91%; --x1: 50.65%; --y1: 21.01%; }
+.vs-burst > :nth-child(6) { --a: 60deg; --lag: 255ms; --s: 1.006; --x0: 13.69%; --y0: 23.71%; --x1: 29.17%; --y1: 54.09%; }
+.vs-burst > :nth-child(7) { --a: 111deg; --lag: 210ms; --s: 1.154; --x0: -9.81%; --y0: 25.56%; --x1: -19.2%; --y1: 53.58%; }
+.vs-burst > :nth-child(8) { --a: 156deg; --lag: 250ms; --s: 1.273; --x0: -25.01%; --y0: 11.14%; --x1: -57.64%; --y1: 29.23%; }

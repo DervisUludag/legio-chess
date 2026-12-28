@@ -261,9 +261,13 @@ export async function renderCard(input: CardInput): Promise<HTMLCanvasElement> {
       if (p) ctx.drawImage(await loadImage(pieceUrl(p)), x + 1, y + 1, cell - 2, cell - 2);
     }
   }
-  const vs = await loadImage(`${B}vs.webp`);
-  // the image is 84/54 larger than the medallion (room for its soft shadow); same 108 px medallion, same centre
-  ctx.drawImage(vs, W / 2 - 84, y0 - 180, 168, 168);
+  // the image is 84/54 larger than the medallion (room for its soft shadow); same 108 px medallion, same centre.
+  // A result card shows the medallion's result face (E, static): the winner's enamel, or the split face for a draw.
+  const sc = input.score && input.games ? input.score : null;
+  if (sc) {
+    const face = sc.a === sc.b ? "draw" : sc.a > sc.b ? "red" : "blue";
+    for (const n of ["shadow", "halo", face, "ring", "light"]) ctx.drawImage(await loadImage(`/vs/${n}.webp`), W / 2 - 84, y0 - 180, 168, 168);
+  } else ctx.drawImage(await loadImage(`${B}vs.webp`), W / 2 - 84, y0 - 180, 168, 168);
 
   // Score
   const yScore = 1080;

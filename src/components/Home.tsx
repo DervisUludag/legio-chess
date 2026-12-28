@@ -1,6 +1,8 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Logo, ShortChip, budgetOf } from "./Ui";
-import { Vexillum, VsMedal } from "./Vexillum";
+import { Vexillum } from "./Vexillum";
+import { VsMedal } from "./VsMedal";
+import { vsMotion } from "../lib/motion";
 import { usePointsSystem } from "../lib/values";
 import type { Preset } from "../lib/battles";
 import { dailyBattle, untilText, utcDay } from "../lib/schedule";
@@ -61,6 +63,7 @@ export function Home({ onWatch, onEdit, onLearn, play, social }: Props) {
   // the pick belongs to one battle period (its key); a new period starts with no pick
   const [picked, setPicked] = useState<{ key: string; g: "A" | "B" | null }>(() => ({ key, g: (localStorage.getItem(key) as "A" | "B" | null) ?? null }));
   const guess = picked.key === key ? picked.g : ((localStorage.getItem(key) as "A" | "B" | null) ?? null);
+  const [beat, setBeat] = useState(0);
   const pick = (g: "A" | "B") => {
     const next = guess === g ? null : g;
     if (next) localStorage.setItem(key, next);
@@ -100,7 +103,7 @@ export function Home({ onWatch, onEdit, onLearn, play, social }: Props) {
         <div className="duel duel--vex">
           <Vexillum board={board} side="w" name={daily.a} budget={budget} lit={guess === "A"} seal={guess === "A"} onClick={() => pick("A")} pressed={guess === "A"} verb="Pick" />
           <Vexillum board={board} side="b" name={daily.b} budget={budget} lit={guess === "B"} seal={guess === "B"} onClick={() => pick("B")} pressed={guess === "B"} verb="Pick" />
-          <VsMedal />
+          <VsMedal pick={guess} waiting start={beat} />
         </div>
         {/* the pick shows on the banner itself (glow, seal, the cloth swells); before it, an engraved cue */}
         <p className={`pick-cue${guess ? " pick-cue--off" : ""}`} aria-hidden={guess ? true : undefined}>
@@ -110,7 +113,15 @@ export function Home({ onWatch, onEdit, onLearn, play, social }: Props) {
           {guess ? `Your pick: ${guess === "A" ? daily.a : daily.b}` : ""}
         </span>
         <div className="featured__go">
-          <button type="button" className="btn btn--primary" onClick={() => onWatch(daily, guess)}>
+          <button
+            type="button"
+            className="btn btn--primary"
+            onClick={() => {
+              // C: the heartbeat, then go (no wait without motion)
+              setBeat((b) => b + 1);
+              setTimeout(() => onWatch(daily, guess), vsMotion() ? 280 : 0);
+            }}
+          >
             <span>Watch the fight</span> <span aria-hidden="true">→</span>
           </button>
           <IconBtn icon="edit" label="Edit armies" tip="Edit armies" onClick={() => onEdit(daily)} />

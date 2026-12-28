@@ -86,6 +86,5 @@ export function Vexillum({ board, side, name, budget, lit, seal, onClick, verb, 
   );
 }
 
-export function VsMedal() {
-  return <img className="vs-medal" src={`${SRC}vs.webp`} alt="" aria-hidden="true" />;
-}
+// the medallion lives in VsMedal.tsx (in motion since 28 Dec 2026)
+export { VsMedal } from "./VsMedal";

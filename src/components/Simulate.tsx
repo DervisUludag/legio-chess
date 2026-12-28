@@ -7,7 +7,8 @@ import { QuickBar } from "./FightSettings";
 import { EngineInfo } from "./EngineInfo";
 import { fightSettings, setFight, type Fight, type SpeedId } from "../lib/fight";
 import { ShortChip, budgetOf } from "./Ui";
-import { Vexillum, VsMedal } from "./Vexillum";
+import { Vexillum } from "./Vexillum";
+import { VsMedal } from "./VsMedal";
 import { BoardStage } from "./Plates";
 import { Engine, SIM_SPEEDS } from "../lib/engine";
 import { fromFen, mirror, toFen, type Board as BoardMap } from "../lib/position";
@@ -228,7 +229,7 @@ export function Simulate({ battle, onEdit, onShare, guess, autostart, initialCou
                 </div>
               );
             })}
-            <VsMedal />
+            <VsMedal result={leader ?? "draw"} />
           </div>
           <p className="verdict-line">{leaderName ? `The field goes to ${leaderName}.` : "Neither army breaks."}</p>
           {guess ? (

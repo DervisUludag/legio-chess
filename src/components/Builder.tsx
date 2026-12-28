@@ -6,7 +6,9 @@ import { Icon, IconBtn, IconTip } from "./Icon";
 import { QuickBar } from "./FightSettings";
 import { pieceUrl, usePieceSet } from "../lib/pieces";
 import { GLYPH, ShortChip, SidePill, budgetOf, fmtPts, pointsOf } from "./Ui";
-import { Vexillum, VsMedal } from "./Vexillum";
+import { Vexillum } from "./Vexillum";
+import { VsMedal } from "./VsMedal";
+import { vsMotion } from "../lib/motion";
 import { armyName } from "../lib/army";
 import { addLimit, clearBoard, mirrorArmy, quickRemoveSquare, quickSquare } from "../lib/quickadd";
 import { stripeValue, usePointsSystem } from "../lib/values";
@@ -38,6 +40,7 @@ const pawnRankOk = (sq: string) => sq[1] !== "1" && sq[1] !== "8";
  * in the tray) or tap an empty square to move it. Tap a tray piece to place new ones.
  */
 export function Builder({ battle, setBattle, onPlay, onRun, onShare, onIcons, onWatch }: Props) {
+  const [beat, setBeat] = useState(0);
   const [side, setSide] = useState<Color>("w");
   const [selected, setSelected] = useState<string | null>(null);
   const [tool, setTool] = useState<Kind | null>(null);
@@ -329,7 +332,7 @@ export function Builder({ battle, setBattle, onPlay, onRun, onShare, onIcons, on
         {(["w", "b"] as Color[]).map((s) => (
           <Vexillum key={s} board={board} side={s} name={s === "w" ? battle.nameA : battle.nameB} budget={budget} lit={side === s} onClick={() => switchSide(s)} pressed={side === s} verb={`Edit ${s === "w" ? "White" : "Black"}:`} />
         ))}
-        <VsMedal />
+        <VsMedal start={beat} />
       </div>
       <div className="duel-steps">
         {steppers("w")}
@@ -419,7 +422,15 @@ export function Builder({ battle, setBattle, onPlay, onRun, onShare, onIcons, on
 
       <QuickBar />
       <div className="edit-go">
-        <button type="button" className="btn btn--primary" disabled={errors.length > 0} onClick={onRun}>
+        <button
+          type="button"
+          className="btn btn--primary"
+          disabled={errors.length > 0}
+          onClick={() => {
+            setBeat((b) => b + 1);
+            setTimeout(onRun, vsMotion() ? 280 : 0);
+          }}
+        >
           <span>{errors.length ? "Fix the armies first" : "Watch the fight"}</span> <span aria-hidden="true">→</span>
         </button>
       </div>
