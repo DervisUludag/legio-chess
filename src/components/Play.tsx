@@ -445,7 +445,6 @@ export function Play({ battle, startFrom: initialStart, resume = false, onBack, 
   const summary = friend
     ? `Friend · same device${autoFlip ? " · board turns each move" : ""}`
     : `vs ${oppName} · you ${side === "w" ? "White" : "Black"} · ${strength}${oddsWords}`;
-  const opponentShort = exactDepth ? `depth ${exactDepth}` : S.beginner ? S.name : `level ${level}`;
 
   // A friend on the same device: the board stays put unless the players turn this on.
   const flipToggle = (
@@ -458,8 +457,12 @@ export function Play({ battle, startFrom: initialStart, resume = false, onBack, 
     </button>
   );
 
+  // The setup in the open (Derviş, 27 Dec 2026): every choice is a chip row on one panel, the 14-step level list
+  // folds into one "Next opponent · Change ›" row, and Start stays pinned above the tab bar.
+  const [pickOpen, setPickOpen] = useState(false);
+  const shownStep = useLadderNow ? ladder.state.step : ladder.on ? ladder.state.step : ladder.manual;
   const settingsPanel = (
-    <div className="panel">
+    <div className="panel play-setup">
       <span className="field-label">Opponent</span>
       <Seg
         label="Opponent"
@@ -467,8 +470,8 @@ export function Play({ battle, startFrom: initialStart, resume = false, onBack, 
         onChange={setMode}
         options={[
           { id: "engine", label: "Stockfish" },
-          { id: "friend", label: "A friend (same device)" },
-          ...(canOnline ? [{ id: "online" as const, label: "A friend online (link)" }] : []),
+          { id: "friend", label: "Friend · phone" },
+          ...(canOnline ? [{ id: "online" as const, label: "Friend · link" }] : []),
         ]}
       />
       {battle ? (
@@ -517,11 +520,37 @@ export function Play({ battle, startFrom: initialStart, resume = false, onBack, 
               { id: "b", label: nameB === "Black" ? "Black" : `${nameB} (Black)` },
             ]}
           />
+          <div className="opp-row">
+            <span className="opp-row__text">
+              <span className="dim">{useLadderNow ? "Next opponent" : "Opponent"}</span>
+              <b className="ink-b">{exactDepth ? `Stockfish · depth ${exactDepth}` : S.beginner ? S.name : `Stockfish ${S.name}`}</b>
+              <span className="dim opp-row__hint">{exactDepth ? "full strength" : S.hint}</span>
+              {exactDepth ? null : <span className="sr-only">. {difficultyWords(step)}</span>}
+            </span>
+            {exactDepth ? null : <DifficultyMark kind="bar" step={step} />}
+            <button type="button" className="opp-row__go" aria-expanded={pickOpen} aria-controls="play-levels" onClick={() => setPickOpen(!pickOpen)}>
+              {pickOpen ? "Close ▴" : "Change ›"}
+            </button>
+          </div>
+          {pickOpen ? (
+            <div id="play-levels">
+              {ladder.on ? <p className="dim">Picking an opponent turns the ladder off.</p> : null}
+              <LevelPicker
+                step={shownStep}
+                onPick={(n) => {
+                  if (ladder.on) setLadderOn(false);
+                  setManualStep(n);
+                  setExactDepth(0);
+                  setPickOpen(false);
+                }}
+              />
+            </div>
+          ) : null}
           <button
             type="button"
             role="switch"
             aria-checked={ladder.on}
-            className={`toggle${ladder.on ? " toggle--on" : ""}`}
+            className={`toggle toggle--compact${ladder.on ? " toggle--on" : ""}`}
             onClick={() => {
               setLadderOn(!ladder.on);
               if (!ladder.on) setExactDepth(0);
@@ -529,29 +558,14 @@ export function Play({ battle, startFrom: initialStart, resume = false, onBack, 
           >
             <span className="toggle__text">
               <b>Climb the ladder</b>
-              <span className="dim">Win to face the next opponent, lose to step down. Off: choose any opponent.</span>
+              <span className="dim">
+                {ladder.on
+                  ? `Step ${ladder.state.step + 1} of ${STEPS.length} · win to move up, lose to step down${ladder.state.step >= TWO_WINS_FROM ? " (two wins from Level V)" : ""}`
+                  : "Off: you choose the opponent"}
+              </span>
             </span>
             <span className="toggle__knob" aria-hidden="true" />
           </button>
-          {ladder.on ? (
-            <p className="ladder-where">
-              <span className="lab">
-                Step {ladder.state.step + 1} of {STEPS.length}
-              </span>{" "}
-              Next opponent: <b className="ink-b">{STEPS[ladder.state.step].name}</b> · {STEPS[ladder.state.step].hint}.
-              {ladder.state.step >= TWO_WINS_FROM ? " From Level V up, two wins in a row move you up." : ""}
-            </p>
-          ) : (
-            <>
-              <LevelPicker
-                step={ladder.manual}
-                onPick={(n) => {
-                  setManualStep(n);
-                  setExactDepth(0);
-                }}
-              />
-            </>
-          )}
           {startFrom === "standard" ? (
             <>
               <span className="field-label">Odds · Stockfish starts without its…</span>
@@ -560,16 +574,16 @@ export function Play({ battle, startFrom: initialStart, resume = false, onBack, 
             </>
           ) : null}
           {ladder.on ? null : (
-          <details className="sheet sheet--inner" open={exactDepth > 0}>
-            <summary>Advanced: exact depth {exactDepth ? `(${exactDepth})` : "(off)"} ▾</summary>
-            <Seg
-              label="Exact depth"
-              value={exactDepth}
-              onChange={setExactDepth}
-              options={[{ id: 0, label: "Off" }, ...DEPTHS.map((d) => ({ id: d as number, label: String(d) }))]}
-            />
-            <p className="dim">Full strength, searching exactly this many plies per move. Overrides the level. 20+ can take seconds per move on a phone.</p>
-          </details>
+            <details className="sheet sheet--inner" open={exactDepth > 0}>
+              <summary>Advanced: exact depth {exactDepth ? `(${exactDepth})` : "(off)"} ▾</summary>
+              <Seg
+                label="Exact depth"
+                value={exactDepth}
+                onChange={setExactDepth}
+                options={[{ id: 0, label: "Off" }, ...DEPTHS.map((d) => ({ id: d as number, label: String(d) }))]}
+              />
+              <p className="dim">Full strength, searching exactly this many plies per move. Overrides the level. 20+ can take seconds per move on a phone.</p>
+            </details>
           )}
         </>
       )}
@@ -619,33 +633,13 @@ export function Play({ battle, startFrom: initialStart, resume = false, onBack, 
 
       {!started ? (
         <>
-          {engineMode ? (
-            <p className="next-opp">
-              <SideFlag a={false} />
-              <span>
-                {useLadderNow ? "Next opponent: " : "Opponent: "}
-                <b className="ink-b">{exactDepth ? `Stockfish · depth ${exactDepth}` : S.beginner ? S.name : `Stockfish ${S.name}`}</b>
-                <span className="dim"> · {exactDepth ? "full strength" : S.hint}{oddsOn ? ` · odds: ${oddsShort}` : ""}</span>
-                {exactDepth ? null : <span className="sr-only">. {difficultyWords(step)}</span>}
-              </span>
-              {exactDepth ? null : <DifficultyMark kind="dial" step={step} />}
-            </p>
-          ) : null}
-          <button type="button" className="btn btn--primary" onClick={online ? startOnline : start} disabled={creating === "Creating the game…"}>
-            <span>{online ? "Create a game link" : friend ? "Start (2 players)" : "Start the game"}</span> <span aria-hidden="true">→</span>
-          </button>
+          {settingsPanel}
+          <div className="edit-go">
+            <button type="button" className="btn btn--primary" onClick={online ? startOnline : start} disabled={creating === "Creating the game…"}>
+              <span>{online ? "Create a game link" : friend ? "Start (2 players)" : "Start the game"}</span> <span aria-hidden="true">→</span>
+            </button>
+          </div>
           {creating ? <p className="note-line">{creating}</p> : null}
-          <details className="sheet">
-            <summary>
-              {online
-                ? `A friend online · you ${onlineColor === "random" ? "random colour" : onlineColor === "w" ? "White" : "Black"}`
-                : friend
-                  ? "A friend, same device"
-                  : `Computer · you ${side === "w" ? "White" : "Black"} · ${opponentShort}${useLadderNow ? " · ladder" : ""}${oddsWords}`}{" "}
-              ▾
-            </summary>
-            {settingsPanel}
-          </details>
         </>
       ) : over ? (
         <>

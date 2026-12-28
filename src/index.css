@@ -303,7 +303,7 @@ html[data-theme="light"] .badge-row--new .badge span, html[data-theme="ice"] .ba
 .tcard__check { position: absolute; top: -6px; right: -6px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--gold-fill); color: var(--gold-ink); font-weight: 900; font-size: 13px; box-shadow: 0 0 0 1px var(--gold-lo); }
 
 /* Side drawer + menu button (Simplify & Fun A). The button sits top left on every screen. */
-.menu-btn { position: fixed; z-index: 7; top: max(8px, env(safe-area-inset-top)); left: max(8px, calc(50% - 260px + 8px)); width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 8px; background: color-mix(in srgb, var(--bg) 70%, transparent); cursor: pointer; }
+.menu-btn { position: absolute; z-index: 7; top: max(8px, env(safe-area-inset-top)); left: max(8px, calc(50% - 260px + 8px)); width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 8px; background: color-mix(in srgb, var(--bg) 70%, transparent); cursor: pointer; }
 .menu-btn span, .menu-btn span::before, .menu-btn span::after { display: block; width: 20px; height: 2px; background: var(--accent-text); border-radius: 1px; }
 .menu-btn span { position: relative; }
 .menu-btn span::before, .menu-btn span::after { content: ""; position: absolute; left: 0; }
@@ -824,15 +824,26 @@ html[data-metal] .icon-list__tile { border: 1.5px solid transparent; background:
 .rv--a .rv__score, .rv--a .rv__score b { color: var(--ink-a); }
 .rv--b .rv__score, .rv--b .rv__score b { color: var(--ink-b); }
 
-/* Fight settings row (editor, above Watch the fight) and its bottom sheet */
-.fight-row { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 14px; border: 0; cursor: pointer; text-align: left; color: var(--accent-text); background: var(--panel); font: 700 15px/1.3 var(--ui); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); }
-.fight-row > span:not(.ico) { flex: 1; min-width: 0; }
-.fight-row .dim { font-weight: 500; }
-.fight-row__go { flex: none !important; font-size: 22px; }
+/* Fight quick bar (editor and battle screen, above Watch the fight): three chips, one row at 360 px; each opens a
+   small popover under the bar with its choices */
+.quick { position: relative; }
+.quick-wrap { display: flex; flex-direction: column; gap: 4px; }
+.quick-bar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.quick-chip { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; min-width: 0; padding: 0 6px; border: 0; border-radius: 22px; cursor: pointer; color: var(--accent-text); background: var(--panel); font: 700 15px/1.2 var(--ui); white-space: nowrap; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent); }
+.quick-chip > span:last-child { overflow: hidden; text-overflow: ellipsis; }
+.quick-chip { gap: 4px; }
+.quick-chip--open { background: var(--active-bg); color: var(--active-fg); }
+html[data-metal] .quick-chip--open { background: var(--metal-active); color: var(--active-fg); box-shadow: var(--metal-bevel-active), inset 0 0 0 1.5px var(--gold-line); }
+.quick-pop { position: absolute; z-index: 8; left: 0; right: 0; top: calc(100% + 8px); display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 10px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--accent), 0 8px 24px #0008; }
+.quick-pop::before { content: ""; position: absolute; top: -6px; left: calc(var(--caret, 50%) - 6px); width: 12px; height: 12px; background: var(--surface); transform: rotate(45deg); box-shadow: inset 1px 1px 0 var(--accent); }
+.quick-pop .field-label { margin: 0; }
+.quick-pop .dim { margin: 0; font-size: 13px; }
+.quick-opts { display: flex; gap: 6px; }
+.quick-opts button { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 4px; border: 0; border-radius: 8px; cursor: pointer; background: none; color: var(--text); font: 700 15px/1 var(--ui); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent); }
+.quick-opts button.on { background: var(--active-bg); color: var(--active-fg); }
+html[data-metal] .quick-opts button.on { background: var(--metal-active); box-shadow: var(--metal-bevel-active), inset 0 0 0 1.5px var(--gold-line); }
 .modal--sheet { place-items: end center; padding: 0; }
 .modal--sheet .modal__body { max-height: 88vh; padding-bottom: max(16px, env(safe-area-inset-bottom)); }
-.fight-sheet .sim-settings { padding: 0; box-shadow: none; background: none; }
-.fight-sheet > .btn { width: 100%; }
 
 /* Blue round 2: the board stage. Enamel name plates (red = you / the first army, blue = the other side) in the
    army cloth with a gold rim and a swallowtail end; cream text (≥ 9:1 on both cloths). The side to move
@@ -1042,3 +1053,19 @@ button.drawer__account--out em { font-style: normal; color: var(--muted); font-s
 /* the still text sits over moving cloth: a dark 1–1.4 px shadow keeps it readable (Astra's notes) */
 .vex[data-gl] .vex__name, .vex[data-gl] .vex__pts { filter: drop-shadow(0 1.2px 1.4px rgba(10, 2, 6, 0.7)); }
 .vex[data-gl] .vex__rows li { text-shadow: 0 1px 0 rgba(20, 4, 8, 0.85), 0 0 1.4px rgba(10, 2, 6, 0.7); }
+
+/* Play setup in the open: the opponent row (name, hint, D1 bar, Change ›) folds the 14-step list; compact toggle */
+.play-setup { display: flex; flex-direction: column; gap: 8px; }
+.play-setup .field-label { margin: 2px 0 0; }
+.opp-row { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 4px 4px 4px 12px; background: var(--panel); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); }
+.opp-row__text { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.opp-row__text b { font-size: 15px; }
+.opp-row__hint { font-size: 13px; }
+.opp-row .diff { flex: none; width: 84px; height: auto; }
+.opp-row__go { flex: none; min-height: 44px; min-width: 44px; padding: 0 10px; border: 0; background: none; cursor: pointer; color: var(--accent-text); font: 700 15px/1 var(--ui); white-space: nowrap; }
+.toggle--compact { min-height: 48px; padding: 6px 14px; }
+.toggle--compact .dim { font-size: 13px; }
+#play-levels { display: flex; flex-direction: column; gap: 6px; }
+#play-levels > p { margin: 0; }
+@media (max-width: 370px) { .opp-row .diff { display: none; } }
+@media (max-width: 370px) { .quick-chip { padding: 0 2px; gap: 2px; font-size: 14px; letter-spacing: -0.1px; } }

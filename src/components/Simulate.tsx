@@ -3,8 +3,9 @@ import { ScreenHead } from "./ScreenHead";
 import { Chess } from "chess.js";
 import { Board } from "./Board";
 import { Icon, IconBtn } from "./Icon";
-import { FightControls } from "./FightSettings";
-import { fightSettings, fightSummary, setFight, type Fight, type SpeedId } from "../lib/fight";
+import { QuickBar } from "./FightSettings";
+import { EngineInfo } from "./EngineInfo";
+import { fightSettings, setFight, type Fight, type SpeedId } from "../lib/fight";
 import { ShortChip, budgetOf } from "./Ui";
 import { Vexillum, VsMedal } from "./Vexillum";
 import { BoardStage } from "./Plates";
@@ -180,9 +181,13 @@ export function Simulate({ battle, onEdit, onShare, guess, autostart, initialCou
   const leaderName = leader === "A" ? battle.nameA : leader === "B" ? battle.nameB : null;
   const budget = budgetOf(battle.board);
   const graphed = games[graphGame] ?? games[0];
-  const summary = fightSummary(fight);
 
-  const settings = <FightControls value={fight} onChange={change} />;
+  const settings = (
+    <div className="quick-wrap">
+      <QuickBar value={fight} onChange={change} />
+      <EngineInfo />
+    </div>
+  );
 
   return (
     <section className="view sim">
@@ -329,23 +334,14 @@ export function Simulate({ battle, onEdit, onShare, guess, autostart, initialCou
               <button type="button" className="btn btn--primary" onClick={run}>
                 <span>Watch the fight</span> <span aria-hidden="true">→</span>
               </button>
-              <details className="sheet">
-                <summary>
-                  <Icon id="options" /> Options ▾ <span className="dim">&nbsp;{summary}</span>
-                </summary>
-                {settings}
-              </details>
+              {settings}
             </>
           )}
         </>
       ) : null}
 
       {finished && !replay ? (
-        <details className="sheet">
-          <summary>
-            <Icon id="options" /> Options ▾ <span className="dim">&nbsp;{summary}</span></summary>
-          {settings}
-        </details>
+        settings
       ) : null}
 
       {error ? (

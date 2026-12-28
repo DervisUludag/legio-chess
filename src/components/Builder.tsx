@@ -3,7 +3,7 @@ import { ScreenHead } from "./ScreenHead";
 import { Board } from "./Board";
 import { EngineInfo } from "./EngineInfo";
 import { IconBtn, IconTip } from "./Icon";
-import { FightRow } from "./FightSettings";
+import { QuickBar } from "./FightSettings";
 import { pieceUrl, usePieceSet } from "../lib/pieces";
 import { GLYPH, ShortChip, SidePill, budgetOf, fmtPts, pointsOf } from "./Ui";
 import { Vexillum, VsMedal } from "./Vexillum";
@@ -412,7 +412,7 @@ export function Builder({ battle, setBattle, onPlay, onRun, onShare, onIcons }: 
         </ul>
       ) : null}
 
-      <FightRow />
+      <QuickBar />
       <div className="edit-go">
         <button type="button" className="btn btn--primary" disabled={errors.length > 0} onClick={onRun}>
           <span>{errors.length ? "Fix the armies first" : "Watch the fight"}</span> <span aria-hidden="true">→</span>
