@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Logo, ShortChip, budgetOf } from "./Ui";
 import { Vexillum, VsMedal } from "./Vexillum";
 import { usePointsSystem } from "../lib/values";
@@ -17,10 +17,12 @@ type Props = {
   onEdit: (p: Preset) => void;
   /** Opens Puzzles (the Daily Puzzle). */
   onPuzzle: () => void;
+  /** The Play card, right under Today's battle. */
+  play?: ReactNode;
 };
 
 /** Home: today's battle first; the other battles from the shorts below it, one tap each. */
-export function Home({ onWatch, onEdit, onPuzzle }: Props) {
+export function Home({ onWatch, onEdit, onPuzzle, play }: Props) {
   const lamps = lampState();
   const pz = dailyPuzzle();
   // the clock ticks each minute: the countdown, and the battle itself changes at its end
@@ -85,6 +87,8 @@ export function Home({ onWatch, onEdit, onPuzzle }: Props) {
           New battle in {untilText(endsAt - now)}
         </p>
       </article>
+
+      {play}
 
       <button type="button" className="lamp-card" onClick={onPuzzle}>
         <LampIcon lamp={lamps.today} />

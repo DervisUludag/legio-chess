@@ -42,7 +42,7 @@ html[data-wood][data-woodbg] :is(.masthead--row, .screen-head)::before {
 html[data-wood][data-woodbg] .tabbar { background: var(--metal-tabbar, var(--surface)); }
 
 /* copy stays off the grain: cards, rows and standalone headings, notes and status lines get the reading panel */
-html[data-wood][data-woodbg] :is(.panel, .toggle, .lamp-card, .watchlist, .set-row, .theme-group, .points-toggle, .account, .sheet, .moves,
+html[data-wood][data-woodbg] :is(.panel, .toggle, .lamp-card, .play-card, .watchlist, .set-row, .theme-group, .points-toggle, .account, .sheet, .moves,
     .featured > :is(.lab, .display-h, .note, .short-chip, .featured__next), .view > :is(p, h2, .credits, .next-opp, .icon-tip), .notice) {
   background: var(--reading-panel);
   box-shadow: inset 0 0 0 1px var(--reading-edge), 0 3px 8px #0006;

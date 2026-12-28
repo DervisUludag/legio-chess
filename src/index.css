@@ -1069,3 +1069,16 @@ button.drawer__account--out em { font-style: normal; color: var(--muted); font-s
 #play-levels > p { margin: 0; }
 @media (max-width: 370px) { .opp-row .diff { display: none; } }
 @media (max-width: 370px) { .quick-chip { padding: 0 2px; gap: 2px; font-size: 14px; letter-spacing: -0.1px; } }
+
+/* Home's Play card (under Today's battle): the game in progress with a thumbnail, or the next opponent + Play now */
+.play-card { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; padding: 12px 14px; background: var(--panel); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); }
+.play-card__row { display: flex; align-items: center; gap: 12px; }
+.play-card__body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.play-card__title { font-family: var(--display); font-size: 17px; line-height: 1.25; }
+.play-card .diff { flex: none; }
+.play-card > .link { align-self: center; min-height: 44px; }
+.play-card--game { display: grid; grid-template-columns: 84px 1fr; column-gap: 12px; row-gap: 10px; align-items: center; }
+.play-card__thumb { width: 84px; }
+.play-card__thumb .frame--small { padding: 2px; }
+.play-card__go { grid-column: 1 / -1; }
+html[data-metal] .play-card { background: var(--metal-plate); }

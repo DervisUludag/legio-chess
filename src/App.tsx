@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { AdSlot } from "./components/AdSlot";
 import { Drawer } from "./components/Drawer";
+import { PlayCard } from "./components/PlayCard";
 import { Friends } from "./components/Friends";
 import { Icon } from "./components/Icon";
 import type { IconId } from "./lib/icons";
@@ -49,7 +50,9 @@ export default function App() {
   const [battleView, setBattleView] = useState<"build" | "sim">(initial.view === "sim" ? "sim" : "build");
   // Play resumes the saved game unless a new one was asked for (and confirmed when a game was going on)
   const [playResume, setPlayResume] = useState(true);
-  const [askNew, setAskNew] = useState<{ from: "standard" | "battle"; mode?: "online" } | null>(null);
+  const [askNew, setAskNew] = useState<{ from: "standard" | "battle"; mode?: "online" | "engine" | "friend" } | null>(null);
+  /** Home's Play now: the new game starts at once with the current settings. */
+  const [playAuto, setPlayAuto] = useState(false);
   const [notice, setNotice] = useState(initial.notFound ? "That battle link is not known. Here is today's battle." : "");
   const [drawer, setDrawer] = useState(false);
   const [settingsAt, setSettingsAt] = useState<string | null>(initial.signin ? "account" : null);
@@ -90,16 +93,18 @@ export default function App() {
   /** The Play tab: back to the game in progress (an open online room first), else Play's setup. */
   const resumePlay = () => {
     if (room) return go("online");
+    setPlayAuto(false);
     setPlayResume(true);
     go("play");
   };
   /** A new game on purpose ("Play it yourself", a friend's link game, New game after an online game). */
-  const newPlay = (from: "standard" | "battle", mode?: "online") => {
+  const newPlay = (from: "standard" | "battle", mode?: "online" | "engine" | "friend") => {
     if (gameInProgress()) return setAskNew({ from, mode });
     startNewPlay(from, mode);
   };
-  const startNewPlay = (from: "standard" | "battle", mode?: "online") => {
+  const startNewPlay = (from: "standard" | "battle", mode?: "online" | "engine" | "friend", auto = false) => {
     setAskNew(null);
+    setPlayAuto(auto);
     clearGame();
     if (mode) localStorage.setItem("legio.playMode", mode);
     setPlayFrom(from);
@@ -155,6 +160,7 @@ export default function App() {
               go("build");
             }}
             onPuzzle={() => openFresh("puzzles")}
+            play={<PlayCard room={room} onContinue={resumePlay} onPlayNow={() => startNewPlay("standard", "engine", true)} onFriend={() => newPlay("standard", "friend")} />}
           />
         )}
         {tab === "build" && (
@@ -176,6 +182,7 @@ export default function App() {
             battle={battle}
             startFrom={playFrom}
             resume={playResume}
+            autostart={playAuto}
             onBack={() => go("build")}
             onOnline={(code) => {
               setRoom(code);

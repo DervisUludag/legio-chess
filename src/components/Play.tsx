@@ -24,6 +24,8 @@ type Props = {
   startFrom: "standard" | "battle";
   /** Resume the saved game (if any) instead of opening a fresh setup. */
   resume?: boolean;
+  /** Start at once with the current settings (Home › Play now). */
+  autostart?: boolean;
   /** Back to the editor; shown for a game started from a battle. */
   onBack?: () => void;
   initialLevel?: number;
@@ -44,7 +46,7 @@ const PDEPTH_KEY = "legio.playDepth";
  * The game in progress is saved (src/lib/playGame.ts) and resumed when Play opens again: tab switches and reloads
  * never end it; only New game / Change settings (or confirming a new game elsewhere) do.
  */
-export function Play({ battle, startFrom: initialStart, resume = false, onBack, initialLevel, onOnline, onIcons }: Props) {
+export function Play({ battle, startFrom: initialStart, resume = false, autostart = false, onBack, initialLevel, onOnline, onIcons }: Props) {
   const [saved] = useState(() => (resume ? loadGame() : null));
   const [startFrom, setStartFrom] = useState<"standard" | "battle">(saved?.startFrom ?? (battle ? initialStart : "standard"));
   const [side, setSide] = useState<"w" | "b">(saved?.side ?? "w");
@@ -320,6 +322,12 @@ export function Play({ battle, startFrom: initialStart, resume = false, onBack, 
     setStarted(true);
     setFlipped(false);
   };
+
+  // Home › Play now: one tap to a game (only from a fresh setup, never over a saved game)
+  useEffect(() => {
+    if (autostart && !saved && !online) start();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const undo = () => {
     if (thinking || !uci.length) return;
