@@ -10,7 +10,7 @@ import { CastlingLesson, EngineLesson, MovesLesson, NotationLesson, ValuesLesson
 import { AugurStop, BattleStop, BridgeStop, CampStop, CrossingStop, ForumStop, GateStop, MarchStop, OathStop, PayStop, SignalStop } from "./Stops";
 import { BossPlay } from "./BossPlay";
 import { MarchMap, unlockSeen } from "./MarchMap";
-import { AlesiaBoss, FogStop, PoolStopView, ThamesBoss } from "./MarchPool";
+import { AlesiaBoss, FogStop, PharosBoss, PoolStopView, SiegeStop, ThamesBoss } from "./MarchPool";
 import { MARCH_POOL } from "../lib/marchPool";
 import { CHAPTERS, chapterOpen, chapterStitches, chapterStops, LESSON_LIST, marchState, stitchesOf, type Lesson, type LessonId } from "../lib/progress";
 
@@ -151,6 +151,8 @@ function March({ initial = null, head }: { initial?: LessonId | null; head: Reac
         {lesson.id === "fog" && <FogStop onChange={refresh} />}
         {lesson.id === "shore-road" && <BossPlay id="shore-road" fen={LADDER_FEN} limit={12} practice winText="The road is swept." drawText="A stalemate: leave the king a square while you close in." onChange={refresh} />}
         {lesson.id === "thames" && <ThamesBoss onChange={refresh} />}
+        {lesson.id === "siege-lines" && <SiegeStop onChange={refresh} />}
+        {lesson.id === "pharos" && <PharosBoss onChange={refresh} />}
         {passed ? (
           <button
             type="button"

@@ -7,7 +7,8 @@ import { TrainingBoard } from "./TrainingBoard";
 import { BossPlay } from "./BossPlay";
 import { loadBand, toPuzzle, type PoolPuzzle } from "../lib/pool";
 import { ALESIA, MARCH_POOL } from "../lib/marchPool";
-import { FOG, THAMES } from "../lib/britannia";
+import { FOG, THAMES, type LinePuzzle } from "../lib/britannia";
+import { PHAROS, SIEGE } from "../lib/aegyptus";
 import { bossTriesLeft, earnStitch, spendBossTry, stitchesOf, type LessonId } from "../lib/progress";
 import { BEGINNERS } from "../lib/bot";
 import { Chess } from "chess.js";
@@ -107,34 +108,33 @@ export const FogStop = ({ onChange }: { onChange: () => void }) => (
   <LineSet id="fog" list={FOG} theme="Smothered mate" intro={["A smothered mate: the king's own pieces fill every square around him.", "One knight check is then enough. Often the queen is given first, to fill the last square."]} onChange={onChange} />
 );
 
-/** XXX · The Thames (chapter III boss): Réti–Tartakower, Vienna 1910, mate in three; three tries a day until solved. */
-export function ThamesBoss({ onChange }: { onChange: () => void }) {
-  const beaten = stitchesOf("thames").length > 0;
-  const [tries, setTries] = useState(() => bossTriesLeft("thames"));
+/** A boss that is one famous line (three tries a day until solved; "Show the answer" ends the try). */
+function LineBoss({ id, pz, packName, winText, after, onChange }: { id: LessonId; pz: LinePuzzle; packName: string; winText: string; after: string; onChange: () => void }) {
+  const beaten = stitchesOf(id).length > 0;
+  const [tries, setTries] = useState(() => bossTriesLeft(id));
   const [phase, setPhase] = useState<"ready" | "play" | "missed" | "won">("ready");
+  const n = Math.ceil(pz.line.length / 2);
   const begin = () => {
     if (!beaten) {
       if (tries <= 0) return;
-      spendBossTry("thames");
-      setTries(bossTriesLeft("thames"));
+      spendBossTry(id);
+      setTries(bossTriesLeft(id));
     }
     setPhase("play");
   };
   if (phase === "play" || phase === "won")
     return (
       <div className="lesson boss">
-        <p className="status">{phase === "won" ? "Mate. The crossing is yours." : THAMES.prompt}</p>
+        <p className="status">{phase === "won" ? winText : pz.prompt}</p>
         <TrainingBoard
-          pz={THAMES}
-          packName="Double check"
+          pz={pz}
+          packName={packName}
           onFinished={(byPlayer) => {
-            if (byPlayer && earnStitch("thames", "win")) onChange();
+            if (byPlayer && earnStitch(id, "win")) onChange();
             setPhase(byPlayer ? "won" : "missed");
           }}
         />
-        {phase === "won" ? (
-          <p className="hint">9.Qd8+! Kxd8 10.Bg5+ is a double check (bishop and rook). After 10…Kc7 11.Bd8# (10…Ke8 11.Rd8#).</p>
-        ) : null}
+        {phase === "won" ? <p className="hint">{after}</p> : null}
       </div>
     );
   return (
@@ -145,7 +145,7 @@ export function ThamesBoss({ onChange }: { onChange: () => void }) {
           : beaten
             ? "Beaten. Replay it any time."
             : tries > 0
-              ? `Mate in three. ${tries} of 3 tries left today.`
+              ? `Mate in ${["one", "two", "three", "four"][n - 1] ?? n}. ${tries} of 3 tries left today.`
               : "No tries left today. Come back tomorrow."}
       </p>
       <button type="button" className="btn btn--primary" onClick={begin} disabled={!beaten && tries <= 0}>
@@ -154,6 +154,21 @@ export function ThamesBoss({ onChange }: { onChange: () => void }) {
     </div>
   );
 }
+
+/** XXX · The Thames (chapter III boss): Réti–Tartakower, Vienna 1910, mate in three. */
+export const ThamesBoss = ({ onChange }: { onChange: () => void }) => (
+  <LineBoss id="thames" pz={THAMES} packName="Double check" winText="Mate. The crossing is yours." after="9.Qd8+! Kxd8 10.Bg5+ is a double check (bishop and rook). After 10…Kc7 11.Bd8# (10…Ke8 11.Rd8#)." onChange={onChange} />
+);
+
+/** XL · The Pharos (chapter IV boss): the Immortal Game's finish, mate in three. */
+export const PharosBoss = ({ onChange }: { onChange: () => void }) => (
+  <LineBoss id="pharos" pz={PHAROS} packName="Sacrifice for mate" winText="Mate. The lighthouse is yours." after="21.Nxg7+ Kd8 22.Qf6+! Nxf6 23.Be7#. Anderssen gave both rooks, a bishop and the queen; two knights and a bishop did the rest." onChange={onChange} />
+);
+
+/** XXXVIII · The Siege Lines: hold the draw (src/lib/aegyptus.ts). */
+export const SiegeStop = ({ onChange }: { onChange: () => void }) => (
+  <LineSet id="siege-lines" list={SIEGE} theme="Hold the draw" intro={["Lost on the board? A draw still counts.", "Look for a perpetual check (checks that never stop), a trade into a drawn ending, or a stalemate (no legal move, not in check)."]} onChange={onChange} />
+);
 
 /** Alesia: the combination (one try a start), then the conversion against the Miles bot within 40 moves. */
 export function AlesiaBoss({ onChange }: { onChange: () => void }) {

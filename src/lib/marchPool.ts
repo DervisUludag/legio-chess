@@ -19,6 +19,15 @@ export const MARCH_POOL: Record<string, PoolStop> = {
   cassivellaunus: { bands: [1, 2], ids: ["mHtuG", "VNzDl", "Kp5Sp"], theme: "Mating net", intro: ["Anastasia's mate: a knight takes the king's last squares, a rook or queen mates along the edge.", "The Arabian mate: a rook next to the king in the corner, guarded by a knight."] },
   chariots: { bands: [1, 2], ids: ["EKnxH", "7lFqZ", "aftj6"], theme: "Queen mate" },
   ford: { bands: [2, 3], ids: ["4NwJW", "WKBJY", "bLWkN", "6dXdJ", "horHc"], theme: "Mate in 2" },
+  // chapter IV Aegyptus (scripts/aegyptus-pick.mjs, 28 Dec 2026)
+  harbour: { bands: [2], ids: ["4UG3S", "NOmrL", "CjVA6"], theme: "Defence", intro: ["First ask: what does the other side threaten?", "Then find the one move that meets it. Often it is not the move you wanted to play."] },
+  palace: { bands: [2, 3], ids: ["2Fq0j", "Vba5W", "lcQfz"], theme: "In-between move" },
+  canal: { bands: [2, 3], ids: ["931pa", "4cHaw", "bWMCr"], theme: "Deflection", intro: ["Deflection: force a defender to leave the square or line it guards.", "Then take what it was guarding."] },
+  library: { bands: [2, 3], ids: ["c1wwA", "LkUSY", "Q5ifh"], theme: "Decoy", intro: ["A decoy (attraction): lure a piece, often the king, onto a square with a sacrifice.", "On that square it can be forked, pinned or mated."] },
+  causeway: { bands: [2], ids: ["C5jw3", "6eUMf", "s92AG"], theme: "Clearance or interference", intro: ["Clearance: move your own piece out of the way, with tempo, to open a line or a square.", "Interference: put a piece between an enemy piece and what it defends."] },
+  granary: { bands: [3], ids: ["G47rR", "O9vPk", "ojvg9"], theme: "Overloaded defender", intro: ["An overloaded defender guards two things at once.", "Attack one of them: when it answers, the other falls."] },
+  "greek-gift": { bands: [1, 2, 4], ids: ["Ozlmc", "XjUlZ", "hMKYb"], theme: "Bishop sacrifice", intro: ["The Greek gift: Bxh7+ (Bxh2+ for Black). The king takes, and the knight and queen join the attack.", "It works when the knight can reach g5 (g4) and the queen the h-file, and the defence can't bring help in time."] },
+  nile: { bands: [3], ids: ["RSfh4", "cFGI9", "PvF9D", "KrjxW", "xw8Ys"], theme: "Attack or defence" },
 };
 
 /** Alesia (chapter II boss): a pool combination (a skewer, rated 1157), then the win against the Miles bot. */
