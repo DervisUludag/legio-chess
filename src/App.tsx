@@ -28,6 +28,9 @@ import { presence } from "./lib/social";
 import type { GameRecord } from "./lib/sim";
 import { battleFromPreset, readUrl, writeUrl, type Battle, type View } from "./state";
 import { clearGame, gameInProgress } from "./lib/playGame";
+import { XpGuide } from "./components/XpGuide";
+import { XpToast } from "./components/XpToast";
+import { NAV_EVENT } from "./lib/nav";
 
 type Tab = View | "learn";
 // count/speed set: a quick start (a short's link, Home's Today's battle: 2 fast games); unset: the saved fight settings
@@ -150,6 +153,15 @@ export default function App() {
     go("about");
   };
 
+  // the rank sheet and Settings open the XP guide through lib/nav.ts
+  useEffect(() => {
+    const on = () => {
+      setDrawer(false);
+      go("xp");
+    };
+    window.addEventListener(NAV_EVENT, on);
+    return () => window.removeEventListener(NAV_EVENT, on);
+  });
   const openIcons = () => {
     setDrawer(false);
     go("icons");
@@ -277,6 +289,7 @@ export default function App() {
           <Settings key={settingsAt ?? "top"} section={settingsAt} onBack={() => setTab(prevTab === "about" || prevTab === "icons" ? "home" : prevTab)} onIcons={openIcons} />
         )}
         {tab === "icons" && <IconGuide onBack={() => setTab(prevTab === "icons" ? "about" : prevTab)} />}
+        {tab === "xp" && <XpGuide onBack={() => setTab(prevTab === "xp" ? "home" : prevTab)} />}
       </main>
 
       <AdSlot />
@@ -318,6 +331,7 @@ export default function App() {
         onSettings={openSettings}
       />
       <RankUp />
+      <XpToast />
       <InviteModal onRoom={openRoom} />
       <UpdateToast />
       {share !== undefined ? <ShareModal battle={shareBattle ?? battle} games={share} onClose={() => setShare(undefined)} /> : null}

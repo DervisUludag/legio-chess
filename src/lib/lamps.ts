@@ -2,6 +2,7 @@
 // The first daily-puzzle solve of a local day lights that day's lamp: gold (no hint), bronze
 // (hint used) or grey (answer shown: the day counts, no XP). Seven in a row complete a span.
 import { award, localDay, notifyProgress } from "./xp";
+import { XP_RULES } from "./xpRules";
 
 export type Lamp = "gold" | "bronze" | "grey";
 type Store = { days: Record<string, Lamp>; best: number; extras: string[] };
@@ -57,9 +58,9 @@ export function lightToday(lamp: Lamp): boolean {
   write(s);
   const st = lampState();
   if (st.spans > s.best) write({ ...s, best: st.spans });
-  if (lamp === "gold") award("Daily puzzle · gold lamp", 20);
-  if (lamp === "bronze") award("Daily puzzle · bronze lamp", 12);
-  if (st.streak > 0 && st.streak % 7 === 0) award("Span complete · 7 lamps", 50);
+  if (lamp === "gold") award("Daily puzzle · gold lamp", XP_RULES.lampGold);
+  if (lamp === "bronze") award("Daily puzzle · bronze lamp", XP_RULES.lampBronze);
+  if (st.streak > 0 && st.streak % XP_RULES.spanLength === 0) award(`Span complete · ${XP_RULES.spanLength} lamps`, XP_RULES.span);
   notifyProgress();
   return true;
 }
@@ -70,6 +71,6 @@ export function solveExtra(id: string, hinted: boolean) {
   if (s.extras.includes(id)) return false;
   s.extras.push(id);
   write(s);
-  award(hinted ? "Extra puzzle · hint" : "Extra puzzle", hinted ? 5 : 10);
+  award(hinted ? "Extra puzzle · hint" : "Extra puzzle", hinted ? XP_RULES.extraHint : XP_RULES.extra);
   return true;
 }

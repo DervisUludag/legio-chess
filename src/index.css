@@ -499,7 +499,7 @@ html[data-metal] .btn--primary:active::after { animation: legio-sweep-once 0.5s 
 @keyframes rays-spin { to { transform: rotate(360deg); } }
 @keyframes rank-in { from { transform: scale(0.6); opacity: 0; } }
 
-.drawer__rank { display: flex; align-items: center; gap: 10px; padding: 8px 0 12px; box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--accent) 30%, transparent); }
+.drawer__rank { display: flex; width: 100%; min-height: 44px; text-align: left; font: inherit; color: inherit; background: none; border: 0; cursor: pointer; align-items: center; gap: 10px; padding: 8px 0 12px; box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--accent) 30%, transparent); }
 .drawer__rank img { width: 44px; height: 44px; }
 .drawer__rank > span { display: flex; flex-direction: column; }
 .drawer__rank b { font-family: var(--display); color: var(--accent-text); }
@@ -1412,3 +1412,42 @@ html[data-hidden] .vs-die *, .vs-die[data-off] * { animation-play-state: paused 
 .frow__name .name-rank { font-size: 12px; }
 .name-you { flex: none; margin-left: 0.3em; font-weight: 400; }
 .fboard th[scope="row"] .name-line, .legion-table__name .name-line { max-width: 100%; }
+
+/* "How XP works" (XpGuide.tsx) */
+.rank-sheet__how { align-self: center; min-height: 44px; margin: 4px 0 2px; font-weight: 700; }
+.xp-guide { display: flex; flex-direction: column; gap: 14px; }
+.xpg-now { display: flex; align-items: center; gap: 12px; }
+.xpg-now img { width: 56px; height: 56px; flex: none; }
+.xpg-now > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.xpg-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
+.xpg-group { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; background: var(--panel); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent); }
+.xpg-group__head { display: flex; align-items: center; gap: 12px; margin: 0; }
+.xpg-group__head .icon-list__tile { width: 40px; height: 40px; }
+.xpg-coin { width: 40px; height: 40px; flex: none; }
+.xpg-lead { margin: 0; font-size: 14px; line-height: 1.4; }
+.xpg-table { width: 100%; border-collapse: collapse; }
+.xpg-table thead:not(.sr-only) th { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); text-align: left; padding: 4px 0; }
+.xpg-table thead:not(.sr-only) th:last-child { text-align: right; }
+.xpg-table tbody th, .xpg-table tbody td { padding: 8px 0; border-top: 1px solid color-mix(in srgb, var(--accent) 22%, transparent); vertical-align: top; }
+.xpg-table tbody th { text-align: left; font-weight: 400; padding-right: 10px; }
+.xpg-what { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.xpg-what .lamp, .xpg-what svg { flex: none; }
+.xpg-limit { display: block; font-size: 13px; line-height: 1.35; margin-top: 2px; }
+.xpg-xp { text-align: right; white-space: nowrap; font-weight: 800; color: var(--accent-text); font-variant-numeric: tabular-nums; }
+.xpg-rank { width: 28px; height: 28px; flex: none; }
+.xpg-on th b { color: var(--accent-text); }
+.xpg-on { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.xpg-title { display: flex; align-items: flex-start; gap: 8px; padding-top: 10px; border-top: 1px solid color-mix(in srgb, var(--accent) 22%, transparent); }
+.xpg-title .name-eagle { width: 1.5em; height: 1.5em; margin: 0; }
+.xpg-title > span { display: flex; flex-direction: column; }
+
+/* the "+N XP" toast (XpToast.tsx): top centre */
+.xp-toast-region { position: fixed; left: 0; right: 0; top: calc(64px + env(safe-area-inset-top)); z-index: 45; display: flex; justify-content: center; pointer-events: none; padding: 0 12px; }
+.xp-toast { display: flex; align-items: baseline; gap: 8px; max-width: 360px; padding: 8px 14px; border-radius: 999px; background: var(--metal-plate, var(--panel)), var(--bg); color: var(--text); font-size: 14px; box-shadow: inset 0 0 0 1px var(--gold-line, var(--accent)), 0 6px 18px rgba(0, 0, 0, 0.3); animation: xp-toast-in 0.25s ease-out; }
+.xp-toast b { color: var(--accent-text); font-weight: 800; white-space: nowrap; }
+.xp-toast span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@keyframes xp-toast-in { from { transform: translateY(-10px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .xp-toast { animation: none; } }
+.xpg-what .lamp { width: 36px; flex: none; }
+.xpg-what .lamp .lamp__flame { display: none; }
+.xpg-ranks .xpg-limit { padding-left: 36px; }

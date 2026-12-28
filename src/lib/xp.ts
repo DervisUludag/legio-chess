@@ -57,6 +57,15 @@ export function rankProgress(xp: number) {
   return { i, p: (xp - floor) / (next.xp - floor), left: next.xp - xp, next: next.name as string };
 }
 
+/** Told about each award (the "+N XP" toast). */
+const awardListeners = new Set<(t: string, xp: number) => void>();
+export function onAward(f: (t: string, xp: number) => void) {
+  awardListeners.add(f);
+  return () => {
+    awardListeners.delete(f);
+  };
+}
+
 /** A promotion waiting to be shown (set by award, cleared by the modal). */
 let promoted: number | null = null;
 export const pendingPromotion = () => promoted;
@@ -78,6 +87,7 @@ export function award(t: string, xp: number) {
   localStorage.setItem(LOG, JSON.stringify(log));
   if (rankIndex(after) > rankIndex(before)) promoted = rankIndex(after);
   emit();
+  awardListeners.forEach((f) => f(t, Math.round(xp)));
 }
 
 /** An award that may be earned at most `max` times per local day (e.g. battles watched: 5). */

@@ -7,6 +7,7 @@ import { Seg } from "./Ui";
 import { TrainingBoard } from "./TrainingBoard";
 import { bandFor, loadBand, loadIndex, pickNext, recordAttempt, toPuzzle, useTraining, type PoolIndex, type PoolPuzzle } from "../lib/pool";
 import { RD_SETTLED, type Score } from "../lib/puzzleRating";
+import { XP_RULES } from "../lib/xpRules";
 
 export function Training() {
   const t = useTraining();
@@ -140,7 +141,7 @@ export function Training() {
             })}
           </div>
           <p className="dim training__note">
-            Puzzles from the Lichess open database (CC0). Your first try at each puzzle counts for the rating; 5 XP a solve, up to 15 XP a day.
+            Puzzles from the Lichess open database (CC0). Your first try at each puzzle counts for the rating; {XP_RULES.training} XP a solve, up to {XP_RULES.training * XP_RULES.trainingPerDay} XP a day.
           </p>
         </>
       )}

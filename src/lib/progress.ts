@@ -1,6 +1,7 @@
 // Learn progress: Signifer's March (docs/design/PUZZLES_RANKS.md §1). Local only.
 // A stop is done when its stitches reach the pass mark (real completion, not "opened").
 import { award, notifyProgress } from "./xp";
+import { XP_RULES } from "./xpRules";
 
 /**
  * The march (docs/MARCH_PLAN.md): five chapters of ten stops, in a fixed order. Stops 1–6 are the original six (same
@@ -117,8 +118,8 @@ export function earnStitch(id: LessonId, item: string): boolean {
   const all = readStitches();
   all[id] = [...have, item];
   localStorage.setItem(SKEY, JSON.stringify(all));
-  award(`Stitch · ${lesson.stop}`, 5);
-  if (have.length + 1 === lesson.pass) award(lesson.boss ? `Boss beaten · ${lesson.stop}` : `Stop done · ${lesson.stop}`, lesson.bonus ?? 25);
+  award(`Stitch · ${lesson.stop}`, XP_RULES.stitch);
+  if (have.length + 1 === lesson.pass) award(lesson.boss ? `Boss beaten · ${lesson.stop}` : `Stop done · ${lesson.stop}`, lesson.bonus ?? XP_RULES.stopDone);
   notifyProgress();
   return true;
 }

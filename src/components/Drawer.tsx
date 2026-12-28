@@ -8,7 +8,7 @@ import { useSocial } from "../lib/social";
 import { RANKS, rankImg, rankProgress, useXp } from "../lib/xp";
 import { AQUILIFER, isAquilifer } from "../lib/progress";
 
-export type NavTarget = "home" | "build" | "play" | "learn" | "march" | "puzzles" | "friends";
+export type NavTarget = "home" | "build" | "play" | "learn" | "march" | "puzzles" | "friends" | "xp";
 type Props = { open: boolean; current: string; /** Learn's section, for the March / Puzzles rows */ learnSec?: string; onClose: () => void; onNav: (t: NavTarget) => void; onSettings: (section: string | null) => void };
 
 const TABS: { id: NavTarget; label: string; icon: IconId }[] = [
@@ -67,16 +67,16 @@ export function Drawer({ open, current, learnSec, onClose, onNav, onSettings }: 
           </span>
           <img className="drawer__coin" src={rankImg(i)} alt="" />
         </div>
-        <div className="drawer__rank">
+        <button type="button" className="drawer__rank" onClick={() => onNav("xp")} tabIndex={open ? 0 : -1} aria-label={`${RANKS[i].name}${isAquilifer() ? ` · ${AQUILIFER}` : ""}, ${xp.toLocaleString("en-US")} XP. How XP works`}>
           <img src={rankImg(i)} alt="" />
           <span>
             <b>
               {RANKS[i].name}
               {isAquilifer() ? <span className="title-aquila"> · {AQUILIFER}</span> : null}
             </b>
-            <span className="dim">{xp.toLocaleString("en-US")} XP</span>
+            <span className="dim">{xp.toLocaleString("en-US")} XP · How XP works ›</span>
           </span>
-        </div>
+        </button>
         <nav className="drawer__list" aria-label="More">
           {TABS.map((t) => (
             <button

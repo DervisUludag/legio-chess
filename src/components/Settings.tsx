@@ -11,6 +11,7 @@ import { setWave, useWave } from "../lib/motion";
 import { PIECE_SETS, setPieceSet, usePieceSet } from "../lib/pieces";
 import { pieceUrl } from "../lib/pieces";
 import { GROUP_LABEL, HAS_METAL, isWood, savedMetal, savedWoodBg, setMetal, setTheme, setWoodBg, savedTheme, THEMES, type ThemeId } from "../lib/theme";
+import { openView } from "../lib/nav";
 
 export function Settings({ onBack, onIcons, section = null }: { onBack: () => void; onIcons: () => void; section?: string | null }) {
   const cloudOn = useCloud().status !== "off";
@@ -43,6 +44,15 @@ export function Settings({ onBack, onIcons, section = null }: { onBack: () => vo
         }
       />
 
+      <button type="button" className="set-row" onClick={() => openView("xp")}>
+        <Icon id="drawer-march" />
+        <span>
+          <b>How XP works</b> · every way to earn it, and the ranks
+        </span>
+        <span className="set-row__go" aria-hidden="true">
+          ›
+        </span>
+      </button>
       <button type="button" className="set-row" onClick={onIcons}>
         <Icon id="more" />
         <span>

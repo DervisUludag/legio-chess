@@ -22,6 +22,7 @@ import { useCloud } from "../lib/cloud";
 import { useSocial } from "../lib/social";
 import type { Battle } from "../state";
 import { clearGame, loadGame, saveGame } from "../lib/playGame";
+import { XP_RULES } from "../lib/xpRules";
 
 type Props = {
   battle: Battle | null;
@@ -226,18 +227,18 @@ export function Play({ battle, startFrom: initialStart, resume = false, autostar
         setLadderLine(line);
         if (toastText) setToast(toastText);
       }, 0);
-    if (undos.current > 3) {
+    if (undos.current > XP_RULES.maxUndos) {
       if (ladderGame.current) say("More than 3 undos: this game doesn't move the ladder.");
       return;
     }
     const st = STEPS[step];
     const lv = exactDepth ? Math.min(10, Math.max(1, Math.round(exactDepth / 2))) : (st.level?.level ?? 0);
     const who = exactDepth || st.level ? `Stockfish · level ${lv}` : st.name;
-    const base = exactDepth || st.level ? 10 * lv : st.beginner!.xp;
-    const k = oddsOn ? 0.5 : 1;
+    const base = exactDepth || st.level ? XP_RULES.stockfishPerLevel * lv : st.beginner!.xp;
+    const k = oddsOn ? XP_RULES.oddsShare : 1;
     const tag = oddsOn ? ` · odds (${oddsShort})` : "";
     if (result === "win") award(`Win vs ${who}${tag}`, Math.max(1, Math.round(base * k)));
-    else if (result === "draw") award(`Draw vs ${who}${tag}`, Math.max(1, Math.round((base / 2) * k)));
+    else if (result === "draw") award(`Draw vs ${who}${tag}`, Math.max(1, Math.round(base * XP_RULES.drawShare * k)));
     if (ladderGame.current) {
       const words = ladderWords(recordLadder(result));
       say(words.line, words.toast);

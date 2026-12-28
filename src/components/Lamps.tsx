@@ -3,6 +3,7 @@ import { PuzzleBoard } from "./PuzzleBoard";
 
 import { lampState, lightToday, solveExtra, type Lamp } from "../lib/lamps";
 import { dailyPuzzle, PUZZLES } from "../lib/puzzles";
+import { XP_RULES } from "../lib/xpRules";
 
 const DAY = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
 const LAMP_ART: Record<Lamp, string> = { gold: "lit", bronze: "hint", grey: "grey" };
@@ -82,7 +83,7 @@ export function SevenLamps() {
         <h3 id="extras-title" className="lab">
           Extra puzzles
         </h3>
-        <p className="dim">They earn XP once each (10, or 5 with a hint) but don't light lamps.</p>
+        <p className="dim">They earn XP once each ({XP_RULES.extra}, or {XP_RULES.extraHint} with a hint) but don't light lamps.</p>
         <div className="seg seg--wrap">
           {extras.map((p) => (
             <button key={p.id} type="button" className={extra === p.id ? "seg__on" : ""} onClick={() => setExtra(extra === p.id ? null : p.id)}>

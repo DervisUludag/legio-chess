@@ -6,6 +6,7 @@ import { useSyncExternalStore } from "react";
 import { Chess } from "chess.js";
 import { RD_START, START, update, type Rating, type Score } from "./puzzleRating";
 import { awardCapped, subscribeProgress } from "./xp";
+import { XP_RULES } from "./xpRules";
 
 export const POOL_BASE = "/puzzles/v1/";
 /** [id, fen before the opponent's move, uci moves (the first is the opponent's), rating, pack] */
@@ -109,7 +110,7 @@ export function recordAttempt(p: Pick<PoolPuzzle, "id" | "rating">, s: Score): T
   const r = update(state, p.rating, s);
   state = { ...r, seen: [...state.seen, p.id].slice(-5000), last: [...state.last, s].slice(-30), n: state.n + 1 };
   localStorage.setItem(KEY, JSON.stringify(state));
-  if (s > 0) awardCapped("pool", "Training puzzle", 5, 3);
+  if (s > 0) awardCapped("pool", "Training puzzle", XP_RULES.training, XP_RULES.trainingPerDay);
   listeners.forEach((l) => l());
   return state;
 }

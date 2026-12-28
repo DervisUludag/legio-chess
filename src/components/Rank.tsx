@@ -3,6 +3,7 @@ import { IconBtn } from "./Icon";
 import { clearPromotion, RANKS, rankImg, rankProgress, useXp, xpLog } from "../lib/xp";
 import { AQUILIFER, isAquilifer } from "../lib/progress";
 import { ROMAN } from "./Ui";
+import { openView } from "../lib/nav";
 
 const fmt = (n: number) => n.toLocaleString("en-US");
 
@@ -87,6 +88,16 @@ function RankSheet({ onClose }: { onClose: () => void }) {
             </li>
           ))}
         </ol>
+        <button
+          type="button"
+          className="link rank-sheet__how"
+          onClick={() => {
+            onClose();
+            openView("xp");
+          }}
+        >
+          How to earn XP ›
+        </button>
         <h3 className="lab">Last XP</h3>
         {log.length ? (
           <ul className="xplog">

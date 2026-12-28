@@ -16,6 +16,7 @@ import { applyUci, playGame, score, type GameRecord } from "../lib/sim";
 import { usePointsSystem } from "../lib/values";
 import { awardCapped } from "../lib/xp";
 import type { Battle } from "../state";
+import { XP_RULES } from "../lib/xpRules";
 
 export type { SpeedId } from "../lib/fight";
 
@@ -170,7 +171,7 @@ export function Simulate({ battle, onEdit, onShare, guess, autostart, initialCou
   useEffect(() => {
     if (!finished) return;
     // Watched to the end (not skipped): 5 XP, at most 5 battles a day.
-    if (!skipped.current && !cancel.current) awardCapped("battle", "Battle watched", 5, 5);
+    if (!skipped.current && !cancel.current) awardCapped("battle", "Battle watched", XP_RULES.battle, XP_RULES.battlesPerDay);
     const firstDecisive = games.findIndex((g) => g.winner !== "draw");
     setGraphGame(firstDecisive >= 0 ? firstDecisive : 0);
     // (not while hidden behind another tab: that page keeps its scroll)

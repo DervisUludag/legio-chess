@@ -14,6 +14,7 @@ import { MarchMap, unlockSeen } from "./MarchMap";
 import { AlesiaBoss, FogStop, PharosBoss, PoolStopView, SiegeStop, ThamesBoss } from "./MarchPool";
 import { MARCH_POOL } from "../lib/marchPool";
 import { AQUILIFER, CHAPTERS, chapterOpen, isAquilifer, chapterStitches, chapterStops, LESSON_LIST, marchState, stitchesOf, type Lesson, type LessonId } from "../lib/progress";
+import { XP_RULES } from "../lib/xpRules";
 
 const GREW_KEY = "legio.marchGrew";
 const OLD_SIX = ["moves", "castling", "notation", "values", "engine", "tactics"];
@@ -127,7 +128,7 @@ function March({ initial = null, head }: { initial?: LessonId | null; head: Reac
         <p className="stitch-line" aria-live="polite">
           {lesson.boss ? (
             <>
-              <span className="boss-tag">Boss</span> {passed ? "Beaten" : `Chapter ${ROMAN[lesson.chapter - 1]} ends here: +${(lesson.bonus ?? 25) + 5} XP`}
+              <span className="boss-tag">Boss</span> {passed ? "Beaten" : `Chapter ${ROMAN[lesson.chapter - 1]} ends here: +${(lesson.bonus ?? XP_RULES.stopDone) + XP_RULES.stitch} XP`}
             </>
           ) : (
             <>
