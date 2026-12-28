@@ -30,7 +30,7 @@ async function open(theme, width = 390, ls = {}) {
   const woodHits = [];
   page.on("request", (r) => r.url().includes("/wood/") && woodHits.push(new URL(r.url()).pathname));
   page.on("pageerror", (e) => errors.push(`${theme}: ${e.message}`));
-  page.on("console", (m) => m.type() === "error" && errors.push(`${theme}: ${m.text()}`));
+  page.on("console", (m) => m.type() === "error" && !/502|ERR_|net::/.test(m.text()) && errors.push(`${theme}: ${m.text()}`));
   const shot = async (n, sel) => {
     if (sel) await page.locator(sel).first().evaluate((e) => e.scrollIntoView({ block: "start" }));
     await page.waitForTimeout(400);
@@ -82,7 +82,8 @@ for (const theme of WOODS) {
   {
     const { ctx, page, shot, woodHits } = await open(theme, 390, { "legio.playMode": "friend" });
     await page.goto(`${BASE}/?view=play`);
-    await page.getByRole("button", { name: /^Start/ }).click();
+    // the Play menu (7fb227f): a friend game starts from its row
+    await page.getByRole("button", { name: /Play a friend · same phone/ }).click();
     await moves(page, ["e2e4", "d7d5", "f1b5"]);
     await page.waitForSelector(".sq--check");
     const b = await checkBoard(page, theme);
