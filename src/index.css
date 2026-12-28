@@ -1069,17 +1069,19 @@ button.drawer__account--out em { font-style: normal; color: var(--muted); font-s
 @media (max-width: 370px) { .opp-row .diff { display: none; } }
 @media (max-width: 370px) { .quick-chip { padding: 0 2px; gap: 2px; font-size: 14px; letter-spacing: -0.1px; } }
 
-/* Home's Play card (under Today's battle): the game in progress with a thumbnail, or the next opponent + Play now */
-.play-card { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; padding: 12px 14px; background: var(--panel); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); }
-.play-card__row { display: flex; align-items: center; gap: 12px; }
-.play-card__body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-.play-card__title { font-family: var(--display); font-size: 17px; line-height: 1.25; }
-.play-card .diff { flex: none; }
-.play-card > .link { align-self: center; min-height: 44px; }
-.play-card--game { display: grid; grid-template-columns: 84px 1fr; column-gap: 12px; row-gap: 10px; align-items: center; }
-.play-card__thumb { width: 84px; }
+/* Home's Play card (under Today's battle, option A: the battle card's layout): title row with the dial or the game's
+   thumbnail top right, one small line, the primary + two 52 px icon buttons */
+.play-card { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; background: var(--panel); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); }
+.play-card__head { display: flex; align-items: flex-start; gap: 12px; }
+.play-card__titles { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.play-card__titles .lab { font-family: var(--display); font-weight: 700; font-size: 19px; line-height: 22px; letter-spacing: 0.01em; color: var(--text); }
+.play-card__line { font-size: 14px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.play-card__head .diff { flex: none; margin-top: 2px; }
+.play-card__thumb { flex: none; width: 56px; margin: -2px 0 -4px; }
 .play-card__thumb .frame--small { padding: 2px; }
-.play-card__go { grid-column: 1 / -1; }
+.featured__go.play-card__go { grid-template-columns: minmax(0, 1fr) auto auto; }
+.play-card__go .btn--primary { min-width: 0; }
+.play-card__go .btn--primary > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 html[data-metal] .play-card { background: var(--metal-plate); }
 
 /* Drawer rows: a 24 px icon (Astra, design-lab/astra-drawer-icons) left of the label; the gold active row keeps its ink */
@@ -1126,3 +1128,6 @@ html[data-metal]:is([data-theme="light"], [data-theme="ice"], [data-theme="bloss
 @keyframes sand-turn { 0%, 97% { transform: rotate(0); } 100% { transform: rotate(180deg); } }
 @media (prefers-reduced-motion: reduce) { .next-badge__disc .ico { animation: none; } }
 .home .play-card { margin-top: 0; }
+.play-card__go .btn--primary { padding: 0 12px; }
+/* 360: "Continue the game" → "Continue" (the card's title already says "Your game") */
+@media (max-width: 370px) { .play-card__long { display: none; } }

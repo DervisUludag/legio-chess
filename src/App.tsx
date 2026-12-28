@@ -160,7 +160,7 @@ export default function App() {
               go("build");
             }}
             onPuzzle={() => openFresh("puzzles")}
-            play={<PlayCard room={room} onContinue={resumePlay} onPlayNow={() => startNewPlay("standard", "engine", true)} onFriend={() => newPlay("standard", "friend")} />}
+            play={<PlayCard room={room} onContinue={resumePlay} onPlayNow={() => startNewPlay("standard", "engine", true)} onSettings={() => newPlay("standard", "engine")} onFriend={() => newPlay("standard", "friend")} />}
           />
         )}
         {tab === "build" && (

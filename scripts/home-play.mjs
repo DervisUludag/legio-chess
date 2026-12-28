@@ -35,6 +35,7 @@ async function open(w, h, seed) {
   return { ctx, page };
 }
 const card = (p) => p.locator(".play-card");
+let tallest = 0;
 async function checks(page, w, tag) {
   expect((await page.evaluate(() => document.documentElement.scrollWidth)) <= w, `${tag}: Home overflows`);
   const order = await page.evaluate(() => {
@@ -42,6 +43,12 @@ async function checks(page, w, tag) {
     return f.compareDocumentPosition(c) & 4 && c.compareDocumentPosition(l) & 4;
   });
   expect(order, `${tag}: Play card not between Today's battle and the Daily Puzzle`);
+  const row = await card(page).locator(".play-card__go > button").evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return { top: Math.round(r.top), w: r.width, h: r.height, cut: e.firstElementChild?.scrollWidth > e.firstElementChild?.clientWidth + 1 }; }));
+  expect(row.length === 3 && new Set(row.map((r) => r.top)).size === 1, `${tag}: Play card buttons not one row`);
+  expect(row.slice(1).every((r) => r.w >= 44 && r.h >= 44), `${tag}: icon buttons under 44 px`);
+  expect(!row[0].cut, `${tag}: primary label cut`);
+  const heights = await page.evaluate(() => [document.querySelector(".play-card").getBoundingClientRect().height, document.querySelector(".lamp-card").getBoundingClientRect().height]);
+  tallest = Math.max(tallest, heights[0]);
   const small = await card(page).locator("button").evaluateAll((els) => els.filter((e) => !e.closest("[inert]") && e.getBoundingClientRect().height < 44).map((e) => e.textContent));
   expect(!small.length, `${tag}: targets under 44 px (${small.join(", ")})`);
   await card(page).scrollIntoViewIfNeeded();
@@ -68,13 +75,13 @@ report.push("13 themes × (no game, game in progress) at 390: card under Today's
   const { ctx, page } = await open(390, 844, { "legio.theme": "dark" });
   await page.goto(`${BASE}/`);
   const text = await card(page).textContent();
-  expect(/Next opponent: Tiro/.test(text) && (await card(page).locator(".diff--dial").count()), `no game: card text/dial wrong (${text})`);
+  expect(/Next: Tiro · just learning the moves/.test(text) && (await card(page).locator(".diff--dial").count()), `no game: card text/dial wrong (${text})`);
   await card(page).getByRole("button", { name: /Play now/ }).click();
   await page.waitForSelector(".status:has-text('Your move.')", { timeout: 20000 });
   const g = await page.evaluate(() => JSON.parse(localStorage.getItem("legio.playGame") ?? "null"));
   expect(g && g.mode === "engine" && g.uci.length === 0, "Play now: no fresh engine game saved");
   await page.screenshot({ path: `${OUT}play-now-result.png` });
-  report.push("no game: “Next opponent: Tiro” + dial; Play now → a game vs Tiro at once (Your move.)");
+  report.push("no game: “Next: Tiro · just learning the moves” + dial; Play now → a game vs Tiro at once (Your move.)");
   // back on Home the card now shows that game
   await page.locator(".tabbar").getByRole("button", { name: "Home" }).click();
   expect(/Your game/.test(await card(page).textContent()), "after Play now, Home does not show the game");
@@ -85,7 +92,11 @@ report.push("13 themes × (no game, game in progress) at 390: card under Today's
   await page.goto(`${BASE}/`);
   await card(page).getByRole("button", { name: "Play a friend" }).click();
   await page.waitForSelector("button:has-text('Start (2 players)')");
-  report.push("Play a friend → the friend setup (Start (2 players))");
+  await page.locator(".tabbar").getByRole("button", { name: "Home" }).click();
+  await card(page).getByRole("button", { name: "Play settings" }).click();
+  await page.waitForSelector(".play-setup");
+  expect(await page.locator("button:has-text('Start the game')").count(), "Play settings: not the Stockfish setup");
+  report.push("Play a friend (icon) → the friend setup; Play settings (icon) → the Stockfish setup");
   await ctx.close();
 }
 // a game in progress: text, Continue opens the same game
@@ -95,6 +106,14 @@ report.push("13 themes × (no game, game in progress) at 390: card under Today's
   const text = (await card(page).textContent()).replace(/\s+/g, " ");
   expect(/Your game/.test(text) && /vs Tiro/.test(text) && /Move 12 · your move/.test(text), `game: card text wrong (${text})`);
   expect(await card(page).locator(".play-card__thumb .board").count(), "game: no board thumbnail");
+  // ⚙ during a game asks first and keeps the game on "Keep my game"
+  await card(page).getByRole("button", { name: "Play settings" }).click();
+  await page.waitForSelector("text=Start a new game?");
+  await page.screenshot({ path: `${OUT}settings-guard.png` });
+  await page.getByRole("button", { name: "Keep my game" }).click();
+  await page.waitForSelector(".status");
+  expect((await page.evaluate(() => JSON.parse(localStorage.getItem("legio.playGame")))).uci.length === 22, "⚙ guard: Keep my game lost the game");
+  await page.locator(".tabbar").getByRole("button", { name: "Home" }).click();
   await card(page).getByRole("button", { name: /Continue the game/ }).click();
   await page.waitForSelector(".status");
   const g = await page.evaluate(() => JSON.parse(localStorage.getItem("legio.playGame")));
@@ -113,7 +132,7 @@ for (const [state, extra] of [["no-game", {}], ["game", { "legio.playGame": GAME
     await page.screenshot({ path: `${OUT}360-${t}-${state}.png` });
     await ctx.close();
   }
-report.push("360 (dark, Legion wood): no overflow");
+report.push(`360 (dark, Legion wood): no overflow, one row; tallest Play card ${Math.round(tallest)} px`);
 
 await browser.close();
 console.log(report.join("\n"));

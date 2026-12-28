@@ -1,9 +1,12 @@
-// Home's Play card (Derviş, 27 Dec 2026: Home is the entry to everything). Under Today's battle: the game in
-// progress (thumbnail, opponent, move, whose turn) with Continue; else the next Stockfish opponent with its D3
-// dial and Play now (one tap to a game), plus Play a friend; an open online room shows Rejoin.
+// Home's Play card (Derviş, 27 Dec 2026, option A: the Today's-battle card's layout). A title row with a mark at the
+// top right (the D3 dial, or a thumbnail of the game in progress), one small line, then the red primary with two
+// 52 px icon buttons: Play settings (the setup; with a game going on it asks "Start a new game?" first) and Play a
+// friend (the friend setup). An open online room shows Rejoin.
 import { Chess } from "chess.js";
+import type { ReactNode } from "react";
 import { Board } from "./Board";
 import { DifficultyMark } from "./Difficulty";
+import { IconBtn } from "./Icon";
 import { loadGame } from "../lib/playGame";
 import { applyUci } from "../lib/sim";
 import { fromFen } from "../lib/position";
@@ -14,24 +17,35 @@ type Props = {
   room: string | null;
   onContinue: () => void;
   onPlayNow: () => void;
+  /** Play's setup (vs Stockfish). */
+  onSettings: () => void;
   onFriend: () => void;
 };
 
-export function PlayCard({ room, onContinue, onPlayNow, onFriend }: Props) {
+export function PlayCard({ room, onContinue, onPlayNow, onSettings, onFriend }: Props) {
   const ladder = useLadder();
-  if (room)
-    return (
-      <article className="play-card" aria-labelledby="play-card-title">
-        <span className="lab">Play</span>
-        <b id="play-card-title" className="play-card__title">
-          Online game with your friend
-        </b>
-        <span className="dim">Room {room}</span>
-        <button type="button" className="btn btn--primary" onClick={onContinue}>
-          <span>Rejoin</span> <span aria-hidden="true">→</span>
+  const card = (lab: string, line: string, mark: ReactNode, go: ReactNode, onGo: () => void, game = false) => (
+    <article className={`play-card${game ? " play-card--game" : ""}`} aria-labelledby="play-card-title">
+      <div className="play-card__head">
+        <div className="play-card__titles">
+          <span className="lab" id="play-card-title">
+            {lab}
+          </span>
+          <span className="play-card__line">{line}</span>
+        </div>
+        {mark}
+      </div>
+      <div className="featured__go play-card__go">
+        <button type="button" className="btn btn--primary" onClick={onGo}>
+          <span>{go}</span> <span aria-hidden="true">→</span>
         </button>
-      </article>
-    );
+        <IconBtn icon="options" label="Play settings" tip="Play settings" onClick={onSettings} />
+        <IconBtn icon="drawer-friends" label="Play a friend" tip="Play a friend" onClick={onFriend} />
+      </div>
+    </article>
+  );
+
+  if (room) return card("Online game", `Room ${room} · with your friend`, null, "Rejoin", onContinue);
 
   const g = loadGame();
   if (g && !g.outcome) {
@@ -40,52 +54,27 @@ export function PlayCard({ room, onContinue, onPlayNow, onFriend }: Props) {
     if (!c.isGameOver()) {
       const turn = c.turn();
       const S = g.gameStep !== null ? STEPS[g.gameStep] : null;
-      const opp = g.mode === "friend" ? "a friend · same phone" : g.exactDepth ? `Stockfish · depth ${g.exactDepth}` : S ? (S.beginner ? S.name : `Stockfish ${S.name}`) : "Stockfish";
-      const whose =
-        g.mode === "friend" ? `${turn === "w" ? g.nameW : g.nameB} to move` : turn === g.side ? "your move" : `${S?.beginner ? S.name : "Stockfish"} to move`;
-      const orientation = g.mode === "friend" ? "w" : g.side;
-      return (
-        <article className="play-card play-card--game" aria-labelledby="play-card-title">
-          <div className="play-card__thumb" aria-hidden="true" inert>
-            <Board board={fromFen(c.fen())} orientation={orientation} small />
-          </div>
-          <div className="play-card__body">
-            <span className="lab">Your game</span>
-            <b id="play-card-title" className="play-card__title">
-              vs {opp}
-            </b>
-            <span className="dim">
-              Move {c.moveNumber()} · {whose}
-            </span>
-          </div>
-          <button type="button" className="btn btn--primary play-card__go" onClick={onContinue}>
-            <span>Continue the game</span> <span aria-hidden="true">→</span>
-          </button>
-        </article>
+      const opp = g.mode === "friend" ? "a friend" : g.exactDepth ? `Stockfish · depth ${g.exactDepth}` : S ? (S.beginner ? S.name : `Stockfish ${S.name}`) : "Stockfish";
+      const whose = g.mode === "friend" ? `${turn === "w" ? g.nameW : g.nameB} to move` : turn === g.side ? "your move" : `${S?.beginner ? S.name : "Stockfish"} to move`;
+      const thumb = (
+        <div className="play-card__thumb" aria-hidden="true" inert>
+          <Board board={fromFen(c.fen())} orientation={g.mode === "friend" ? "w" : g.side} small />
+        </div>
+      );
+      return card(
+        "Your game",
+        `vs ${opp} · Move ${c.moveNumber()} · ${whose}`,
+        thumb,
+        <>
+          Continue<span className="play-card__long"> the game</span>
+        </>,
+        onContinue,
+        true,
       );
     }
   }
 
   const step = ladder.on ? ladder.state.step : ladder.manual;
   const S = STEPS[step];
-  return (
-    <article className="play-card" aria-labelledby="play-card-title">
-      <div className="play-card__row">
-        <div className="play-card__body">
-          <span className="lab">Play Stockfish</span>
-          <b id="play-card-title" className="play-card__title">
-            {ladder.on ? "Next opponent" : "Opponent"}: {S.beginner ? S.name : `Stockfish ${S.name}`}
-          </b>
-          <span className="dim">{S.hint}</span>
-        </div>
-        <DifficultyMark kind="dial" step={step} />
-      </div>
-      <button type="button" className="btn btn--primary" onClick={onPlayNow}>
-        <span>Play now</span> <span aria-hidden="true">→</span>
-      </button>
-      <button type="button" className="link link--small" onClick={onFriend}>
-        Play a friend
-      </button>
-    </article>
-  );
+  return card("Play Stockfish", `${ladder.on ? "Next" : "Opponent"}: ${S.beginner ? S.name : `Stockfish ${S.name}`} · ${S.hint}`, <DifficultyMark kind="dial" step={step} />, "Play now", onPlayNow);
 }
