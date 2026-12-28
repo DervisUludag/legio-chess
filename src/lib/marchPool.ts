@@ -28,6 +28,9 @@ export const MARCH_POOL: Record<string, PoolStop> = {
   granary: { bands: [3], ids: ["G47rR", "O9vPk", "ojvg9"], theme: "Overloaded defender", intro: ["An overloaded defender guards two things at once.", "Attack one of them: when it answers, the other falls."] },
   "greek-gift": { bands: [1, 2, 4], ids: ["Ozlmc", "XjUlZ", "hMKYb"], theme: "Bishop sacrifice", intro: ["The Greek gift: Bxh7+ (Bxh2+ for Black). The king takes, and the knight and queen join the attack.", "It works when the knight can reach g5 (g4) and the queen the h-file, and the defence can't bring help in time."] },
   nile: { bands: [3], ids: ["RSfh4", "cFGI9", "PvF9D", "KrjxW", "xw8Ys"], theme: "Attack or defence" },
+  // chapter V Germania (scripts/germania-pick.mjs, 28 Dec 2026)
+  watchtower: { bands: [2, 3], ids: ["KFuh8", "lI02H", "MxxgM"], theme: "Rook ending", intro: ["Rooks belong behind passed pawns: behind your own to push it, behind the enemy's to stop it.", "An active rook is worth a pawn: look for checks and for the rook's way behind the pawns."] },
+  breakthrough: { bands: [2, 3], ids: ["iLXDI", "mM5cd", "kUro9"], theme: "Pawn ending", intro: ["In a pawn ending every tempo counts: count the moves to queen for both sides.", "A breakthrough: give one pawn (or two) so that another runs free."] },
 };
 
 /** Alesia (chapter II boss): a pool combination (a skewer, rated 1157), then the win against the Miles bot. */

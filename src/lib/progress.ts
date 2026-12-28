@@ -4,8 +4,8 @@ import { award, notifyProgress } from "./xp";
 
 /**
  * The march (docs/MARCH_PLAN.md): five chapters of ten stops, in a fixed order. Stops 1–6 are the original six (same
- * ids and storage, so earlier progress carries over). `ready: false` stops are planned but not built yet: they
- * show on the map under fog and stay locked. A boss pays its chapter's XP once (5 for the stitch + `bonus`).
+ * ids and storage, so earlier progress carries over). `ready: false` marks a stop that is planned but not built yet:
+ * it shows under fog and stays locked (all 50 are built since 28 Dec 2026). A boss pays its chapter's XP once (5 for the stitch + `bonus`).
  */
 export const CHAPTERS = [
   { n: 1, name: "Italia", sub: "The training camp" },
@@ -16,7 +16,6 @@ export const CHAPTERS = [
 ] as const;
 
 type Stop = { id: string; chapter: number; stop: string; title: string; task: string; pass: number; max: number; short?: string; boss?: boolean; bonus?: number; ready?: boolean };
-const soon = <I extends string>(chapter: number, id: I, stop: string, title: string, boss = false) => ({ id, chapter, stop, title, task: "Coming soon.", pass: boss ? 1 : 2, max: boss ? 1 : 3, boss, ready: false }) as Stop & { id: I };
 
 export const LESSONS = [
   { id: "moves", chapter: 1, stop: "The March", title: "How the pieces move", task: "Where can each piece land?", pass: 4, max: 5, short: "CAR-01" },
@@ -59,16 +58,16 @@ export const LESSONS = [
   { id: "siege-lines", chapter: 4, stop: "The Siege Lines", title: "Saving a lost game", task: "You are lost. Find the move that holds the draw: a perpetual check or a stalemate.", pass: 2, max: 3 },
   { id: "nile", chapter: 4, stop: "The Nile", title: "Mixed drill", task: "Five positions: some ask you to attack, some to survive.", pass: 3, max: 5 },
   { id: "pharos", chapter: 4, stop: "The Pharos", title: "Boss · the Immortal Game", task: "Anderssen–Kieseritzky, London 1851. Down two rooks and a bishop: mate in three.", pass: 1, max: 1, boss: true, bonus: 245 },
-  soon(5, "rhine", "The Rhine", "King and queen mate"),
-  soon(5, "vetera", "Castra Vetera", "King and rook mate"),
-  soon(5, "square", "The Square", "Pawn races"),
-  soon(5, "clearing", "The Clearing", "The opposition"),
-  soon(5, "ems", "The Ford of the Ems", "Key squares"),
-  soon(5, "watchtower", "The Watchtower", "Rook behind the pawn"),
-  soon(5, "philidor", "Philidor's Line", "Holding the draw"),
-  soon(5, "breakthrough", "The Breakthrough", "Pawn breakthrough"),
-  soon(5, "weser", "The Weser", "Converting an extra piece"),
-  soon(5, "eagles", "The Eagles", "Boss · the Lucena position", true),
+  { id: "rhine", chapter: 5, stop: "The Rhine", title: "King and queen mate", task: "The simplest mate you must never miss: queen and king against a lone king. Mate the Tiro bot within 10 moves.", pass: 1, max: 1 },
+  { id: "vetera", chapter: 5, stop: "Castra Vetera", title: "King and rook mate", task: "Build a box with the rook and shrink it one row at a time. Mate the Tiro bot within 16 moves.", pass: 1, max: 1 },
+  { id: "square", chapter: 5, stop: "The Square", title: "Pawn races", task: "Draw the pawn's square: can the king catch it? Three positions.", pass: 2, max: 3 },
+  { id: "clearing", chapter: 5, stop: "The Clearing", title: "The opposition", task: "Kings face to face, one square apart: whoever has to step aside loses the path.", pass: 2, max: 3 },
+  { id: "ems", chapter: 5, stop: "The Ford of the Ems", title: "Key squares", task: "Lead the pawn across with your king in front. Queen it against the Tiro bot within 20 moves.", pass: 1, max: 1 },
+  { id: "watchtower", chapter: 5, stop: "The Watchtower", title: "Rook endings", task: "From the watchtower the rook sees the whole file. Three rook endings.", pass: 2, max: 3 },
+  { id: "philidor", chapter: 5, stop: "Philidor's Line", title: "Holding the draw", task: "Philidor's line (1777): keep the rook on your third rank. Hold 20 moves against Stockfish.", pass: 1, max: 1 },
+  { id: "breakthrough", chapter: 5, stop: "The Breakthrough", title: "Pawn endings", task: "Pawns frozen against pawns: one sacrifice, and one of yours runs free.", pass: 2, max: 3 },
+  { id: "weser", chapter: 5, stop: "The Weser", title: "Converting an extra piece", task: "A knight up. Trade, push the pawns, and mate Stockfish (level 3) within 80 moves.", pass: 1, max: 1 },
+  { id: "eagles", chapter: 5, stop: "The Eagles", title: "Boss · the Lucena position", task: "Salvio, 1634: build the bridge with your rook and queen the pawn against full-strength Stockfish.", pass: 1, max: 1, boss: true, bonus: 295 },
 ] as const satisfies readonly Stop[];
 
 export type LessonId = (typeof LESSONS)[number]["id"];

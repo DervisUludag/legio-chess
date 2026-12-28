@@ -28,13 +28,23 @@ type Props = {
   drawText?: string;
   /** A stop, not a boss (XXVI · The Shore Road): no tries, the start button says Start. */
   practice?: boolean;
+  /**
+   * The goal: checkmate (default); promote a pawn to a queen the other side can't take at once (V · Germania's pawn
+   * and rook endings); or hold: survive `limit` of your moves without being mated, losing a piece or letting the
+   * other side queen (a draw by the rules counts as held).
+   */
+  goal?: "mate" | "promote" | "hold";
+  /** Play Stockfish instead of a beginner bot (search time per move, and its skill 0–20). */
+  stockfish?: { movetime: number; skill?: number; name: string };
+  /** The line on a loss (after "Checkmated." or the piece / queen that fell). */
+  loseText?: string;
   /** With `free`: what "Try again" does after a lost game (back to the boss's start). */
   onRetry?: () => void;
   onChange: () => void;
 };
 type Result = "win" | "draw" | "limit" | "lost" | "gaveup" | null;
 
-export function BossPlay({ id, fen, limit, bot = BEGINNERS[0], free = false, autostart = false, side: mySide, winText = "The pass is yours.", drawText = "A draw doesn't cross the pass.", practice = false, onRetry, onChange }: Props) {
+export function BossPlay({ id, fen, limit, bot = BEGINNERS[0], free = false, autostart = false, side: mySide, winText = "The pass is yours.", drawText = "A draw doesn't cross the pass.", practice = false, goal = "mate", stockfish, loseText, onRetry, onChange }: Props) {
   const beaten = free || practice || stitchesOf(id).length > 0;
   const [tries, setTries] = useState(() => bossTriesLeft(id));
   const [started, setStarted] = useState(autostart);
@@ -60,10 +70,23 @@ export function BossPlay({ id, fen, limit, bot = BEGINNERS[0], free = false, aut
 
   // the result, from the position (or giving up)
   let result: Result = null;
+  let fell = ""; // hold: what went wrong
   if (started) {
+    const start = new Chess(fen);
+    const count = (c: Chess, color: "w" | "b", t: string) => c.board().flat().filter((x) => x && x.color === color && x.type === t).length;
+    const other = side === "w" ? "b" : "w";
+    const lastUci = uci[uci.length - 1] ?? "";
+    // promote: your last move queened, and nothing can take the new queen now
+    const queened = goal === "promote" && turn !== side && lastUci.length === 5 && !game.moves({ verbose: true }).some((m) => m.to === lastUci.slice(2, 4));
+    if (goal === "hold") {
+      if (count(game, other, "q") > count(start, other, "q")) fell = "The pawn queened.";
+      else if (["r", "b", "n", "q"].some((t) => count(game, side, t) < count(start, side, t))) fell = "A piece fell.";
+    }
     if (game.isCheckmate()) result = turn === side ? "lost" : "win";
-    else if (game.isDraw()) result = "draw";
-    else if (turn === side && yourMoves >= limit) result = "limit";
+    else if (fell) result = "lost";
+    else if (queened) result = "win";
+    else if (game.isDraw()) result = goal === "hold" ? "win" : "draw";
+    else if (turn === side && yourMoves >= limit) result = goal === "hold" ? "win" : "limit";
     else if (gaveUp) result = "gaveup";
   }
   const won = result === "win";
@@ -79,10 +102,11 @@ export function BossPlay({ id, fen, limit, bot = BEGINNERS[0], free = false, aut
     const pos = new Chess(game.fen());
     const legal = pos.moves({ verbose: true });
     const wait = new Promise((r) => setTimeout(r, 400 + Math.random() * 300));
-    engine.current
-      .lines(fen, uci, bot.depth, Math.min(LINES_MAX, legal.length))
-      .then((lines) => {
-        const m = pickMove(lines, bot, (sq) => pos.get(sq as Square));
+    const reply = stockfish
+      ? engine.current.bestMove(fen, uci, { movetime: stockfish.movetime, skill: stockfish.skill })
+      : engine.current.lines(fen, uci, bot.depth, Math.min(LINES_MAX, legal.length)).then((lines) => pickMove(lines, bot, (sq) => pos.get(sq as Square)));
+    reply
+      .then((m) => {
         if (m && legal.some((x) => `${x.from}${x.to}` === m.slice(0, 4))) return m;
         const r = legal[Math.floor(Math.random() * legal.length)];
         return r ? `${r.from}${r.to}${r.promotion ?? ""}` : null;
@@ -123,29 +147,37 @@ export function BossPlay({ id, fen, limit, bot = BEGINNERS[0], free = false, aut
   };
 
   const left = Math.max(0, limit - yourMoves);
+  const who = stockfish ? stockfish.name : bot.name;
+  const aim = goal === "promote" ? "Promote the pawn" : goal === "hold" ? "Hold the position" : "Checkmate";
   const status = !started
     ? practice
       ? stitchesOf(id).length
         ? "Done. Play it again any time."
-        : `Checkmate within ${limit} moves. You move first.`
+        : goal === "hold"
+          ? `${aim} for ${limit} moves against ${who}.`
+          : `${aim} within ${limit} moves. You move ${new Chess(fen).turn() === side ? "first" : "second"}.`
       : beaten
-      ? "Beaten. Replay it any time."
-      : tries > 0
-        ? `${tries} of 3 tries left today.`
-        : "No tries left today. Come back tomorrow."
+        ? "Beaten. Replay it any time."
+        : tries > 0
+          ? `${tries} of 3 tries left today.`
+          : "No tries left today. Come back tomorrow."
     : result === "win"
-      ? `Checkmate in ${yourMoves} moves. ${winText}`
+      ? goal === "hold"
+        ? `Held for ${Math.min(yourMoves, limit)} moves. ${winText}`
+        : goal === "promote" && !game.isCheckmate()
+          ? `Promoted in ${yourMoves} moves. ${winText}`
+          : `Checkmate in ${yourMoves} moves. ${winText}`
       : result === "draw"
         ? `A draw: stalemate or a repetition. ${drawText}`
         : result === "limit"
-          ? `${limit} moves gone and no mate yet.`
+          ? `${limit} moves gone and no ${goal === "promote" ? "queen" : "mate"} yet.`
           : result === "lost"
-            ? "Checkmated. Keep your king out of trouble while the queen works."
+            ? `${fell || "Checkmated."} ${loseText ?? "Keep your king out of trouble while the queen works."}`
             : result === "gaveup"
               ? "Try ended."
-            : thinking
-              ? `${bot.name} is thinking… · ${left} moves left`
-              : `Your move · ${left} moves left`;
+              : thinking
+                ? `${who} is thinking… · ${goal === "hold" ? `${left} moves to hold` : `${left} moves left`}`
+                : `Your move · ${goal === "hold" ? `${left} moves to hold` : `${left} moves left`}`;
 
   return (
     <div className="lesson boss" data-fen={game.fen()}>

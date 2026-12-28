@@ -7,7 +7,8 @@ import { Training } from "./Training";
 import { Lessons } from "./LearnLessons";
 import { SEC_KEY, savedSec, type LearnSec } from "../lib/learnSec";
 import { CastlingLesson, EngineLesson, MovesLesson, NotationLesson, ValuesLesson } from "./LessonNotes";
-import { AugurStop, BattleStop, BridgeStop, CampStop, CrossingStop, ForumStop, GateStop, MarchStop, OathStop, PayStop, SignalStop } from "./Stops";
+import { AugurStop, BattleStop, BridgeStop, CampStop, ClearingStop, CrossingStop, ForumStop, GateStop, MarchStop, OathStop, PayStop, SignalStop, SquareStop } from "./Stops";
+import { GERMANIA_FENS as GF } from "../lib/germania";
 import { BossPlay } from "./BossPlay";
 import { MarchMap, unlockSeen } from "./MarchMap";
 import { AlesiaBoss, FogStop, PharosBoss, PoolStopView, SiegeStop, ThamesBoss } from "./MarchPool";
@@ -94,7 +95,7 @@ function March({ initial = null, head }: { initial?: LessonId | null; head: Reac
   const curIdx = states.findIndex((s) => s.state === "current");
   // the current stop's chapter, except right after the Alpine Pass: Italia first, where Gallia's unlock card plays
   // (the same for Alesia, the Thames and the Pharos: their chapter first, where the next chapter's card plays)
-  const [chapter, setChapter] = useState(() =>
+  const [chapter, setChapter] = useState<number>(() =>
     stitchesOf("alps").length && !unlockSeen(1) ? 1 : stitchesOf("alesia").length && !unlockSeen(2) ? 2 : stitchesOf("thames").length && !unlockSeen(3) ? 3 : stitchesOf("pharos").length && !unlockSeen(4) ? 4 : curIdx >= 0 ? LESSON_LIST[curIdx].chapter : 1,
   );
   // existing players: the six old stops were all of Italia; tell them once that it grew
@@ -153,6 +154,14 @@ function March({ initial = null, head }: { initial?: LessonId | null; head: Reac
         {lesson.id === "thames" && <ThamesBoss onChange={refresh} />}
         {lesson.id === "siege-lines" && <SiegeStop onChange={refresh} />}
         {lesson.id === "pharos" && <PharosBoss onChange={refresh} />}
+        {lesson.id === "rhine" && <BossPlay id="rhine" fen={GF.rhine} limit={10} practice winText="The Rhine is crossed." drawText="A stalemate: always leave the king a square while the queen closes in." onChange={refresh} />}
+        {lesson.id === "vetera" && <BossPlay id="vetera" fen={GF.vetera} limit={16} practice winText="The box is closed." drawText="A stalemate: give the king a square, then shrink the box." loseText="" onChange={refresh} />}
+        {lesson.id === "square" && <SquareStop onChange={refresh} />}
+        {lesson.id === "clearing" && <ClearingStop onChange={refresh} />}
+        {lesson.id === "ems" && <BossPlay id="ems" fen={GF.ems} limit={20} goal="promote" practice winText="Across the ford." drawText="Keep your king in front of the pawn, and take the opposition." onChange={refresh} />}
+        {lesson.id === "philidor" && <BossPlay id="philidor" fen={GF.philidor} side="b" limit={20} goal="hold" practice stockfish={{ movetime: 600, name: "Stockfish" }} winText="Philidor's line holds." loseText="Keep the rook on the sixth rank until the pawn steps there, then check from behind." onChange={refresh} />}
+        {lesson.id === "weser" && <BossPlay id="weser" fen={GF.weser} limit={80} practice stockfish={{ movetime: 100, skill: 4, name: "Stockfish (level 3)" }} winText="The extra piece did the work." drawText="A draw throws away the extra piece: keep pawns on the board." loseText="Trade pieces, not pawns, and keep your king safe." onChange={refresh} />}
+        {lesson.id === "eagles" && <BossPlay id="eagles" fen={GF.lucena} limit={30} goal="promote" stockfish={{ movetime: 1500, skill: 20, name: "Stockfish" }} winText="The eagle is home." drawText="A draw: the bridge was not built. Rook to the fourth rank, then shelter the king." loseText="Build the bridge: rook to the fourth rank, king out, then block the checks." onChange={refresh} />}
         {passed ? (
           <button
             type="button"
@@ -166,7 +175,7 @@ function March({ initial = null, head }: { initial?: LessonId | null; head: Reac
               setOpen(next ? next.id : null);
             }}
           >
-            <span>{lesson.boss ? `${CHAPTERS[lesson.chapter]?.name ?? "The map"} is open · back to the map` : next ? `Next stop · ${next.stop}` : "Back to the map"}</span> <span aria-hidden="true">→</span>
+            <span>{lesson.boss ? (lesson.chapter < CHAPTERS.length ? `${CHAPTERS[lesson.chapter as 1 | 2 | 3 | 4].name} is open · back to the map` : "The march is complete · back to the map") : next ? `Next stop · ${next.stop}` : "Back to the map"}</span> <span aria-hidden="true">→</span>
           </button>
         ) : null}
         {"short" in lesson && lesson.short ? (

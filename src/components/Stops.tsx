@@ -8,6 +8,7 @@ import { earnStitch, markPuzzle, stitchesOf, type LessonId } from "../lib/progre
 import { fromFen, KIND_NAME, type Kind } from "../lib/position";
 import { MARCH_PUZZLES, PATH_PUZZLES, type Puzzle } from "../lib/puzzles";
 import { BRITANNIA_ONE } from "../lib/britannia";
+import { CLEARING, SQUARE } from "../lib/germania";
 
 type StopProps = { onChange: () => void };
 
@@ -517,6 +518,34 @@ export const CrossingStop = ({ onChange }: StopProps) => (
         <li>
           <b>Threats:</b> a quiet move that attacks something.
         </li>
+      </ol>
+    }
+  />
+);
+
+/** XLIII · The Square and XLIV · The Clearing: king-and-pawn tasks (src/lib/germania.ts). */
+export const SquareStop = ({ onChange }: StopProps) => (
+  <PuzzleSet
+    id="square"
+    puzzles={SQUARE}
+    onChange={onChange}
+    intro={
+      <ol className="gate-ways" aria-label="The rule of the square">
+        <li>Draw a square from the pawn to its last rank (from its start square, count from the next rank: it may step two).</li>
+        <li>If the king can step inside it, he catches the pawn. If not, the pawn queens.</li>
+      </ol>
+    }
+  />
+);
+export const ClearingStop = ({ onChange }: StopProps) => (
+  <PuzzleSet
+    id="clearing"
+    puzzles={CLEARING}
+    onChange={onChange}
+    intro={
+      <ol className="gate-ways" aria-label="The opposition">
+        <li>The opposition: the kings face each other with one square between, on a file or a rank.</li>
+        <li>Whoever has to move then must step aside, and the other king walks through.</li>
       </ol>
     }
   />
