@@ -11,7 +11,7 @@ import { fromFen } from "../lib/position";
 import type { PoolPuzzle } from "../lib/pool";
 import type { Score } from "../lib/puzzleRating";
 
-type Props = { pz: PoolPuzzle; packName: string; onRated: (s: Score) => void; onFinished?: () => void };
+type Props = { pz: PoolPuzzle; packName: string; onRated?: (s: Score) => void; /** byPlayer: you played the line (not shown) */ onFinished?: (byPlayer: boolean) => void };
 
 export function TrainingBoard({ pz, packName, onRated, onFinished }: Props) {
   const [done, setDone] = useState<string[]>([]); // moves of the line played so far
@@ -34,13 +34,13 @@ export function TrainingBoard({ pz, packName, onRated, onFinished }: Props) {
     if (rated.current !== null) return;
     rated.current = s;
     setScore(s);
-    onRated(s);
+    onRated?.(s);
   };
   // the reply in between your moves, and the line played out once the answer is shown
   useEffect(() => {
     if (finished) {
       rate(hint ? 0.5 : 1);
-      onFinished?.();
+      onFinished?.(!shown);
       return;
     }
     if (myTurn && !shown) return;

@@ -88,7 +88,7 @@ export function Drawer({ open, current, onClose, onNav, onSettings }: Props) {
           ))}
           <span className="drawer__rule" aria-hidden="true" />
           <button type="button" className={current === "learn" ? "drawer__item--on" : ""} onClick={() => onNav("learn")} tabIndex={open ? 0 : -1}>
-            <Row icon="drawer-march">Signifer's March <em>6 stops</em></Row>
+            <Row icon="drawer-march">Signifer's March <em>50 stops</em></Row>
           </button>
           <button type="button" className={current === "puzzles" ? "drawer__item--on" : ""} onClick={() => onNav("puzzles")} tabIndex={open ? 0 : -1}>
             <Row icon="drawer-puzzles">Puzzles <em>Daily Puzzle</em></Row>

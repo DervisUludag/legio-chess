@@ -3,10 +3,25 @@ import { useReducer, useState } from "react";
 import { ScreenHead } from "./ScreenHead";
 import { ROMAN, ShortChip } from "./Ui";
 import { CastlingLesson, EngineLesson, MovesLesson, NotationLesson, ValuesLesson } from "./LessonNotes";
-import { AugurStop, BattleStop, CampStop, ForumStop, GateStop, MarchStop, OathStop, PayStop, SignalStop } from "./Stops";
+import { AugurStop, BattleStop, BridgeStop, CampStop, ForumStop, GateStop, MarchStop, OathStop, PayStop, SignalStop } from "./Stops";
 import { BossPlay } from "./BossPlay";
 import { ItaliaMap } from "./ItaliaMap";
+import { AlesiaBoss, PoolStopView } from "./MarchPool";
+import { MARCH_POOL } from "../lib/marchPool";
 import { CHAPTERS, chapterOpen, chapterStitches, chapterStops, LESSON_LIST, marchState, stitchesOf, type Lesson, type LessonId } from "../lib/progress";
+
+const GREW_KEY = "legio.marchGrew";
+const OLD_SIX = ["moves", "castling", "notation", "values", "engine", "tactics"];
+
+/** "Finish Italia: 4 stops left, then beat the Alpine Pass." for a locked chapter. */
+function lockedLine(n: number): string {
+  const prev = chapterStops(n - 1);
+  const st = marchState();
+  const left = prev.filter((l) => !l.boss && st[LESSON_LIST.indexOf(l)].state !== "done").length;
+  const boss = prev.find((l) => l.boss)?.stop ?? "the boss";
+  const name = CHAPTERS[n - 2].name;
+  return left ? `Finish ${name}: ${left} stop${left === 1 ? "" : "s"} left, then beat ${boss}.` : `Beat ${boss} to cross into ${CHAPTERS[n - 1].name}.`;
+}
 
 /** The Alpine Pass (chapter I boss): K+Q+pawns vs K+pawns against Tiro, mate within 40 moves. */
 const ALPS_FEN = "4k3/pp4pp/8/8/8/8/PP4PP/3QK3 w - - 0 1";
@@ -29,6 +44,8 @@ export function Learn({ initial = null }: { initial?: LessonId | null }) {
   const lesson = LESSON_LIST.find((l) => l.id === open);
   const curIdx = states.findIndex((s) => s.state === "current");
   const [chapter, setChapter] = useState(() => (curIdx >= 0 ? LESSON_LIST[curIdx].chapter : 1));
+  // existing players: the six old stops were all of Italia; tell them once that it grew
+  const [grew, setGrew] = useState(() => localStorage.getItem(GREW_KEY) !== "1" && OLD_SIX.every((x) => states[LESSON_LIST.findIndex((l) => l.id === x)].state === "done") && !stitchesOf("alps").length);
 
   if (lesson) {
     const id = lesson.id as LessonId;
@@ -74,6 +91,9 @@ export function Learn({ initial = null }: { initial?: LessonId | null }) {
         {lesson.id === "gate" && <GateStop onChange={refresh} />}
         {lesson.id === "oath" && <OathStop onChange={refresh} />}
         {lesson.id === "alps" && <BossPlay id="alps" fen={ALPS_FEN} limit={40} onChange={refresh} />}
+        {MARCH_POOL[lesson.id] ? <PoolStopView key={lesson.id} id={id} onChange={refresh} /> : null}
+        {lesson.id === "rhine-bridge" && <BridgeStop onChange={refresh} />}
+        {lesson.id === "alesia" && <AlesiaBoss onChange={refresh} />}
         {passed ? (
           <button type="button" className="btn btn--primary" onClick={() => setOpen(next ? next.id : null)}>
             <span>{next ? `Next stop · ${next.stop}` : lesson.boss ? `${CHAPTERS[lesson.chapter]?.name ?? "The map"} is open · back to the map` : "Back to the map"}</span> <span aria-hidden="true">→</span>
@@ -123,6 +143,16 @@ export function Learn({ initial = null }: { initial?: LessonId | null }) {
   return (
     <section className="view learn">
       <ScreenHead title="Learn" />
+      {grew ? (
+        <p className="notice notice--inline march-grew" role="status">
+          <span>
+            <b>Italia grew:</b> 4 new stops and a boss have been added.
+          </span>
+          <button type="button" className="link link--inline" onClick={() => (localStorage.setItem(GREW_KEY, "1"), setGrew(false))}>
+            Got it
+          </button>
+        </p>
+      ) : null}
       <nav className="chapters" aria-label="Chapters">
         {CHAPTERS.map((c) => {
           const on = chapterOpen(c.n);
@@ -155,17 +185,15 @@ export function Learn({ initial = null }: { initial?: LessonId | null }) {
           }}
         />
       ) : (
-        <div className={`chapter-fog${open_ ? "" : " chapter-fog--locked"}`}>
+        <div className={`chapter-fog${open_ ? " chapter-fog--open" : " chapter-fog--locked"}`}>
           <h2 className="display-h">
             {C.name} <span className="dim">· {C.sub}</span>
           </h2>
-          <p className="dim">
-            {open_ ? "This chapter is being prepared. Its stops open soon." : `Beat ${chapterStops(chapter - 1).find((l) => l.boss)?.stop} to cross into ${C.name}.`}
-          </p>
+          <p className="dim">{open_ ? (stops.some((l) => l.ready !== false) ? `${stops.length} stops. ${stops.find((l) => l.boss)?.stop} waits at the end.` : "This chapter is being prepared. Its stops open soon.") : lockedLine(chapter)}</p>
         </div>
       )}
       {chapter === 1 ? null : (
-      <ol className="road road--fog" aria-label={`${C.name}: ten stops`}>
+      <ol className={`road${open_ ? "" : " road--fog"}`} aria-label={`${C.name}: ten stops`}>
         {stops.map((l) => {
           const k = stops.indexOf(l);
           const st = stateOf(l);

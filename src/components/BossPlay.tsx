@@ -16,14 +16,24 @@ type Props = {
   /** Your moves allowed before the try is lost. */
   limit: number;
   bot?: Beginner;
+  /** Tries are counted by the caller (a boss in two parts). */
+  free?: boolean;
+  /** Start at once (the second part of a boss). */
+  autostart?: boolean;
+  /** Your colour (default: the side to move in `fen`; the bot moves first otherwise). */
+  side?: "w" | "b";
+  /** The line shown on a win (after "Checkmate in N moves."). */
+  winText?: string;
+  /** With `free`: what "Try again" does after a lost game (back to the boss's start). */
+  onRetry?: () => void;
   onChange: () => void;
 };
 type Result = "win" | "draw" | "limit" | "lost" | "gaveup" | null;
 
-export function BossPlay({ id, fen, limit, bot = BEGINNERS[0], onChange }: Props) {
-  const beaten = stitchesOf(id).length > 0;
+export function BossPlay({ id, fen, limit, bot = BEGINNERS[0], free = false, autostart = false, side: mySide, winText = "The pass is yours.", onRetry, onChange }: Props) {
+  const beaten = free || stitchesOf(id).length > 0;
   const [tries, setTries] = useState(() => bossTriesLeft(id));
-  const [started, setStarted] = useState(false);
+  const [started, setStarted] = useState(autostart);
   const [uci, setUci] = useState<string[]>([]);
   const [sel, setSel] = useState<string | null>(null);
   const [gaveUp, setGaveUp] = useState(false);
@@ -36,9 +46,10 @@ export function BossPlay({ id, fen, limit, bot = BEGINNERS[0], onChange }: Props
 
   const game = new Chess(fen);
   for (const m of uci) applyUci(game, m);
-  const side = new Chess(fen).turn();
+  const side = mySide ?? new Chess(fen).turn();
   const turn = game.turn();
-  const yourMoves = Math.ceil(uci.length / 2);
+  // your moves so far (the bot may move first)
+  const yourMoves = new Chess(fen).turn() === side ? Math.ceil(uci.length / 2) : Math.floor(uci.length / 2);
   const last = uci.length ? ([uci[uci.length - 1].slice(0, 2), uci[uci.length - 1].slice(2, 4)] as [string, string]) : null;
   const check = game.inCheck() ? (Object.entries(fromFen(game.fen())).find(([, p]) => p === `${turn}K`)?.[0] ?? null) : null;
   const targets = sel ? game.moves({ square: sel as Square, verbose: true }).map((m) => m.to as string) : [];
@@ -84,6 +95,7 @@ export function BossPlay({ id, fen, limit, bot = BEGINNERS[0], onChange }: Props
   }, [uci, started, result]);
 
   const begin = () => {
+    if (free && onRetry && started && result !== "win") return onRetry();
     if (!beaten) {
       if (tries <= 0) return;
       spendBossTry(id);
@@ -114,7 +126,7 @@ export function BossPlay({ id, fen, limit, bot = BEGINNERS[0], onChange }: Props
         ? `${tries} of 3 tries left today.`
         : "No tries left today. Come back tomorrow."
     : result === "win"
-      ? `Checkmate in ${yourMoves} moves. The pass is yours.`
+      ? `Checkmate in ${yourMoves} moves. ${winText}`
       : result === "draw"
         ? "A draw: stalemate or a repetition. A draw doesn't cross the pass."
         : result === "limit"
@@ -135,7 +147,7 @@ export function BossPlay({ id, fen, limit, bot = BEGINNERS[0], onChange }: Props
       </p>
       {!started || result ? (
         <button type="button" className="btn btn--primary" onClick={begin} disabled={!beaten && tries <= 0 && result !== "win"}>
-          <span>{!started ? (beaten ? "Replay the boss" : "Start the boss") : result === "win" ? "Play it again" : beaten ? "Replay" : tries > 0 ? "Try again" : "No tries left today"}</span>{" "}
+          <span>{!started ? (beaten ? "Replay the boss" : "Start the boss") : result === "win" ? "Play it again" : free ? "Try again" : beaten ? "Replay" : tries > 0 ? "Try again" : "No tries left today"}</span>{" "}
           <span aria-hidden="true">→</span>
         </button>
       ) : (

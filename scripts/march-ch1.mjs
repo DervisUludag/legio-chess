@@ -65,6 +65,8 @@ const sq = (p, s) => p.locator(`.board [aria-label="${s}"], .board [aria-label^=
 const calm = async (p) => {
   const d = p.locator("dialog.rankup[open] .btn--primary");
   if (await d.count()) await d.click();
+  const u = p.locator('[aria-labelledby="unlock-title"] .unlock-card__close');
+  if (await u.count()) await u.click();
 };
 const move = async (p, u) => {
   await calm(p);
@@ -77,9 +79,9 @@ const xp = (p) => p.evaluate(() => Number(localStorage.getItem("legio.xp")) || 0
 {
   const { ctx, p } = await open("dark", 390, 844, { "legio.stitches": JSON.stringify(OLD) });
   await p.goto(`${BASE}/?view=learn`);
-  await p.waitForSelector(".march");
-  const labels = await p.locator(".march__stop").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")));
-  expect(labels.length === 6 && labels.every((l) => /: done,/.test(l)), `migration: map stops not all done (${labels.join(" | ")})`);
+  await p.waitForSelector(".chapters");
+  const labels = await p.locator(".italia__seal").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")));
+  expect(labels.length === 10 && labels.slice(0, 6).every((l) => /: done,/.test(l)), `migration: map stops not all done (${labels.join(" | ")})`);
   expect(/Continue · The Forum/.test(await p.locator(".march-foot .btn--primary").textContent()), "migration: Continue is not The Forum");
   const tabs = await p.locator(".chapter-tab").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")));
   expect(tabs.length === 5 && tabs.slice(1).every((t) => /locked/.test(t)), `chapters II–V not locked (${tabs.join(" | ")})`);
@@ -99,7 +101,7 @@ const xp = (p) => p.evaluate(() => Number(localStorage.getItem("legio.xp")) || 0
     await p.screenshot({ path: `${OUT}dark-390-${stop.toLowerCase().replace(/\W+/g, "-")}.png`, fullPage: true });
     await calm(p);
     await p.getByRole("button", { name: "Back to the map" }).click();
-    await p.waitForSelector(".march");
+    await p.waitForSelector(".chapters");
   };
   const before = await xp(p);
   await solve("The Forum", ["d1d5", "d1g4"]);
@@ -144,14 +146,19 @@ const xp = (p) => p.evaluate(() => Number(localStorage.getItem("legio.xp")) || 0
   expect(afterBoss - afterStops === 100, `boss XP: ${afterBoss - afterStops} (want 100)`);
   report.push(`Alpine Pass: a give-up spends a try (2 left), then a mate vs Tiro (${plies} taps sent): +${afterBoss - afterStops} XP, "${st.trim()}"`);
   // replays pay nothing; chapter II opens
-  await p.getByRole("button", { name: /back to the map/ }).click();
-  await p.waitForSelector(".march");
+  // the boss beaten: the next stop is Gallia's first
+  await p.getByRole("button", { name: /Next stop · The Rhone/ }).click();
+  await p.waitForSelector('.screen-head:has-text("The Rhone")');
+  await p.getByRole("button", { name: "Back to the map" }).click();
+  await p.waitForSelector(".chapters");
+  await p.waitForTimeout(1500);
+  await calm(p);
   const tab2 = await p.locator(".chapter-tab").nth(1).getAttribute("aria-label");
   expect(!/locked/.test(tab2), `chapter II still locked (${tab2})`);
   await p.locator(".chapter-tab").nth(1).click();
-  expect(/being prepared/.test(await p.locator(".chapter-fog").textContent()), "chapter II: no coming-soon note");
+  expect(/Alesia waits at the end/.test(await p.locator(".chapter-fog").textContent()), "chapter II: not open");
   await p.screenshot({ path: `${OUT}dark-390-gallia-open.png`, fullPage: true });
-  report.push("chapter II Gallia opens after the boss (ten stops under fog, coming soon)");
+  report.push("chapter II Gallia opens after the boss");
   await ctx.close();
 }
 
@@ -160,16 +167,16 @@ for (const t of THEMES)
   for (const [w, h] of t === "dark" || t === "light" || t === "legionwood" ? [[390, 844], [360, 800]] : [[390, 844]]) {
     const { ctx, p } = await open(t, w, h, { "legio.stitches": JSON.stringify(OLD) });
     await p.goto(`${BASE}/?view=learn`);
-    await p.waitForSelector(".march");
+    await p.waitForSelector(".chapters");
     expect((await p.evaluate(() => document.documentElement.scrollWidth)) <= w, `${t} ${w}: Learn overflows`);
-    const small = await p.$$eval(".chapter-tab, .road__stop button", (els) => els.filter((e) => e.getBoundingClientRect().height < 44).length);
+    const small = await p.$$eval(".chapter-tab, .italia__seal", (els) => els.filter((e) => e.getBoundingClientRect().height < 44).length);
     expect(!small, `${t} ${w}: ${small} small targets`);
     await p.screenshot({ path: `${OUT}${t}-${w}-learn.png`, fullPage: true });
     if (w === 360) {
       await p.locator(".chapter-tab").nth(2).click();
       await p.screenshot({ path: `${OUT}${t}-${w}-britannia-locked.png`, fullPage: true });
       await p.locator(".chapter-tab").nth(0).click();
-      await p.locator(".road__stop").first().locator("button").click();
+      await p.locator(".italia__seal").nth(6).click();
       await p.waitForSelector(".board");
       await p.screenshot({ path: `${OUT}${t}-${w}-forum.png`, fullPage: true });
     }
@@ -181,10 +188,10 @@ report.push("13 themes at 390 + Dark/Light/Legion wood at 360: no overflow, targ
 {
   const { ctx, p } = await open("dark", 390, 844, {});
   await p.goto(`${BASE}/?view=learn`);
-  await p.waitForSelector(".march");
+  await p.waitForSelector(".chapters");
   expect(/Start · The March/.test(await p.locator(".march-foot .btn--primary").textContent()), "new player: not Start · The March");
-  const road = await p.locator(".road__stop").evaluateAll((els) => els.map((e) => e.className));
-  expect(road.every((c) => /locked/.test(c)), "new player: road stops not locked");
+  const road = await p.locator(".italia__stop").evaluateAll((els) => els.slice(6).map((e) => e.className));
+  expect(road.length === 4 && road.every((c) => /locked/.test(c)), "new player: VII–X not locked");
   report.push("new player: Start · The March, VII–X locked");
   await ctx.close();
 }

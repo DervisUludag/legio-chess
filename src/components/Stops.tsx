@@ -484,3 +484,17 @@ export const GateStop = ({ onChange }: StopProps) => (
   />
 );
 export const OathStop = ({ onChange }: StopProps) => <PuzzleSet id="oath" puzzles={MARCH_PUZZLES.oath} onChange={onChange} />;
+export const BridgeStop = ({ onChange }: StopProps) => (
+  <PuzzleSet
+    id="rhine-bridge"
+    puzzles={MARCH_PUZZLES.bridge}
+    onChange={onChange}
+    intro={
+      <ol className="gate-ways" aria-label="How to count">
+        <li>Count who attacks the piece and who defends it.</li>
+        <li>Capture with your cheapest attacker first.</li>
+        <li>Add up what you give and what you get.</li>
+      </ol>
+    }
+  />
+);

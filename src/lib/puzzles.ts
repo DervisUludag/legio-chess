@@ -94,7 +94,7 @@ export const PUZZLES: Puzzle[] = [
  * March chapter I, stops VII–IX (The Forum, The Gate, The Oath). Checked with Stockfish 19 (multipv 3, depth 16) by
  * scripts/verify-puzzles.mjs on 27 Dec 2026; for the mates every mating move is listed (chess.js), here exactly one.
  */
-export const MARCH_PUZZLES: Record<"forum" | "gate" | "oath", Puzzle[]> = {
+export const MARCH_PUZZLES: Record<"forum" | "gate" | "oath" | "bridge", Puzzle[]> = {
   forum: [
     {
       id: "forum-free",
@@ -189,6 +189,39 @@ export const MARCH_PUZZLES: Record<"forum" | "gate" | "oath", Puzzle[]> = {
       solution: ["h6g7"],
       explain: "Qg7#: the pawn on f6 guards the queen, so the king can't take her.",
       check: "Qg7# · mate in 1 (the only one)",
+    },
+  ],
+  // II · The Rhine Bridge (counting), checked the same way on 28 Dec 2026
+  bridge: [
+    {
+      id: "bridge-lowest",
+      level: 2,
+      theme: "Count first",
+      fen: "r5k1/5ppp/4p3/3b4/2P5/8/5PPP/3R2K1 w - - 0 1",
+      prompt: "White to move. The bishop is attacked twice and defended once. Capture with the right piece.",
+      solution: ["c4d5"],
+      explain: "cxd5 exd5 Rxd5: take with the cheapest attacker first. Rxd5 exd5 cxd5 would give a rook for a bishop.",
+      check: "cxd5 −0.17 · next best −6.68",
+    },
+    {
+      id: "bridge-trade",
+      level: 2,
+      theme: "Count first",
+      fen: "3q2k1/6pp/5p2/4r3/3B4/8/4QPPP/6K1 w - - 0 1",
+      prompt: "White to move. The rook attacks your queen. Which capture gains, which loses?",
+      solution: ["d4e5"],
+      explain: "Bxe5 fxe5 trades a bishop (3) for a rook (5). Qxe5 fxe5 would give the queen (9) for it.",
+      check: "Bxe5 +0.07 · next best −3.80",
+    },
+    {
+      id: "bridge-two",
+      level: 3,
+      theme: "Count first",
+      fen: "3r2k1/5ppp/3p4/4n3/5P2/8/6PP/4R1K1 w - - 0 1",
+      prompt: "White to move. Two attackers, one defender. Start with the pawn.",
+      solution: ["f4e5"],
+      explain: "fxe5 dxe5 Rxe5: the knight falls for a pawn. Rxe5 dxe5 fxe5 would give the rook for it.",
+      check: "fxe5 −4.58 · next best −7.15",
     },
   ],
 };
