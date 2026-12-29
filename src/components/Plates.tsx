@@ -6,6 +6,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { SideFlag } from "./Ui";
 import { DifficultyMark } from "./Difficulty";
 import { difficultyWords } from "../lib/ladder";
+import { pieceSet, pieceUrl, usePieceSet } from "../lib/pieces";
+import type { PlateCaps } from "../lib/captures";
 
 export type PlateInfo = {
   /** true: red (you / the first army); false: blue (the other side). */
@@ -19,15 +21,18 @@ export type PlateInfo = {
   tag?: string;
   /** The opponent's ladder step: the D3 difficulty dial between the sublabel and the tag. */
   mark?: number;
+  /** The pieces this side has taken and its material lead (src/lib/captures.ts). */
+  caps?: PlateCaps;
 };
 
-export function PlayerPlate({ a, name, sub, active, tag, mark, pos }: PlateInfo & { pos: "top" | "bottom" }) {
+export function PlayerPlate({ a, name, sub, active, tag, mark, caps, pos }: PlateInfo & { pos: "top" | "bottom" }) {
   return (
     <div className={`plate plate--${a ? "a" : "b"} plate--${pos}${active ? " plate--on" : ""}`}>
       <div className="plate__body">
         <SideFlag a={a} />
         <b className="plate__name">{name}</b>
         {sub ? <span className="plate__sub">{sub}</span> : null}
+        {caps && (caps.pieces.length || caps.lead) ? <Captures caps={caps} /> : <span className="plate__fill" />}
         {mark !== undefined ? (
           <span className="plate__mark">
             <DifficultyMark kind="dial" step={mark} />
@@ -37,6 +42,63 @@ export function PlayerPlate({ a, name, sub, active, tag, mark, pos }: PlateInfo 
         {tag ? <span className="plate__tag">{tag}</span> : null}
       </div>
     </div>
+  );
+}
+
+const KIND_WORD: Record<string, string> = { P: "pawn", N: "knight", B: "bishop", R: "rook", Q: "queen" };
+// the glyph strip's geometry (px, matches .caps in index.css): a glyph, the step inside a group, the gap between groups
+const G = 15;
+const STEP = 6;
+const GAP = 3;
+
+/**
+ * Taken pieces as small glyphs in the current set, grouped by kind (pawns, minors, rooks, queens), and "+N" for the
+ * side that is ahead. One line: when the plate is too narrow the strip keeps the most valuable pieces and folds the
+ * rest (pawns first) into a "+k" count. Spoken as one sentence.
+ */
+function Captures({ caps }: { caps: PlateCaps }) {
+  usePieceSet();
+  const ref = useRef<HTMLSpanElement>(null);
+  const [room, setRoom] = useState(999);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !("ResizeObserver" in window)) return;
+    const ro = new ResizeObserver(([e]) => setRoom(e.contentRect.width));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const width = (list: string[], extra: number) => {
+    let w = 0;
+    let prev = "";
+    for (const c of list) {
+      w += !prev ? G : c[1] === prev ? STEP : G + GAP;
+      prev = c[1];
+    }
+    return w + (caps.lead ? 26 : 0) + (extra ? 24 : 0);
+  };
+  // drop the cheapest pieces (the list is cheapest first) until the strip fits
+  let shown = caps.pieces;
+  while (shown.length && width(shown, caps.pieces.length - shown.length) > room) shown = shown.slice(1);
+  const hidden = caps.pieces.length - shown.length;
+  const counts = caps.pieces.reduce<Record<string, number>>((m, c) => ((m[c[1]] = (m[c[1]] ?? 0) + 1), m), {});
+  const said = Object.entries(counts)
+    .map(([k, n]) => `${n} ${KIND_WORD[k]}${n > 1 ? "s" : ""}`)
+    .join(", ");
+  return (
+    <span className="caps" ref={ref}>
+      <span className="sr-only">
+        {said ? `Took ${said}.` : ""}
+        {caps.lead ? ` Ahead by ${caps.lead}.` : ""}
+      </span>
+      <span className="caps__row" aria-hidden="true">
+        {hidden ? <span className="caps__more">+{hidden}</span> : null}
+        {shown.map((c, i) => {
+          const cls = `caps__p${i === 0 ? " caps__p--first" : c[1] !== shown[i - 1][1] ? " caps__p--group" : ""}`;
+          return <img key={i} className={`${cls} piece--${pieceSet()}`} src={pieceUrl(c)} alt="" draggable={false} />;
+        })}
+        {caps.lead ? <b className="caps__lead">+{caps.lead}</b> : null}
+      </span>
+    </span>
   );
 }
 

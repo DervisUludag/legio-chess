@@ -5,6 +5,7 @@ import { Board } from "./Board";
 import { IconBtn } from "./Icon";
 import { SideFlag } from "./Ui";
 import { BoardStage, type PlateInfo } from "./Plates";
+import { plateCaps } from "../lib/captures";
 import { MoveList } from "./Play";
 
 import { fromFen } from "../lib/position";
@@ -120,7 +121,7 @@ export function Online({ code, onNewGame }: { code: string; onNewGame: () => voi
     const winner = room?.result?.winner === c;
     const isYou = you === c;
     const tag = winner ? "Winner" : live && turn === c ? (isYou ? "Your move" : "To move") : room && you && !isYou && !waiting && !over && !room.online[c] ? "Offline" : undefined;
-    return { a: markOf(c) === "a", name: you ? (isYou ? "You" : "Friend") : COLOR[c], sub: you ? COLOR[c] : undefined, active: live && turn === c, tag };
+    return { a: markOf(c) === "a", name: you ? (isYou ? "You" : "Friend") : COLOR[c], sub: you ? COLOR[c] : undefined, active: live && turn === c, tag, caps: room ? plateCaps(c, history, fromFen(game.fen())) : undefined };
   };
   const bottom = you ?? "w";
 

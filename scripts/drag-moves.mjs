@@ -186,6 +186,9 @@ async function start(page, friend = true) {
   expect((await seg.getByRole("radio", { checked: true }).textContent()) === "Both", "Settings: default is not Both");
   await seg.getByRole("radio", { name: "Drag" }).click();
   expect((await page.evaluate(() => localStorage.getItem("legio.moveBy"))) === "drag", "Settings: Drag was not saved");
+  // centred, and a moment for the paint after the scroll (a shot taken at once shows unpainted black)
+  await seg.evaluate((e) => e.scrollIntoView({ block: "center" }));
+  await page.waitForTimeout(600);
   await page.screenshot({ path: `${OUT}6-settings-move-by.png` });
   report.push("Settings › Move by: Tap · Drag · Both (default Both), saved");
   await ctx.close();

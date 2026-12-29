@@ -1461,3 +1461,13 @@ html[data-hidden] .vs-die *, .vs-die[data-off] * { animation-play-state: paused 
 .drag-ghost--snap { transform: translate(-50%, -50%) scale(1.15); }
 .drag-ghost--home { transform: translate(-50%, -50%) scale(1); transition: left 0.15s ease-out, top 0.15s ease-out, transform 0.15s ease-out; }
 @media (prefers-reduced-motion: reduce) { .drag-ghost--home { transition: none; } }
+
+/* captured pieces on the plates (Plates.tsx Captures; geometry G/STEP/GAP there) */
+.plate__fill { flex: 1 1 0; }
+.caps { flex: 1 1 0; min-width: 0; display: flex; align-items: center; overflow: hidden; height: 18px; }
+.caps__row { display: flex; align-items: center; white-space: nowrap; }
+.caps__p { width: 15px; height: 15px; margin-left: -9px; filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.6)); }
+.caps__p--first { margin-left: 0; }
+.caps__p--group { margin-left: 3px; }
+.caps__lead { margin-left: 4px; font-size: 12px; font-weight: 800; color: #fcefd6; }
+.caps__more { margin-right: 3px; font-size: 11px; font-weight: 700; opacity: 0.85; }

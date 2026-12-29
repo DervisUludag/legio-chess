@@ -10,6 +10,7 @@ import { ShortChip, budgetOf } from "./Ui";
 import { Vexillum } from "./Vexillum";
 import { VsMedal } from "./VsMedal";
 import { BoardStage } from "./Plates";
+import { plateCaps } from "../lib/captures";
 import { Engine, SIM_SPEEDS } from "../lib/engine";
 import { fromFen, mirror, toFen, type Board as BoardMap } from "../lib/position";
 import { applyUci, playGame, score, type GameRecord } from "../lib/sim";
@@ -516,6 +517,7 @@ function Replay({ game, battle, onClose }: { game: GameRecord; battle: Battle; o
       sub: colour === "w" ? "White" : "Black",
       active: !atEnd && toMove === colour,
       tag: won ? "Winner" : !atEnd && toMove === colour ? "To move" : atEnd && game.winner === "draw" ? "Draw" : undefined,
+      caps: plateCaps(colour, h, fromFen(chess.fen())),
     };
   };
   // the engine's score of this position (recorded during the fight, from White's side), for army A

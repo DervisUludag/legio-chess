@@ -8,6 +8,7 @@ import { Icon, IconBtn, IconTip } from "./Icon";
 import type { IconId } from "../lib/icons";
 import { Seg, SideFlag } from "./Ui";
 import { BoardStage, type PlateInfo } from "./Plates";
+import { plateCaps } from "../lib/captures";
 import { DifficultyMark } from "./Difficulty";
 import { LevelPicker } from "./LevelPicker";
 import { DEPTHS, Engine } from "../lib/engine";
@@ -424,7 +425,10 @@ export function Play({ battle, startFrom: initialStart, resume = false, autostar
   // Plates: red = you (vs Stockfish) or White's army (a friend), blue = the other side; each sits on its side of the board.
   const winnerColor = end === "checkmate" ? (turn === "w" ? "b" : "w") : (outcome?.winner ?? null);
   const live = started && !over;
-  const plateOf = (c: "w" | "b"): PlateInfo => {
+  const capMoves = game.history({ verbose: true });
+  const capBoard = fromFen(game.fen());
+  const plateOf = (c: "w" | "b"): PlateInfo => ({ ...plateBase(c), caps: started ? plateCaps(c, capMoves, capBoard) : undefined });
+  const plateBase = (c: "w" | "b"): PlateInfo => {
     const colour = c === "w" ? "White" : "Black";
     const tag = winnerColor === c ? "Winner" : live && turn === c ? (friend ? "To move" : c === side ? "Your move" : thinking ? "Thinking…" : "To move") : undefined;
     if (friend) {
