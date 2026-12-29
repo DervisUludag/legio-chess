@@ -144,6 +144,14 @@ try {
   ok((await K.locator(".move-badge").textContent()).trim() === "Your move: 1", "Home: \"Your move: 1\" on the Legion card");
   ok(await K.locator(".legion-card .drow--mine").count(), "Home: the Daily row, your move");
   await K.shot("7-home-legion-badge", ".legion-card");
+  // the badge is a one-line pill, also at 360
+  const pill = async () => K.locator(".move-badge").evaluate((e) => ({ h: e.getBoundingClientRect().height, w: e.getBoundingClientRect().width }));
+  ok((await pill()).h < 30, `the badge is one line at 390 (${JSON.stringify(await pill())})`);
+  await K.setViewportSize({ width: 360, height: 780 });
+  await K.waitForTimeout(300);
+  ok((await pill()).h < 30 && (await noOverflow(K)), `the badge is one line at 360, no overflow (${JSON.stringify(await pill())})`);
+  await K.shot("7b-home-legion-badge-360", ".legion-card");
+  await K.setViewportSize({ width: 390, height: 844 });
   await K.getByRole("button", { name: /Daily games · 1 to play/ }).click();
   await K.waitForSelector("#daily-games .drow--mine");
   await K.locator("#daily-games .drow--mine").click();
