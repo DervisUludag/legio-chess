@@ -9,6 +9,7 @@ import { completeSignIn, deleteAccount, MIN_PASSWORD, register, resetPassword, s
 import { TermsSummary } from "./TermsSummary";
 import { setWave, useWave } from "../lib/motion";
 import { PIECE_SETS, setPieceSet, usePieceSet } from "../lib/pieces";
+import { MOVE_BY, setMoveBy, useMoveBy } from "../lib/moveBy";
 import { pieceUrl } from "../lib/pieces";
 import { GROUP_LABEL, HAS_METAL, isWood, savedMetal, savedWoodBg, setMetal, setTheme, setWoodBg, savedTheme, THEMES, type ThemeId } from "../lib/theme";
 import { openView } from "../lib/nav";
@@ -166,6 +167,12 @@ export function Settings({ onBack, onIcons, section = null }: { onBack: () => vo
           </button>
         ))}
       </div>
+
+      <span className="field-label" id="settings-moveby">
+        Move by
+      </span>
+      <MoveByPick />
+      <p className="dim">Tap a piece and then a square, drag the piece, or both. Saved on this device.</p>
 
       <h2 className="display-h" id="settings-backup">
         Back up my progress
@@ -645,4 +652,9 @@ function WaveToggle() {
       <span className="toggle__knob" aria-hidden="true" />
     </button>
   );
+}
+
+function MoveByPick() {
+  const m = useMoveBy();
+  return <Seg label="Move by" value={m} onChange={setMoveBy} options={MOVE_BY} />;
 }

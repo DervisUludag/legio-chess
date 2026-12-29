@@ -71,6 +71,7 @@ export function MarchStop({ onChange }: StopProps) {
         onSquare={tap}
         selected="d4"
         targets={found}
+        drag={false}
         lastMove={wrong.length ? [wrong[wrong.length - 1], wrong[wrong.length - 1]] : null}
       />
       {wrong.length && !complete ? (
