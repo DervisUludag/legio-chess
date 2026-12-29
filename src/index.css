@@ -1600,3 +1600,12 @@ html[data-hidden] .vs-die *, .vs-die[data-off] * { animation-play-state: paused 
 .clock-pick { display: flex; flex-direction: column; gap: 6px; }
 .rematch-box { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--gold-line); }
 .rematch-box p { margin: 0; }
+
+/* the app-wide social note (declines, accepts) */
+.social-toast { position: fixed; z-index: 40; left: 50%; top: max(10px, env(safe-area-inset-top)); transform: translateX(-50%); max-width: min(92vw, 420px); margin: 0; padding: 10px 16px; font-weight: 600; color: var(--text); background: var(--panel); box-shadow: inset 0 0 0 1px var(--gold-line), 0 6px 20px rgba(0, 0, 0, 0.35); border-radius: 22px; text-align: center; animation: social-in 0.2s ease-out; cursor: pointer; }
+@keyframes social-in { from { opacity: 0; transform: translate(-50%, -6px); } }
+.declined-tag { font-size: 12px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--bad, #ffb4a6); }
+.frow--declined .frow__name { opacity: 0.85; }
+.invite-wait { margin: 0; }
+.legion-card__declined { margin: 4px 0 0; font-size: 14px; color: var(--text); }
+.legion-card__declined::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--bad, #ffb4a6); vertical-align: 1px; }

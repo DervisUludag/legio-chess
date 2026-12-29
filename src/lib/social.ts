@@ -8,7 +8,7 @@ import { dailyNudge } from "./daily";
 import type { Titled } from "../components/NameTitle";
 
 /** Friends (and your own line) carry the titles next to the name; open requests and blocked players don't. */
-export type Friend = { username: string; code: string; online?: boolean } & Titled;
+export type Friend = { username: string; code: string; online?: boolean; declined?: boolean; declinedAt?: number | null } & Titled;
 export type FriendsData = { me: Friend; friends: Friend[]; incoming: Friend[]; outgoing: Friend[]; blocked: Friend[] };
 export type BoardRow = { username: string; code: string; me: boolean; xp: number; puzzles: number; wins: number } & Titled;
 export type Invite = { id: string; name: string; code: string; until: number; clock?: string | null };
@@ -22,8 +22,10 @@ type SocialState = {
   note: string;
   /** The presence socket is connected and signed in (the drawer's green dot). */
   connected: boolean;
+  /** The live invite you sent (its room waits for the friend): answered = declined, or nothing until it expires. */
+  sent: { id: string; name: string; room: string; until: number; declined?: boolean } | null;
 };
-let state: SocialState = { online: [], invite: null, version: 0, note: "", connected: false };
+let state: SocialState = { online: [], invite: null, version: 0, note: "", connected: false, sent: null };
 const listeners = new Set<() => void>();
 const set = (s: Partial<SocialState>) => {
   state = { ...state, ...s };
@@ -72,7 +74,12 @@ function open() {
     else if (m.t === "presence" && m.code) set({ online: m.on ? [...new Set([...state.online, m.code])] : state.online.filter((c) => c !== m.code) });
     else if (m.t === "request") set({ version: state.version + 1, note: `${m.name} sent you a friend request.` });
     else if (m.t === "invite" && m.id) set({ invite: { id: m.id, name: String(m.name), code: String(m.code), until: Date.now() + (m.ttl ?? 120_000), clock: (m as { clock?: string | null }).clock ?? null } });
-    else if (m.t === "invite-answer") set({ note: m.accept ? `${m.name} accepted. The game is starting.` : `${m.name} declined the invite.` });
+    else if (m.t === "invite-answer")
+      set({
+        note: m.accept ? `${m.name} accepted. The game is starting.` : `${m.name} declined your invite.`,
+        sent: state.sent && state.sent.id === m.id ? (m.accept ? null : { ...state.sent, declined: true }) : state.sent,
+      });
+    else if (m.t === "request-declined") set({ version: state.version + 1, note: `${m.name} declined your friend request.` });
     else if (m.t === "daily" || m.t === "daily-invite") dailyNudge(m as { t: string; id?: string; name?: string; days?: number });
     else if (m.t === "denied") want = false;
   };
@@ -110,6 +117,11 @@ export function presence(on: boolean) {
 }
 
 export const dismissInvite = () => set({ invite: null });
+/** A live invite went out: its room's waiting screen follows the answer (src/components/Online.tsx). */
+export const markSent = (s: { id: string; name: string; room: string; ttl?: number }) => set({ sent: { id: s.id, name: s.name, room: s.room, until: Date.now() + (s.ttl ?? 120_000) } });
+export const clearSent = () => set({ sent: null });
+/** A short line for the app-wide toast ("Nana_K declined your Daily game."). */
+export const showNote = (note: string) => set({ note });
 
 type R<T> = Promise<{ ok: boolean; status: number; data: T & { error?: string } }>;
 export const getFriends = () => apiCall<FriendsData>("social/friends") as R<FriendsData>;

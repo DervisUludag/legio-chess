@@ -20,7 +20,8 @@ export function InviteModal({ onRoom }: { onRoom: (code: string) => void }) {
     };
     tick();
     const t = setInterval(tick, 1000);
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && void answer(false);
+    // Escape only hides the sheet (like "Not now"); only Decline tells the friend no
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && dismissInvite();
     window.addEventListener("keydown", onKey);
     return () => {
       clearInterval(t);

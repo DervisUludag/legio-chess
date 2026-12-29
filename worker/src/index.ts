@@ -146,6 +146,8 @@ export default {
     const day = 86400_000;
     await env.DB.batch([
       env.DB.prepare("DELETE FROM invites WHERE at < ?").bind(now - day),
+      // a declined friend request is shown to the sender for 7 days
+      env.DB.prepare("DELETE FROM friend_requests WHERE status = 'declined' AND declined_at < ?").bind(now - 7 * day),
       env.DB.prepare("DELETE FROM weekly WHERE week < ?").bind(new Date(now - 84 * day).toISOString().slice(0, 10)),
       env.DB.prepare("DELETE FROM global_week WHERE week < ?").bind(new Date(now - 84 * day).toISOString().slice(0, 10)),
       env.DB.prepare("DELETE FROM online_results WHERE at < ?").bind(now - 365 * day),

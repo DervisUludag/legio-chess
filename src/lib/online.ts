@@ -135,7 +135,7 @@ export function joinRoom(code: string, on: RoomEvents) {
         emit();
       } else if (m.t === "rematch-declined" && state) {
         state.rematch = null;
-        on.note("The rematch was declined.");
+        on.note("Your friend declined the rematch.");
         emit();
       } else if (m.t === "rematch") {
         remember(String(m.code), String(m.secret), m.seat as Seat);

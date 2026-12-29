@@ -31,6 +31,8 @@ export function LegionCard({ onFriends, onAccount, onRoom, onDaily, onDailyList,
   const netOn = useOnline();
   const daily = useDaily().data;
   const [inviting, setInviting] = useState<Friend | null>(null);
+  // declines since the last visit: one small line, once (the time of the newest one seen is kept)
+  const [declineSeen] = useState(() => Number(localStorage.getItem("legio.declineSeen")) || 0);
   const social = useSocial();
   const named = cloud.status === "signed-in" && Boolean(cloud.profile?.username) && !cloud.profile?.needsTerms;
   const [data, setData] = useState<{ friends: FriendsData; rows: BoardRow[] } | null>(null);
@@ -231,6 +233,10 @@ export function LegionCard({ onFriends, onAccount, onRoom, onDaily, onDailyList,
     else if (g.me.rank && g.me.rank > 3) mine = { key: "me", rank: g.me.rank, name: "You", value: wins(g.me.value), me: true };
     else if (!g.me.eligible) boardNote = <>{boardNote}<span className="dim">You: not on this week's board yet (a counted online win puts you on it).</span></>;
   }
+  const declines = [
+    ...data.friends.outgoing.filter((f) => f.declined && (f.declinedAt ?? 0) > declineSeen).map((f) => ({ at: f.declinedAt ?? 0, text: `${f.username} declined your friend request.` })),
+    ...(daily?.outgoing ?? []).filter((i) => i.declined && (i.declinedAt ?? 0) > declineSeen).map((i) => ({ at: i.declinedAt ?? 0, text: `${i.to?.username} declined your ${i.rematchOf ? "Daily rematch" : "Daily game"}.` })),
+  ].sort((a, b) => b.at - a.at);
   const dailyRows = sortGames((daily?.games ?? []).filter((g) => g.status === "active")).slice(0, 3);
   const yourMove = (daily?.games ?? []).filter(myTurn).length;
   const line = (r: Row) => (
@@ -319,6 +325,13 @@ export function LegionCard({ onFriends, onAccount, onRoom, onDaily, onDailyList,
         </table>
       ) : null}
       {boardNote ? <div className="legion-card__note">{boardNote}</div> : null}
+      {declines.length ? (
+        <p className="legion-card__declined" role="status">
+          {declines[0].text}
+          {declines.length > 1 ? <span className="dim"> And {declines.length - 1} more on Friends.</span> : null}
+        </p>
+      ) : null}
+      <DeclineSeen at={declines[0]?.at ?? 0} />
     </>,
     <div className="featured__go">
       {yourMove ? (
@@ -333,4 +346,12 @@ export function LegionCard({ onFriends, onAccount, onRoom, onDaily, onDailyList,
       <IconBtn icon="review-graph" label={scope === "global" ? "The full global board" : "The full friends board"} tip="Full board" onClick={() => onFriends(scope === "global" ? "global" : undefined)} />
     </div>,
   );
+}
+
+/** Remembers the newest decline shown on Home, so the line appears only once. */
+function DeclineSeen({ at }: { at: number }) {
+  useEffect(() => {
+    if (at && at > (Number(localStorage.getItem("legio.declineSeen")) || 0)) localStorage.setItem("legio.declineSeen", String(at));
+  }, [at]);
+  return null;
 }

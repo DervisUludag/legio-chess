@@ -23,7 +23,7 @@ export type DailyGame = {
   updated: number;
   ended: number | null;
 };
-export type DailyInvite = { id: string; from?: Who; to?: Who; days: number; expires: number; rematchOf?: string | null };
+export type DailyInvite = { id: string; from?: Who; to?: Who; days: number; expires: number; rematchOf?: string | null; declined?: boolean; declinedAt?: number | null };
 export type DailyData = {
   games: DailyGame[];
   incoming: DailyInvite[];
@@ -64,7 +64,8 @@ export function refreshDaily(): Promise<void> {
   return inflight;
 }
 /** The presence socket's nudges (src/lib/social.ts). */
-export function dailyNudge(m: { t: string; id?: string; name?: string; days?: number }) {
+export function dailyNudge(m: { t: string; id?: string; name?: string; days?: number; declined?: string; rematch?: boolean }) {
+  if (m.t === "daily" && m.declined) void import("./social").then((s) => s.showNote(`${m.declined} declined your ${m.rematch ? "Daily rematch" : "Daily game"}.`));
   if (m.t === "daily-invite" && m.id) set({ incoming: { id: m.id, name: String(m.name ?? "A friend"), days: Number(m.days) || 3, rematch: (m as { rematch?: boolean }).rematch === true } });
   set({ version: state.version + 1 });
   void refreshDaily();
@@ -78,6 +79,7 @@ export const dailyInvite = (code: string, days: number, rematchOf?: string) =>
   apiCall<{ id: string; to: string; rematch?: boolean }>("daily/invite", "POST", { code, days, ...(rematchOf ? { rematchOf } : {}) }) as R<{ id: string; to: string; rematch?: boolean }>;
 export const answerDaily = (id: string, accept: boolean) => apiCall<{ game?: string; you?: "w" | "b" }>("daily/invite/answer", "POST", { id, accept }) as R<{ game?: string; you?: "w" | "b" }>;
 export const cancelDaily = (id: string) => apiCall("daily/invite/cancel", "POST", { id }) as R<object>;
+export const dismissDeclined = (id: string) => apiCall("daily/invite/dismiss", "POST", { id }) as R<object>;
 export const getDailyGame = (id: string) => apiCall<DailyGame>(`daily/${id}`) as R<DailyGame>;
 export const dailyMove = (id: string, uci: string, ply: number) => apiCall<{ game: DailyGame; san: string }>(`daily/${id}/move`, "POST", { uci, ply }) as R<{ game: DailyGame; san: string }>;
 export const dailyResign = (id: string) => apiCall<{ game: DailyGame }>(`daily/${id}/resign`, "POST", {}) as R<{ game: DailyGame }>;

@@ -29,7 +29,7 @@ import type { GameRecord } from "./lib/sim";
 import { battleFromPreset, readUrl, writeUrl, type Battle, type View } from "./state";
 import { clearGame, gameInProgress } from "./lib/playGame";
 import { XpGuide } from "./components/XpGuide";
-import { DailyGameView, DailyIncoming, OfflineStrip, PushSheet } from "./components/Daily";
+import { DailyGameView, DailyIncoming, OfflineStrip, PushSheet, SocialToast } from "./components/Daily";
 import { clearDaily, refreshDaily } from "./lib/daily";
 import { XpToast } from "./components/XpToast";
 import { NAV_EVENT } from "./lib/nav";
@@ -172,9 +172,13 @@ export default function App() {
 
   // the rank sheet and Settings open the XP guide through lib/nav.ts
   useEffect(() => {
-    const on = () => {
+    const on = (e: Event) => {
       setDrawer(false);
-      go("xp");
+      const v = (e as CustomEvent<string>).detail;
+      if (v === "friends") {
+        setRoom(null);
+        go("friends");
+      } else go("xp");
     };
     window.addEventListener(NAV_EVENT, on);
     return () => window.removeEventListener(NAV_EVENT, on);
@@ -359,6 +363,7 @@ export default function App() {
       <RankUp />
       <XpToast />
       <DailyIncoming onOpen={openDaily} />
+      {tab === "friends" ? null : <SocialToast />}
       <PushSheet />
       <InviteModal onRoom={openRoom} />
       <UpdateToast />

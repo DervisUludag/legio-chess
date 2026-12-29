@@ -208,14 +208,19 @@ export async function daily(req: Request, env: DailyEnv, path: string[]): Promis
       await db.prepare("SELECT id, from_id, days, at, rematch_of FROM daily_invites WHERE to_id = ? AND status = 'pending' AND at > ? ORDER BY at DESC").bind(id, liveInvite(now)).all<{ id: string; from_id: string; days: number; at: number; rematch_of: string | null }>()
     ).results;
     const outgoing = (
-      await db.prepare("SELECT id, to_id, days, at, rematch_of FROM daily_invites WHERE from_id = ? AND status = 'pending' AND at > ? ORDER BY at DESC").bind(id, liveInvite(now)).all<{ id: string; to_id: string; days: number; at: number; rematch_of: string | null }>()
+      await db
+        .prepare(
+          "SELECT id, to_id, days, at, rematch_of, status, declined_at FROM daily_invites WHERE from_id = ? AND ((status = 'pending' AND at > ?) OR (status = 'declined' AND dismissed = 0 AND declined_at > ?)) ORDER BY at DESC",
+        )
+        .bind(id, liveInvite(now), now - DAILY.inviteDays * DAY)
+        .all<{ id: string; to_id: string; days: number; at: number; rematch_of: string | null; status: string; declined_at: number | null }>()
     ).results;
     const names = await profiles(db, [...games.flatMap((g) => [g.white_id, g.black_id]), ...incoming.map((i) => i.from_id), ...outgoing.map((i) => i.to_id)]);
     const out = games.map((g) => gameOut(g, id, names));
     return json({
       games: out,
       incoming: incoming.map((i) => ({ id: i.id, from: pubProf(names.get(i.from_id)), days: i.days, expires: i.at + DAILY.inviteDays * DAY, rematchOf: i.rematch_of })),
-      outgoing: outgoing.map((i) => ({ id: i.id, to: pubProf(names.get(i.to_id)), days: i.days, expires: i.at + DAILY.inviteDays * DAY, rematchOf: i.rematch_of })),
+      outgoing: outgoing.map((i) => ({ id: i.id, to: pubProf(names.get(i.to_id)), days: i.days, expires: i.at + DAILY.inviteDays * DAY, rematchOf: i.rematch_of, ...(i.status === "declined" ? { declined: true, declinedAt: i.declined_at } : {}) })),
       yourMove: out.filter((g) => g.status === "active" && g.turn === g.you).length,
       limits: { maxActive: DAILY.maxActive, maxPendingSent: DAILY.maxPendingSent, inviteDays: DAILY.inviteDays, keepDays: DAILY.keepDays, days: DAILY.days },
       push: pushReady(env),
@@ -292,8 +297,10 @@ export async function daily(req: Request, env: DailyEnv, path: string[]): Promis
     const inv = await db.prepare("SELECT * FROM daily_invites WHERE id = ? AND to_id = ?").bind(String(body.id ?? ""), id).first<{ id: string; from_id: string; days: number; at: number; status: string; from_colour: "w" | "b" | null }>();
     if (!inv || inv.status !== "pending" || inv.at <= liveInvite(now)) return no("This invite is no longer open.", 410);
     if (body.accept !== true) {
-      await db.prepare("UPDATE daily_invites SET status = 'declined' WHERE id = ?").bind(inv.id).run();
-      await hub(env).deliver(inv.from_id, { t: "daily", invite: inv.id });
+      await db.prepare("UPDATE daily_invites SET status = 'declined', declined_at = ? WHERE id = ?").bind(now, inv.id).run();
+      // the sender always learns it: live on the socket, a note if notifications are on, and on the list for 7 days
+      await hub(env).deliver(inv.from_id, { t: "daily", invite: inv.id, declined: profile.username, rematch: Boolean((inv as { rematch_of?: string | null }).rematch_of) });
+      await pushTo(env, inv.from_id, { title: "Invite declined", body: `${profile.username} declined your Daily game.`, url: "/?view=friends", tag: `daily-inv-${inv.id}` });
       return json({ declined: true });
     }
     if (!(await friendsOk(db, id, inv.from_id))) return no("This invite is no longer open.", 410);
@@ -318,6 +325,12 @@ export async function daily(req: Request, env: DailyEnv, path: string[]): Promis
     if (white === inv.from_id) await pushTo(env, inv.from_id, { title: "Your move", body: `${profile.username} accepted your Daily game. You play White: your move.`, url, tag: `daily-${gid}` });
     else await pushTo(env, inv.from_id, { title: "Daily game on", body: `${profile.username} accepted your Daily game. You play Black.`, url, tag: `daily-${gid}` });
     return json({ game: gid, you: white === id ? "w" : "b" });
+  }
+
+  // the sender's "Declined by …" row: dismissed once read
+  if (route === "invite/dismiss") {
+    await db.prepare("UPDATE daily_invites SET dismissed = 1 WHERE id = ? AND from_id = ? AND status = 'declined'").bind(String(body.id ?? ""), id).run();
+    return json({ dismissed: true });
   }
 
   if (route === "invite/cancel") {

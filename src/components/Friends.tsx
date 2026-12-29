@@ -307,7 +307,24 @@ function FriendsMain({ initialCode, onRoom, onLinkGame, onDaily }: { initialCode
             ))}
           </ul>
         )}
-        {data?.outgoing.length ? <p className="dim">Waiting for: {data.outgoing.map((f) => f.username).join(", ")}</p> : null}
+        {data?.outgoing.length ? (
+          <>
+            <h3 className="lab" id="f-sent">
+              Sent requests
+            </h3>
+            <ul className="flist" aria-labelledby="f-sent">
+              {data.outgoing.map((f) => (
+                <li key={f.code} className={`frow${f.declined ? " frow--declined" : ""}`}>
+                  <span className="frow__name">
+                    <b>{f.username}</b>
+                    <span className="name-rank">{f.declined ? "Declined your friend request" : "Waiting for an answer"}</span>
+                  </span>
+                  {f.declined ? <span className="declined-tag">Declined</span> : null}
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : null}
       </section>
 
       <Board board={board} />

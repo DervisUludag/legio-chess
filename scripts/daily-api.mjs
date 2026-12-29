@@ -112,12 +112,24 @@ try {
   ok((await b.call("daily/push", "POST", { endpoint: "ftp://x", keys: sub.keys })).error, "a bad push endpoint is refused");
   ok((await a.call("daily/vapid")).key === vapidPub, "GET /daily/vapid gives the public key");
 
+  // a declined Daily invite: the sender (B, notifications on) gets a push; the list keeps it as declined
+  const di = await b.call("daily/invite", "POST", { code: a.code, days: 1 });
+  const before0 = inbox.length;
+  await a.call("daily/invite/answer", "POST", { id: di.id, accept: false });
+  const pd = await waitPush(before0 + 1);
+  ok(pd && /declined your Daily game/.test(pd.msg.body), `the sender's push: "${pd?.msg?.body}"`);
+  const outB = (await b.call("daily")).outgoing.find((i) => i.id === di.id);
+  ok(outB?.declined === true && outB.declinedAt > 0, "the sender's list shows it declined");
+  await b.call("daily/invite/dismiss", "POST", { id: di.id });
+  ok(!(await b.call("daily")).outgoing.some((i) => i.id === di.id), "dismissed: gone from the sender's list");
+  const p1Index = inbox.length;
+
   // invites
   ok(/only your friends/.test((await a.call("daily/invite", "POST", { code: h.code, days: 3 })).error), "invite to a non-friend refused");
   ok(/1, 3 or 7/.test((await a.call("daily/invite", "POST", { code: b.code, days: 2 })).error), "2 days per move refused");
   const inv = await a.call("daily/invite", "POST", { code: b.code, days: 3 });
   ok(inv.id && inv.to === b.name, "A invites B (3 days a move)");
-  const p1 = await waitPush(1);
+  const p1 = await waitPush(p1Index + 1);
   ok(p1 && p1.vapid && p1.enc === "aes128gcm" && /invites you to a Daily game/.test(p1.msg.body), `B got the invite push, decrypted: "${p1?.msg?.body}", VAPID signature valid`);
   const again = await a.call("daily/invite", "POST", { code: b.code, days: 1 });
   ok(again.limit === "pair", `second invite to the same friend refused: "${again.error}"`);

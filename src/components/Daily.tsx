@@ -23,6 +23,7 @@ import {
   answerDaily,
   askForPush,
   cancelDaily,
+  dismissDeclined,
   dailyDraw,
   dailyDrawAnswer,
   dailyInvite,
@@ -38,9 +39,10 @@ import {
   sortGames,
   useDaily,
   type DailyGame,
+  type DailyInvite,
   type Who,
 } from "../lib/daily";
-import { invite as liveInvite, type Friend } from "../lib/social";
+import { clearNote, invite as liveInvite, markSent, useSocial, type Friend } from "../lib/social";
 import { CLOCK_IDS, clockLabel, remember, saveClock, savedClock, type ClockId } from "../lib/online";
 
 const COLOR = { w: "White", b: "Black" } as const;
@@ -107,14 +109,25 @@ export function DailySection({ onOpen }: { onOpen: (id: string) => void }) {
   const { data } = useDaily();
   const [msg, setMsg] = useState("");
   const [now] = useState(() => Date.now());
+  const [gone, setGone] = useState<Set<string>>(() => new Set());
+  // declines seen on this visit stay listed until the screen closes, though the server has dismissed them
+  const [kept, setKept] = useState<Map<string, DailyInvite>>(() => new Map());
+  const fresh = (data?.outgoing ?? []).filter((i) => i.declined && !kept.has(i.id));
+  if (fresh.length) setKept(new Map([...kept, ...fresh.map((i) => [i.id, i] as [string, DailyInvite])]));
   useEffect(() => void refreshDaily(), []);
+  // a decline shows once: seen here, it is dismissed on the server (the row stays until this screen closes)
+  const declinedIds = (data?.outgoing ?? []).filter((i) => i.declined).map((i) => i.id).join(",");
+  useEffect(() => {
+    if (!declinedIds) return;
+    for (const id of declinedIds.split(",")) void dismissDeclined(id);
+  }, [declinedIds]);
   if (!data) return null;
   const games = sortGames(data.games);
   const mine = games.filter(myTurn);
   const wait = games.filter((g) => g.status === "active" && !myTurn(g));
   const ended = games.filter((g) => g.status !== "active").slice(0, 3);
   const active = mine.length + wait.length;
-  if (!games.length && !data.incoming.length && !data.outgoing.length) return null;
+  if (!games.length && !data.incoming.length && !data.outgoing.length && !kept.size) return null;
   const days = (n: number) => `${n} ${n === 1 ? "day" : "days"} a move`;
   const left = (t: number) => {
     const d = Math.max(1, Math.ceil((t - now) / 86400_000));
@@ -140,7 +153,7 @@ export function DailySection({ onOpen }: { onOpen: (id: string) => void }) {
           <ul className="dlist">{wait.map((g) => <DailyRow key={g.id} g={g} onOpen={onOpen} />)}</ul>
         </>
       ) : null}
-      {data.incoming.length || data.outgoing.length ? (
+      {data.incoming.length || data.outgoing.some((i) => !i.declined) || [...kept.keys()].some((k) => !gone.has(k)) ? (
         <>
           <p className="daily__lab">Invites</p>
           <ul className="flist">
@@ -168,7 +181,26 @@ export function DailySection({ onOpen }: { onOpen: (id: string) => void }) {
                 </span>
               </li>
             ))}
-            {data.outgoing.map((i) => (
+            {[...kept.values()].filter((i) => !gone.has(i.id)).map((i) => (
+              <li key={i.id} className="frow frow--inv frow--declined">
+                {i.to ? <Coin who={i.to} /> : null}
+                <span className="frow__name">
+                  <b>Declined by {i.to?.username}</b>
+                  <span className="name-rank">{i.rematchOf ? "Your Daily rematch" : "Your Daily invite"} · {days(i.days)}</span>
+                </span>
+                <span className="frow__acts">
+                  <button
+                    type="button"
+                    className="btn btn--sm"
+                    onClick={() => setGone((g) => new Set([...g, i.id]))}
+                    aria-label={`Dismiss: ${i.to?.username} declined`}
+                  >
+                    Dismiss
+                  </button>
+                </span>
+              </li>
+            ))}
+            {data.outgoing.filter((i) => !i.declined).map((i) => (
               <li key={i.id} className="frow frow--inv">
                 {i.to ? <Coin who={i.to} /> : null}
                 <span className="frow__name">
@@ -275,6 +307,7 @@ export function InviteSheet({ friend, online, onClose, onRoom, onOpenDaily, onLi
       setBusy(false);
       if (r.ok) {
         remember(r.data.room, r.data.secret, r.data.seat);
+        markSent({ id: r.data.id, name: friend.username, room: r.data.room });
         onClose();
         return onRoom(r.data.room);
       }
@@ -802,5 +835,21 @@ export function PushToggle() {
         <span className="toggle__knob" aria-hidden="true" />
       </button>
     </>
+  );
+}
+
+/** The app-wide calm note ("Nana_K declined your invite."), top centre, 5 s; Friends shows its own. */
+export function SocialToast() {
+  const { note } = useSocial();
+  useEffect(() => {
+    if (!note) return;
+    const t = setTimeout(clearNote, 5000);
+    return () => clearTimeout(t);
+  }, [note]);
+  if (!note) return null;
+  return (
+    <p className="social-toast" role="status" aria-live="polite" onClick={clearNote}>
+      {note}
+    </p>
   );
 }

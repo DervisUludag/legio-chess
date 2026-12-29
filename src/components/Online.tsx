@@ -12,6 +12,8 @@ import { MoveList } from "./Play";
 import { fromFen } from "../lib/position";
 import { CLOCK_IDS, clockLabel, clockLeft, clockText, joinRoom, saveClock, type ClockId, type RoomState } from "../lib/online";
 import { Seg } from "./Ui";
+import { clearSent, useSocial } from "../lib/social";
+import { openView } from "../lib/nav";
 import { roomLink } from "../state";
 
 const COLOR = { w: "White", b: "Black" } as const;
@@ -42,6 +44,8 @@ export function Online({ code, onNewGame, onRoom }: { code: string; onNewGame: (
   const api = useRef<ReturnType<typeof joinRoom> | null>(null);
 
   const [now, setNow] = useState(() => Date.now());
+  const { sent } = useSocial();
+  const invitedWaiting = Boolean(sent && sent.room === code && !sent.declined);
   useEffect(() => {
     const r = joinRoom(code, { state: setRoom, status: setStatus, note: setNote, rematch: (c) => onRoom?.(c) });
     api.current = r;
@@ -51,6 +55,11 @@ export function Online({ code, onNewGame, onRoom }: { code: string; onNewGame: (
   // the clock ticks while one side's time runs (10 times a second under 10 s, else twice)
   const running = room?.clock?.running && !room.result ? room.clock.running : null;
   const lowNow = running && room?.clock ? clockLeft(room.clock, running, now) < 10_000 : false;
+  useEffect(() => {
+    if (!invitedWaiting) return;
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [invitedWaiting]);
   useEffect(() => {
     if (!running) return;
     const t = setInterval(() => setNow(Date.now()), lowNow ? 100 : 500);
@@ -90,6 +99,9 @@ export function Online({ code, onNewGame, onRoom }: { code: string; onNewGame: (
   const other = you === "w" ? "b" : "w";
   const turn = game.turn();
   const waiting = Boolean(room && you && !room.seats[other]);
+  // a live invite from Friends: the waiting screen follows its answer (declined, or no answer after 120 s)
+  const invited = sent && sent.room === code && waiting ? sent : null;
+  const noAnswer = Boolean(invited && !invited.declined && now > invited.until);
   const over = Boolean(room?.result);
   const myTurn = Boolean(room && you && !over && !waiting && turn === you && status === "open");
   const targets = sel ? game.moves({ square: sel as Square, verbose: true }).map((m) => m.to as string) : [];
@@ -124,6 +136,7 @@ export function Online({ code, onNewGame, onRoom }: { code: string; onNewGame: (
       : `${REASON[r.reason] ?? r.reason}.`;
     if (r.winner) mark = markOf(r.winner);
   } else if (!you) line = `This game already has two players. You are watching · ${COLOR[turn]} to move.`;
+  else if (waiting && invited) line = invited.declined ? "Invite declined." : noAnswer ? "No answer to your invite." : `Invite sent to ${invited.name}.`;
   else if (waiting) line = "Waiting for your friend to open the link.";
   else if (turn === you) line = `Your move (${COLOR[you]}).`;
   else line = room.online[other] ? `${COLOR[other]} is thinking…` : `${COLOR[other]} to move · your friend is offline.`;
@@ -167,7 +180,43 @@ export function Online({ code, onNewGame, onRoom }: { code: string; onNewGame: (
       </p>
       {note ? <p className="note-line">{note}</p> : null}
 
-      {waiting ? (
+      {invited ? (
+        <div className={invited.declined || noAnswer ? "offer" : "invite"} role="status">
+          <p className="invite-wait">
+            {invited.declined ? (
+              <>
+                <b className="ink-b">{invited.name}</b> declined your invite.
+              </>
+            ) : noAnswer ? (
+              <>
+                No answer from <b className="ink-b">{invited.name}</b>.
+              </>
+            ) : (
+              <>
+                Waiting for <b className="ink-b">{invited.name}</b> to accept… {Math.max(0, Math.ceil((invited.until - now) / 1000))} s
+              </>
+            )}
+          </p>
+          {invited.declined || noAnswer ? (
+            <div className="actions">
+              <button
+                type="button"
+                className="btn btn--primary"
+                onClick={() => {
+                  clearSent();
+                  openView("friends");
+                }}
+              >
+                <span>Back to Friends</span> <span aria-hidden="true">→</span>
+              </button>
+              <button type="button" className="btn" onClick={() => clearSent()}>
+                Send the link instead
+              </button>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+      {waiting && !invited ? (
         <div className="invite">
           <p>Send this link to your friend. The game starts when they open it.</p>
           <input className="code" readOnly value={link} aria-label="Game link" onFocus={(e) => e.currentTarget.select()} />

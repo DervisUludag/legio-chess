@@ -116,8 +116,16 @@ export async function social(req: Request, env: SocialEnv, path: string[], makeR
             .all<{ id: string; username: string; code: string; aquilifer: number; rank_name: string | null; avatar: string | null }>()
         ).results
       : [];
-    const incoming = await rows("SELECT p.user_id AS id, p.username, p.friend_code AS code FROM friend_requests r JOIN profiles p ON p.user_id = r.from_id WHERE r.to_id = ? ORDER BY r.at DESC");
-    const outgoing = await rows("SELECT p.user_id AS id, p.username, p.friend_code AS code FROM friend_requests r JOIN profiles p ON p.user_id = r.to_id WHERE r.from_id = ? ORDER BY r.at DESC");
+    const incoming = await rows("SELECT p.user_id AS id, p.username, p.friend_code AS code FROM friend_requests r JOIN profiles p ON p.user_id = r.from_id WHERE r.to_id = ? AND r.status = 'pending' ORDER BY r.at DESC");
+    // your sent requests: waiting, or declined in the last 7 days (the sender always sees a decline)
+    const outgoing = (
+      await db
+        .prepare(
+          "SELECT p.user_id AS id, p.username, p.friend_code AS code, r.status, r.declined_at FROM friend_requests r JOIN profiles p ON p.user_id = r.to_id WHERE r.from_id = ? AND (r.status = 'pending' OR r.declined_at > ?) ORDER BY r.at DESC",
+        )
+        .bind(id, Date.now() - 7 * 86400_000)
+        .all<{ id: string; username: string; code: string; status: string; declined_at: number | null }>()
+    ).results;
     const blocked = await rows("SELECT p.user_id AS id, p.username, p.friend_code AS code FROM blocks b JOIN profiles p ON p.user_id = b.blocked WHERE b.blocker = ?");
     const pub = (r: { id: string; username: string; code: string }) => ({ username: r.username, code: r.code });
     return json({
@@ -125,7 +133,7 @@ export async function social(req: Request, env: SocialEnv, path: string[], makeR
       // titles only for friends (not for open requests or blocked players)
       friends: friends.map((f) => ({ ...pub(f), ...pubTitles(f), online: on.has(f.id) })).sort((a, b) => Number(b.online) - Number(a.online) || a.username.localeCompare(b.username)),
       incoming: incoming.map(pub),
-      outgoing: outgoing.map(pub),
+      outgoing: outgoing.map((r) => (r.status === "declined" ? { ...pub(r), declined: true, declinedAt: r.declined_at } : pub(r))),
       blocked: blocked.map(pub),
     });
   }
@@ -213,16 +221,22 @@ export async function social(req: Request, env: SocialEnv, path: string[], makeR
     const today = await db.prepare("SELECT COUNT(*) AS n FROM friend_requests WHERE from_id = ? AND at > ?").bind(id, Date.now() - 86400_000).first<{ n: number }>();
     if ((today?.n ?? 0) >= 20) return no("That's 20 requests today. Try again tomorrow.", 429);
     // they already asked you: this makes you friends
-    if (await db.prepare("SELECT 1 FROM friend_requests WHERE from_id = ? AND to_id = ?").bind(other.id, id).first()) return befriend(env, id, other.id);
-    await db.prepare("INSERT OR IGNORE INTO friend_requests (from_id, to_id, at) VALUES (?, ?, ?)").bind(id, other.id, Date.now()).run();
+    if (await db.prepare("SELECT 1 FROM friend_requests WHERE from_id = ? AND to_id = ? AND status = 'pending'").bind(other.id, id).first()) return befriend(env, id, other.id);
+    // a new request after a decline starts again as pending
+    await db
+      .prepare("INSERT INTO friend_requests (from_id, to_id, at) VALUES (?, ?, ?) ON CONFLICT(from_id, to_id) DO UPDATE SET status = 'pending', declined_at = NULL, at = excluded.at")
+      .bind(id, other.id, Date.now())
+      .run();
     await hub(env).deliver(other.id, { t: "request", name: profile.username, code: profile.friend_code });
     return json({ sent: true, username: other.username });
   }
   if (route === "respond") {
-    const req2 = await db.prepare("SELECT 1 FROM friend_requests WHERE from_id = ? AND to_id = ?").bind(other.id, id).first();
+    const req2 = await db.prepare("SELECT 1 FROM friend_requests WHERE from_id = ? AND to_id = ? AND status = 'pending'").bind(other.id, id).first();
     if (!req2) return no("No request from this player.", 404);
     if (body.accept === true) return befriend(env, id, other.id);
-    await db.prepare("DELETE FROM friend_requests WHERE from_id = ? AND to_id = ?").bind(other.id, id).run();
+    // kept as declined for the sender (7 days), and told at once if they have the app open
+    await db.prepare("UPDATE friend_requests SET status = 'declined', declined_at = ? WHERE from_id = ? AND to_id = ?").bind(Date.now(), other.id, id).run();
+    await hub(env).deliver(other.id, { t: "request-declined", name: profile.username });
     return json({ declined: true });
   }
   if (route === "remove") {
