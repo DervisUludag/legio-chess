@@ -70,7 +70,7 @@ const calm = async (p) => {
   const u = p.locator('[aria-labelledby="unlock-title"] .unlock-card__close');
   if (await u.count()) await u.click();
 };
-const sq = (p, root, s) => p.locator(`${root} .board [aria-label="${s}"], ${root} .board [aria-label^="${s} "]`).first();
+const sq = (p, root, s) => p.locator(`${root} .board [data-label="${s}"], ${root} .board [data-label^="${s} "]`).first();
 const move = async (p, root, u) => {
   await calm(p);
   await sq(p, root, u.slice(0, 2)).click();

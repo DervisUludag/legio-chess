@@ -91,7 +91,7 @@ for (const theme of THEMES) {
       await longPress(page, "Clear board except for kings");
       await shot("editor-390-longpress");
       await page.mouse.click(5, 300);
-      await page.getByRole("button", { name: /^d1 / }).click();
+      await page.getByRole("button", { name: /^d1,/ }).click();
       await page.locator(".edit-acts").scrollIntoViewIfNeeded();
       await page.evaluate(() => window.scrollBy(0, 200));
       await shot("editor-390-selected");

@@ -130,7 +130,7 @@ try {
   ok(d1(`SELECT plies FROM daily_games WHERE id = '${gid}'`)[0].plies === 0, "before Send move nothing went to the server");
   await W.shot("5-board-your-turn-send");
   await W.getByRole("button", { name: "Take back (not sent yet)" }).click();
-  ok((await W.locator('[data-sq="e2"]').getAttribute("aria-label")) === "e2 wP", "Take back returns the pawn");
+  ok((await W.locator('[data-sq="e2"]').getAttribute("data-label")) === "e2 wP", "Take back returns the pawn");
   await W.locator('[data-sq="e2"]').click();
   await W.locator('[data-sq="e4"]').click();
   await W.getByRole("button", { name: /Send move/ }).click();

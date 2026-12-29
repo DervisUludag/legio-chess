@@ -60,7 +60,7 @@ async function open(theme, w, h, seed) {
   p.on("console", (m) => m.type() === "error" && !/502|ERR_|net::|Failed to load resource/.test(m.text()) && errors.push(`${theme}: ${m.text()}`));
   return { ctx, p };
 }
-const sq = (p, s) => p.locator(`.board [aria-label="${s}"], .board [aria-label^="${s} "]`).first();
+const sq = (p, s) => p.locator(`.board [data-label="${s}"], .board [data-label^="${s} "]`).first();
 // a rank-up dialog may open after a stitch: close it first
 const calm = async (p) => {
   const d = p.locator("dialog.rankup[open] .btn--primary");

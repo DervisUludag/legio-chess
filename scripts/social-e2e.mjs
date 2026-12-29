@@ -153,8 +153,8 @@ await A.waitForFunction(() => /Your move|thinking/.test(document.querySelector("
 const aWhite = /Your move/.test(await status(A));
 const white = aWhite ? A : B;
 const black = aWhite ? B : A;
-await white.getByRole("button", { name: /^e2( |$)/ }).click();
-await white.getByRole("button", { name: /^e4( |$)/ }).click();
+await white.getByRole("button", { name: /^e2(,|$)/ }).click();
+await white.getByRole("button", { name: /^e4(,|$)/ }).click();
 await black.waitForFunction(() => /Your move/.test(document.querySelector(".status")?.textContent ?? ""), null, { timeout: 20000 });
 await black.getByRole("button", { name: "Resign" }).click();
 await black.getByRole("button", { name: /Tap again/ }).click();

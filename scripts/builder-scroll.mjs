@@ -32,10 +32,10 @@ async function run(name, launch, device) {
   expect(y0 > 50, `${name}: the page did not scroll down to the board (${y0})`);
   await p.screenshot({ path: `${OUT}${name}-1-scrolled-to-board.png` });
   const sq = (s) => p.locator(`.board [data-sq="${s}"]`);
-  const pieceAt = async (s) => (await sq(s).getAttribute("aria-label")).split(" ")[1] ?? null;
-  const whites = async () => p.$$eval(".board [data-sq]", (els) => els.map((e) => e.getAttribute("aria-label")).filter((l) => / w[QRBNP]$/.test(l)).map((l) => l.split(" ")[0]));
-  const blacks = async () => p.$$eval(".board [data-sq]", (els) => els.map((e) => e.getAttribute("aria-label")).filter((l) => / b[QRBNPK]$/.test(l)).map((l) => l.split(" ")[0]));
-  const empty = async () => p.$$eval(".board [data-sq]", (els) => els.filter((e) => !/ [wb][QRBNPK]$/.test(e.getAttribute("aria-label"))).map((e) => e.getAttribute("data-sq")).filter((s) => !/[18]$/.test(s)));
+  const pieceAt = async (s) => (await sq(s).getAttribute("data-label")).split(" ")[1] ?? null;
+  const whites = async () => p.$$eval(".board [data-sq]", (els) => els.map((e) => e.getAttribute("data-label")).filter((l) => / w[QRBNP]$/.test(l)).map((l) => l.split(" ")[0]));
+  const blacks = async () => p.$$eval(".board [data-sq]", (els) => els.map((e) => e.getAttribute("data-label")).filter((l) => / b[QRBNPK]$/.test(l)).map((l) => l.split(" ")[0]));
+  const empty = async () => p.$$eval(".board [data-sq]", (els) => els.filter((e) => !/ [wb][QRBNPK]$/.test(e.getAttribute("data-label"))).map((e) => e.getAttribute("data-sq")).filter((s) => !/[18]$/.test(s)));
   // a tap where the finger is: no automatic scrolling into view (as a real thumb); the target must be on screen
   const tapAt = async (loc, what) => {
     const b = await loc.boundingBox();

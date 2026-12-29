@@ -65,7 +65,7 @@ sf.stdin.write("uci\n");
 
 /** Reads the pieces off the board (aria-labels "e4 wP"). */
 const placement = (page) =>
-  page.$$eval(".board .sq", (els) => Object.fromEntries(els.map((e) => e.getAttribute("aria-label").split(" ")).filter((p) => p[1])));
+  page.$$eval(".board .sq", (els) => Object.fromEntries(els.map((e) => e.getAttribute("data-label").split(" ")).filter((p) => p[1])));
 const placeOf = (g) => {
   const out = {};
   for (const row of g.board()) for (const p of row) if (p) out[p.square] = `${p.color}${p.type.toUpperCase()}`;
@@ -124,7 +124,7 @@ for (const theme of THEMES) {
     await page.locator(".odds-note").scrollIntoViewIfNeeded();
     await shot("odds-chooser");
     await page.getByRole("button", { name: /Start the game/ }).click();
-    expect((await sq(page, "d8").getAttribute("aria-label")) === "d8", `${theme}: d8 empty in the odds game`);
+    expect((await sq(page, "d8").getAttribute("data-label")) === "d8", `${theme}: d8 empty in the odds game`);
     expect(/no queen/.test(await page.locator(".plate--top").textContent()) && /started without its queen/.test(await page.locator(".odds-line").textContent()), `${theme}: odds on the plate and under the board`);
     await sq(page, "e2").click();
     await sq(page, "e4").click();

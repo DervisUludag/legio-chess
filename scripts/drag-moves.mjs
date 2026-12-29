@@ -34,7 +34,7 @@ const centre = async (p, s) => {
   const b = await p.locator(sqSel(s)).boundingBox();
   return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
 };
-const pieceOn = (p, s) => p.locator(sqSel(s)).getAttribute("aria-label").then((l) => l.split(" ")[1] ?? null);
+const pieceOn = (p, s) => p.locator(sqSel(s)).getAttribute("data-label").then((l) => l.split(" ")[1] ?? null);
 const tapMove = async (p, a, b) => {
   await p.locator(sqSel(a)).click();
   await p.locator(sqSel(b)).click();

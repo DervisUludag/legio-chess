@@ -121,7 +121,7 @@ const check = async (p, uci, label) => {
   const { ctx, p } = await open(uci);
   const g = await check(p, uci, "promotion");
   expect(g.b.pieces.includes("wQ"), "promotion: Black's strip has no queen");
-  expect(await p.locator('[data-sq="d1"][aria-label="d1 wQ"]').count(), "promotion: White's own queen is not on d1");
+  expect(await p.locator('[data-sq="d1"][data-label="d1 wQ"]').count(), "promotion: White's own queen is not on d1");
   await p.locator(".stage").screenshot({ path: `${OUT}2-promoted-queen-taken-390-stage.png` });
   report.push(`promoted queen taken: Black shows ${g.b.pieces.join(" ")} (White's own queen still on d1); White +${g.w.lead}`);
   await ctx.close();

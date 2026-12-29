@@ -22,6 +22,18 @@ type Props = {
   drag?: boolean;
 };
 
+const COLOR_WORD = { w: "white", b: "black" } as const;
+const KIND_WORD: Record<string, string> = { K: "king", Q: "queen", R: "rook", B: "bishop", N: "knight", P: "pawn" };
+/**
+ * What a screen reader says for a square (Codex QA L16): "e2, white pawn"; a legal destination adds what it is,
+ * "e4, move", "d5, black pawn, capture", "d6, capture en passant". (data-label keeps the short "e2 wP" for tests.)
+ */
+function squareName(sq: string, piece: string | undefined, target: boolean, ep: boolean): string {
+  const who = piece ? `, ${COLOR_WORD[piece[0] as "w" | "b"]} ${KIND_WORD[piece[1]]}` : "";
+  const what = target ? (piece ? ", capture" : ep ? ", capture en passant" : ", move") : "";
+  return `${sq}${who}${what}`;
+}
+
 /** Pointer moves shorter than this are a tap. */
 const SLOP = 6;
 
@@ -191,7 +203,8 @@ export function Board({ board, orientation = "w", onSquare, selected, targets, l
                     }
                   : undefined
               }
-              aria-label={`${sq}${piece ? ` ${piece}` : ""}`}
+              aria-label={squareName(sq, piece, tgs.includes(sq), epCapture(sq))}
+              data-label={`${sq}${piece ? ` ${piece}` : ""}`}
               aria-pressed={onSquare ? selected === sq : undefined}
               tabIndex={onSquare ? 0 : -1}
             >

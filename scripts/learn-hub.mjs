@@ -123,8 +123,8 @@ const layout = (p) =>
     if (!noShort.has(t)) expect(/coming soon|Watch the short/.test(text), `lesson "${t}": no short line`);
     if (t.startsWith("Tactics")) {
       // solve the first puzzle (Nc7+): the explanation and the Stockfish check show
-      await p.locator('.board [aria-label^="b5"]').first().click();
-      await p.locator('.board [aria-label^="c7"]').first().click();
+      await p.locator('.board [data-label^="b5"]').first().click();
+      await p.locator('.board [data-label^="c7"]').first().click();
       await p.waitForTimeout(200);
       const t2 = await p.$eval("main .view", (e) => e.textContent);
       expect(t2.includes("Checked by Stockfish 19"), "tactics: no Stockfish check after the right move");

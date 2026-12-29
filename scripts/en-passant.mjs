@@ -37,7 +37,7 @@ ok(!(await p.locator(".ep-note").count()), "an ordinary capture (exd5): no note"
 for (const [a, b] of [["e7", "e5"]]) await mv(a, b);
 await mv("d5", "e6");
 await p.waitForSelector(".ep-note");
-ok((await p.locator(`.board [data-sq="e5"]`).getAttribute("aria-label")) === "e5", "dxe6 en passant: the pawn on e5 is gone");
+ok((await p.locator(`.board [data-sq="e5"]`).getAttribute("data-label")) === "e5", "dxe6 en passant: the pawn on e5 is gone");
 ok(/a pawn that moves two squares can be taken as if it moved one/.test(await p.locator(".ep-note").textContent()), "the note under the board");
 await p.screenshot({ path: `${OUT}1-note-after-en-passant.png` });
 await mv("a7", "a6");

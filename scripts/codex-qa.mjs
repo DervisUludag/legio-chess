@@ -43,7 +43,7 @@ const mv = async (p, a, b) => {
   await sq(p, a).click();
   await sq(p, b).click();
 };
-const pieceOn = (p, s) => sq(p, s).getAttribute("aria-label").then((l) => l.split(" ")[1] ?? null);
+const pieceOn = (p, s) => sq(p, s).getAttribute("data-label").then((l) => l.split(" ")[1] ?? null);
 const saved = (p) => p.evaluate(() => JSON.parse(localStorage.getItem("legio.playGame") ?? "null"));
 
 // L01: Home › Play now, a move, the reply, Menu › Settings › Done: the same game (and after a reload)
@@ -161,6 +161,23 @@ const saved = (p) => p.evaluate(() => JSON.parse(localStorage.getItem("legio.pla
   for (const [a, b] of [["e2", "e4"], ["a7", "a6"], ["e4", "e5"], ["d7", "d5"]]) await mv(p, a, b);
   await sq(p, "e5").click();
   ok((await sq(p, "d6").locator(".target--capture").count()) === 1 && (await sq(p, "e6").locator(".target--capture").count()) === 0, "L09: d6 (en passant) is drawn as a capture, e6 as a move");
+  await p.ctx.close();
+}
+
+// L16: the squares' accessible names
+{
+  const p = await open({ seed: { "legio.playMode": "friend" } });
+  await p.goto(`${BASE}/?view=play`);
+  await p.getByRole("button", { name: /Play a friend · same phone/ }).click();
+  await p.waitForSelector(".board--interactive");
+  ok((await sq(p, "e2").getAttribute("aria-label")) === "e2, white pawn", "L16: a piece's square reads \"e2, white pawn\"");
+  await sq(p, "e2").focus();
+  await p.keyboard.press("Enter");
+  ok((await sq(p, "e4").getAttribute("aria-label")) === "e4, move" && (await sq(p, "e3").getAttribute("aria-label")) === "e3, move", "L16: the legal destinations read \"e4, move\"");
+  ok((await sq(p, "e2").getAttribute("aria-pressed")) === "true", "L16: the selected square is pressed");
+  for (const [a, b] of [["e2", "e4"], ["a7", "a6"], ["e4", "e5"], ["d7", "d5"]]) await mv(p, a, b);
+  await sq(p, "e5").click();
+  ok((await sq(p, "d6").getAttribute("aria-label")) === "d6, capture en passant", "L16: \"d6, capture en passant\"");
   await p.ctx.close();
 }
 

@@ -24,7 +24,7 @@ for (const theme of THEMES) {
   page.on("pageerror", (e) => errors.push(`${theme}: ${e.message}`));
   page.on("console", (m) => m.type() === "error" && errors.push(`${theme}: ${m.text()}`));
   const shot = (name) => page.screenshot({ path: `${OUT}${name}.png` });
-  const sq = (s) => page.locator(`button.sq[aria-label^="${s}"]`).first();
+  const sq = (s) => page.locator(`button.sq[data-label^="${s}"]`).first();
   const fonts = () => page.evaluate(() => document.fonts.ready);
 
   // 1. Home
@@ -161,8 +161,8 @@ for (const theme of THEMES) {
   await shot("11-seven-lamps");
   const sol = WEEK[new Date().getDay()];
   await page.locator(".daily").scrollIntoViewIfNeeded();
-  await page.locator(`.daily button.sq[aria-label^="${sol.slice(0, 2)}"]`).click();
-  await page.locator(`.daily button.sq[aria-label^="${sol.slice(2, 4)}"]`).click();
+  await page.locator(`.daily button.sq[data-label^="${sol.slice(0, 2)}"]`).click();
+  await page.locator(`.daily button.sq[data-label^="${sol.slice(2, 4)}"]`).click();
   await page.waitForSelector("dialog.rankup[open]", { timeout: 5000 });
   await page.waitForTimeout(800);
   await shot("12-rank-up");

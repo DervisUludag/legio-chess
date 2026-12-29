@@ -40,8 +40,8 @@ async function run(engine, name) {
   }
   // a game in progress (the reload must keep it)
   await p.getByRole("button", { name: /Play a friend · same phone/ }).click();
-  await p.locator('.board [aria-label^="e2 "]').click();
-  await p.locator('.board [aria-label="e4"]').click();
+  await p.locator('.board [data-label^="e2 "]').click();
+  await p.locator('.board [data-label="e4"]').click();
   await p.waitForTimeout(300);
   const reloads = [];
   p.on("framenavigated", (f) => f === p.mainFrame() && reloads.push(Date.now()));

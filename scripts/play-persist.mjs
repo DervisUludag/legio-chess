@@ -29,13 +29,13 @@ async function open(seed = {}) {
   return { ctx, page };
 }
 const tab = (p, name) => p.locator(".tabbar").getByRole("button", { name }).click();
-const sq = (p, s) => p.locator(`.board [aria-label="${s}"], .board [aria-label^="${s} "]`).first();
+const sq = (p, s) => p.locator(`.board [data-label="${s}"], .board [data-label^="${s} "]`).first();
 const move = async (p, from, to) => {
   await sq(p, from).click();
   await sq(p, to).click();
 };
 const saved = (p) => p.evaluate(() => JSON.parse(localStorage.getItem("legio.playGame") ?? "null"));
-const position = (p) => p.$$eval(".board [aria-label]", (els) => els.map((e) => e.getAttribute("aria-label")).filter((l) => / /.test(l)).join(","));
+const position = (p) => p.$$eval(".board [data-label]", (els) => els.map((e) => e.getAttribute("data-label")).filter((l) => / /.test(l)).join(","));
 const waitPly = (p, n) => p.waitForFunction((n) => (JSON.parse(localStorage.getItem("legio.playGame") ?? "null")?.uci.length ?? 0) >= n, n, { timeout: 20000 });
 const yourMove = (p) => p.waitForSelector(".status:has-text('Your move.')", { timeout: 20000 });
 

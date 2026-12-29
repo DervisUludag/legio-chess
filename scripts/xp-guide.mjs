@@ -132,7 +132,7 @@ for (const t of ["dark", "light", "legionwood"]) {
 // 4. the +N XP toast: one stitch (+5), then a stitch and its stop together (+30)
 {
   const { ctx, p } = await open("light", 390, 844, { "legio.stitches": JSON.stringify(OLD) });
-  const sq = (s) => p.locator(`.board [aria-label="${s}"], .board [aria-label^="${s} "]`).first();
+  const sq = (s) => p.locator(`.board [data-label="${s}"], .board [data-label^="${s} "]`).first();
   await p.goto(`${BASE}/?view=learn`);
   await p.waitForSelector(".chapters");
   await p.locator(".march-foot .btn--primary").click();

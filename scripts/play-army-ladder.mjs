@@ -38,8 +38,8 @@ async function open(seed = {}) {
   p.ctx = ctx;
   return p;
 }
-const pieces = (p) => p.$$eval(".board [data-sq]", (els) => els.filter((e) => / [wb][KQRBNP]$/.test(e.getAttribute("aria-label"))).length);
-const at = (p, s) => p.locator(`.board [data-sq="${s}"]`).getAttribute("aria-label").then((l) => l.split(" ")[1] ?? null);
+const pieces = (p) => p.$$eval(".board [data-sq]", (els) => els.filter((e) => / [wb][KQRBNP]$/.test(e.getAttribute("data-label"))).length);
+const at = (p, s) => p.locator(`.board [data-sq="${s}"]`).getAttribute("data-label").then((l) => l.split(" ")[1] ?? null);
 
 // 1. the editor's army stays in Battle
 {
@@ -48,7 +48,7 @@ const at = (p, s) => p.locator(`.board [data-sq="${s}"]`).getAttribute("aria-lab
   await p.waitForSelector(".board--interactive");
   const armyPieces = await pieces(p);
   // edit: remove a white piece
-  const w = await p.$$eval(".board [data-sq]", (els) => els.map((e) => e.getAttribute("aria-label")).filter((l) => / w[QRBN]$/.test(l)).map((l) => l.split(" ")[0]));
+  const w = await p.$$eval(".board [data-sq]", (els) => els.map((e) => e.getAttribute("data-label")).filter((l) => / w[QRBN]$/.test(l)).map((l) => l.split(" ")[0]));
   await p.locator(`.board [data-sq="${w[0]}"]`).click();
   await p.locator(".edit-acts .ibtn").first().click();
   ok((await pieces(p)) === armyPieces - 1, "edited the army in Battle › Edit armies");

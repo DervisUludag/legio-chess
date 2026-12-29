@@ -74,7 +74,7 @@ async function walk(name, launch, device, seed) {
         if (!stage || document.querySelector(".drag-ghost") || !new URLSearchParams(location.search).get("view")?.includes("play")) return null;
         const pieces = {};
         for (const e of stage.querySelectorAll("[data-sq]")) {
-          const l = e.getAttribute("aria-label").split(" ");
+          const l = e.getAttribute("data-label").split(" ");
           if (l[1]) pieces[l[0]] = l[1];
         }
         const lead = [...document.querySelectorAll(".view.play .stage .caps__lead")].map((e) => Number(e.textContent.slice(1)));
@@ -94,7 +94,7 @@ async function walk(name, launch, device, seed) {
         const again = await p.evaluate(() => {
           const pieces = {};
           for (const e of document.querySelectorAll(".view.play .stage .board [data-sq]")) {
-            const l = e.getAttribute("aria-label").split(" ");
+            const l = e.getAttribute("data-label").split(" ");
             if (l[1]) pieces[l[0]] = l[1];
           }
           return { pieces, saved: localStorage.getItem("legio.playGame") };

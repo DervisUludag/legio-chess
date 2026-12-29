@@ -90,7 +90,7 @@ for (const [w, h, mobile] of [[360, 780, true], [390, 844, true], [1440, 900, fa
   for (let i = 1; i <= 8; i++) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: a.x, y: a.y + ((z.y - a.y) * i) / 8, id: 1 }] });
   await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
   await p.waitForTimeout(400);
-  check((await sq("d4").getAttribute("aria-label")) === "d4 wP", "Play: 2.d4 by a finger drag");
+  check((await sq("d4").getAttribute("data-label")) === "d4 wP", "Play: 2.d4 by a finger drag");
   await p.screenshot({ path: `${OUT}play-390.png` });
   await p.ctx.close();
 }
@@ -117,7 +117,7 @@ for (const [w, h, mobile] of [[360, 780, true], [390, 844, true], [1440, 900, fa
   await p.locator(".edit-hint").evaluate((e) => e.scrollIntoView({ block: "start" }));
   await p.waitForTimeout(400);
   const y0 = await p.evaluate(() => scrollY);
-  const w = await p.$$eval(".board [data-sq]", (els) => els.map((e) => e.getAttribute("aria-label")).filter((l) => / w[QRBN]$/.test(l)).map((l) => l.split(" ")[0]));
+  const w = await p.$$eval(".board [data-sq]", (els) => els.map((e) => e.getAttribute("data-label")).filter((l) => / w[QRBN]$/.test(l)).map((l) => l.split(" ")[0]));
   const tap = async (loc) => {
     const b = await loc.boundingBox();
     await p.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);

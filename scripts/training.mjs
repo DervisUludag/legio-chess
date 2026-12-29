@@ -43,7 +43,7 @@ async function open(theme, w, h, seed = {}) {
   p.on("console", (m) => m.type() === "error" && !/502|ERR_|net::|Failed to load resource/.test(m.text()) && errors.push(`${theme}: ${m.text()}`));
   return { ctx, p, fetched };
 }
-const sq = (p, s) => p.locator(`.training-board .board [aria-label="${s}"], .training-board .board [aria-label^="${s} "]`).first();
+const sq = (p, s) => p.locator(`.training-board .board [data-label="${s}"], .training-board .board [data-label^="${s} "]`).first();
 const move = async (p, u) => {
   await sq(p, u.slice(0, 2)).click();
   await sq(p, u.slice(2, 4)).click();
