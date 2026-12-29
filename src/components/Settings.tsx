@@ -11,6 +11,7 @@ import { setWave, useWave } from "../lib/motion";
 import { PIECE_SETS, setPieceSet, usePieceSet } from "../lib/pieces";
 import { MOVE_BY, setMoveBy, useMoveBy } from "../lib/moveBy";
 import { PushToggle } from "./Daily";
+import { CoachSetting } from "./Coach";
 import { pieceUrl } from "../lib/pieces";
 import { GROUP_LABEL, HAS_METAL, isWood, savedMetal, savedWoodBg, setMetal, setTheme, setWoodBg, savedTheme, THEMES, type ThemeId } from "../lib/theme";
 import { openView } from "../lib/nav";
@@ -174,6 +175,8 @@ export function Settings({ onBack, onIcons, section = null }: { onBack: () => vo
       </span>
       <MoveByPick />
       <p className="dim">Tap a piece and then a square, drag the piece, or both. Saved on this device.</p>
+
+      <CoachSetting />
 
       <Notifications />
 

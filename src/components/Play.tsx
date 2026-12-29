@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
 import { isDesktop } from "../lib/desktop";
 import { ScreenHead } from "./ScreenHead";
 import { Chess, type Square } from "chess.js";
@@ -25,6 +25,8 @@ import { useSocial } from "../lib/social";
 import type { Battle } from "../state";
 import { clearGame, loadGame, saveGame } from "../lib/playGame";
 import { XP_RULES } from "../lib/xpRules";
+import { Coach, coachOffered, useCoachMode, type Verdict } from "../lib/coach";
+import { CoachBubble, CoachButton, CoachOffer, CoachOptions } from "./Coach";
 
 type Props = {
   battle: Battle | null;
@@ -213,6 +215,46 @@ export function Play({ battle, startFrom: initialStart, resume = false, autostar
       cancelled = true;
     };
   }, [started, friend, over, turn, side, startFen, fen, uci, step, exactDepth]);
+
+  // The Coach: only against the computer (never a friend on this phone; online games are another screen). Its own
+  // engine, made on the first move it judges; it looks at each of the player's moves once.
+  const coachMode = useCoachMode();
+  const coach = useRef<Coach | null>(null);
+  const judged = useRef(uci.length);
+  const [verdict, setVerdict] = useState<Verdict | null>(null);
+  const dismissVerdict = useCallback(() => setVerdict(null), []);
+  const [coachOpen, setCoachOpen] = useState(false);
+  const [offer, setOffer] = useState(false);
+  useEffect(() => () => coach.current?.dispose(), []);
+  useEffect(() => {
+    const n = uci.length;
+    const prev = judged.current;
+    judged.current = n;
+    if (n <= prev) {
+      // an undo or a new game: nothing to say about it
+      if (n === 0) coach.current?.reset();
+      return;
+    }
+    if (friend || !started || coachMode === "off" || n !== prev + 1) return;
+    // the player's own move (the side to move before it was yours)
+    const before = new Chess(startFen);
+    for (const u of uci.slice(0, -1)) before.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] });
+    if (before.turn() !== side) return;
+    coach.current ??= new Coach();
+    let live = true;
+    void coach.current.judge(startFen, uci.slice(0, -1), uci[n - 1]).then((v) => live && v && setVerdict(v));
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [uci.length]);
+  // the one-time offer, after the first finished game against the computer
+  useEffect(() => {
+    if (over && started && !friend && uci.length && !coachOffered()) {
+      const t = setTimeout(() => setOffer(true), 1200);
+      return () => clearTimeout(t);
+    }
+  }, [over, started, friend, uci.length]);
 
   // XP vs the computer only: a Stockfish level wins 10 × level, draws 5 × level (an exact depth counts as
   // level depth/2); the beginner bots win 2 / 4 / 6 / 8 (half for a draw). Odds games earn half.
@@ -695,6 +737,8 @@ export function Play({ battle, startFrom: initialStart, resume = false, autostar
           {status}
         </p>
       ) : null}
+      {started && !friend ? <CoachBubble v={verdict} onDone={dismissVerdict} /> : null}
+      {offer ? <CoachOffer onClose={() => setOffer(false)} /> : null}
       {started && oddsOn ? (
         <p className="odds-line">
           <span className="odds-chip">Odds game</span> Not normal chess: {oppName} started without its {oddsShort.replace("no ", "")}.
@@ -759,13 +803,14 @@ export function Play({ battle, startFrom: initialStart, resume = false, autostar
           {hint && !selected ? <p className="dim">Hint: move the highlighted piece to the marked square.</p> : null}
           {canPromote ? <p className="dim">A pawn can promote: it always becomes a queen.</p> : null}
           <IconTip onGuide={onIcons} />
-          <div className="toolbar toolbar--3 toolbar--icons">
+          <div className={`toolbar ${friend ? "toolbar--3" : "toolbar--4"} toolbar--icons`}>
             <IconBtn icon="undo" label="Take back the last move" tip="Undo" onClick={undo} disabled={thinking || !uci.length} />
             {friend ? (
               <IconBtn icon="flip-board" onClick={() => setFlipped((f) => !f)} />
             ) : (
               <IconBtn icon="hint" onClick={askHint} disabled={thinking || !myTurn} />
             )}
+            {friend ? null : <CoachButton open={coachOpen} onToggle={() => setCoachOpen((o) => !o)} />}
             <IconBtn
               icon="more"
               label="More: moves, draw, resign"
@@ -778,6 +823,7 @@ export function Play({ battle, startFrom: initialStart, resume = false, autostar
               aria-controls="play-more"
             />
           </div>
+          {coachOpen && !friend ? <CoachOptions onPick={() => setCoachOpen(false)} /> : null}
           <details className="sheet sheet--more" id="play-more" ref={moreOpen}>
             <summary>
               <Icon id="more" /> More: moves, draw, resign ▾

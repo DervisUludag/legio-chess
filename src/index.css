@@ -1602,10 +1602,48 @@ html[data-hidden] .vs-die *, .vs-die[data-off] * { animation-play-state: paused 
 .rematch-box p { margin: 0; }
 
 /* the app-wide social note (declines, accepts) */
-.social-toast { position: fixed; z-index: 40; left: 50%; top: max(10px, env(safe-area-inset-top)); transform: translateX(-50%); max-width: min(92vw, 420px); margin: 0; padding: 10px 16px; font-weight: 600; color: var(--text); background: var(--panel); box-shadow: inset 0 0 0 1px var(--gold-line), 0 6px 20px rgba(0, 0, 0, 0.35); border-radius: 22px; text-align: center; animation: social-in 0.2s ease-out; cursor: pointer; }
+.social-toast { position: fixed; z-index: 40; left: 50%; top: max(8px, env(safe-area-inset-top)); transform: translateX(-50%); width: max-content; max-width: min(64vw, 300px); max-height: 46px; overflow: hidden; margin: 0; padding: 6px 14px; font-size: 13px; line-height: 16px; font-weight: 600; color: var(--text); background: var(--panel); box-shadow: inset 0 0 0 1px var(--gold-line), 0 6px 20px rgba(0, 0, 0, 0.35); border-radius: 18px; text-align: center; animation: social-in 0.2s ease-out; cursor: pointer; }
+/* it sits over the screen header only (the header is ≥ 56 px tall), never over the line below it */
 @keyframes social-in { from { opacity: 0; transform: translate(-50%, -6px); } }
 .declined-tag { font-size: 12px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--bad, #ffb4a6); }
 .frow--declined .frow__name { opacity: 0.85; }
 .invite-wait { margin: 0; }
 .legion-card__declined { margin: 4px 0 0; font-size: 14px; color: var(--text); }
 .legion-card__declined::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--bad, #ffb4a6); vertical-align: 1px; }
+
+/* the Coach (Coach.tsx; mockups design-lab/coach-mock/) */
+.coach-helmet { display: block; flex: none; }
+.coach-bubble { position: relative; display: flex; align-items: center; gap: 10px; padding: 10px 36px 12px 10px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--gold-line); border-radius: 14px 14px 14px 4px; animation: coach-in 0.22s ease-out; overflow: hidden; }
+.coach-bubble::before { content: ""; position: absolute; left: 22px; top: -7px; width: 14px; height: 14px; background: var(--panel); box-shadow: inset 1px 1px 0 var(--gold-line); transform: rotate(45deg); }
+.coach-bubble p { margin: 0; display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.coach-bubble__ico { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: color-mix(in srgb, var(--bg) 70%, #000); box-shadow: inset 0 0 0 1.5px var(--gold-line); }
+.coach-bubble__kind { font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.coach-bubble__text { font-family: var(--italic); font-style: italic; font-weight: 600; font-size: 19px; line-height: 22px; color: var(--text); }
+.coach-bubble__x { position: absolute; top: 4px; right: 4px; width: 32px; height: 32px; border: 0; background: none; color: var(--muted); font-size: 20px; cursor: pointer; }
+.coach-bubble__timer { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: var(--gold-line); transform-origin: left; animation: coach-timer 4s linear forwards; opacity: 0.7; }
+.coach-bubble--brilliant { box-shadow: inset 0 0 0 2px #e0b04a, 0 0 14px rgba(224, 176, 74, 0.45); }
+.coach-bubble--brilliant .coach-bubble__kind { color: #e0b04a; }
+.coach-bubble--blunder, .coach-bubble--mistake { box-shadow: inset 0 0 0 1.5px var(--bad, #ffb4a6); }
+.coach-bubble--blunder .coach-bubble__kind, .coach-bubble--mistake .coach-bubble__kind { color: var(--bad, #ffb4a6); }
+.coach-bubble--sample { animation: none; }
+.coach-bubble--sample .coach-bubble__timer { display: none; }
+@keyframes coach-in { from { opacity: 0; transform: translateY(6px); } }
+@keyframes coach-timer { to { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { .coach-bubble { animation: none; } .coach-bubble__timer { animation: none; } }
+.coach-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; padding: 2px 0; min-height: 52px; }
+.coach-btn__state { font-size: 11px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
+.coach-btn:not(.coach-btn--on) .coach-helmet { filter: grayscale(1) opacity(0.6); }
+.coach-opts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.coach-opts button { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 56px; border: 0; border-radius: 10px; background: var(--panel); color: var(--text); box-shadow: inset 0 0 0 1px var(--gold-line); cursor: pointer; }
+.coach-opts button span { font-size: 11px; color: var(--muted); }
+.coach-opts button.on { background: var(--active-bg); color: var(--active-fg); }
+.coach-opts button.on span { color: inherit; opacity: 0.85; }
+.coach-offer { align-items: center; text-align: center; }
+.coach-offer p { margin: 0; }
+.coach-offer__ico { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--panel); box-shadow: inset 0 0 0 1.5px var(--gold-line); }
+.coach-offer .coach-bubble { align-self: stretch; text-align: left; }
+.coach-offer__acts { display: flex; flex-direction: column; gap: 8px; align-self: stretch; }
+.coach-offer__acts .btn { width: 100%; justify-content: center; }
+.coach-sample { display: flex; flex-direction: column; gap: 14px; margin-top: 8px; }
+.coach-bubble { cursor: pointer; }
+.toolbar--4.toolbar--icons { grid-template-columns: repeat(4, 1fr); }
