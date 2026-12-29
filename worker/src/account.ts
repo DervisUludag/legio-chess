@@ -182,7 +182,7 @@ export async function account(req: Request, env: AccountEnv, path: string[]): Pr
   if (req.method === "PUT") {
     const text = await req.text();
     if (text.length > MAX_DATA + 64) return json({ error: "too large" }, 413);
-    let body: { data?: unknown; version?: number; titles?: unknown };
+    let body: { data?: unknown; version?: number; titles?: unknown; soft?: boolean };
     try {
       body = JSON.parse(text);
     } catch {
@@ -201,7 +201,9 @@ export async function account(req: Request, env: AccountEnv, path: string[]): Pr
       .bind(id, data, now, body.version)
       .run();
     const row = await env.DB.prepare("SELECT data, version FROM progress WHERE user_id = ?").bind(id).first<{ data: string; version: number }>();
-    if (!res.meta.changes) return json({ conflict: true, data: JSON.parse(row!.data), version: row!.version }, 409);
+    // another device saved first: 409 for older apps; an app that says soft gets 200 + {conflict} (no console error
+    // for an ordinary merge)
+    if (!res.meta.changes) return json({ conflict: true, data: JSON.parse(row!.data), version: row!.version }, body.soft === true ? 200 : 409);
     // weekly board (self-reported): only increases count, the first save of an account counts nothing
     if (before) {
       const a = counts(JSON.parse(before.data));

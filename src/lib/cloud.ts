@@ -312,7 +312,7 @@ async function api(u: User, method: "GET" | "PUT", body?: unknown) {
     headers: { authorization: `Bearer ${await u.getIdToken()}`, "content-type": "application/json" },
     body: body ? JSON.stringify(body) : undefined,
   });
-  return { status: res.status, json: (await res.json()) as { data: Progress | null; version: number } };
+  return { status: res.status, json: (await res.json()) as { data: Progress | null; version: number; conflict?: boolean } };
 }
 
 /** Pull, merge with this device, write both ways; then save a few seconds after every change. */
@@ -343,18 +343,32 @@ function stopSync() {
   version = 0;
 }
 
-async function pushNow() {
-  const u = auth?.currentUser;
-  if (!u) return;
-  const p = readLocal();
-  if (lastPushed && same(p, lastPushed)) return;
-  await push(u, p);
-  set({ synced: Date.now() });
+// one save at a time from this device: two at once raced each other into a version conflict (a 409 in the console)
+let pushing: Promise<void> = Promise.resolve();
+function pushNow(): Promise<void> {
+  const run = async () => {
+    const u = auth?.currentUser;
+    if (!u) return;
+    const p = readLocal();
+    if (lastPushed && same(p, lastPushed)) return;
+    await push(u, p);
+    set({ synced: Date.now() });
+  };
+  const next = pushing.then(run, run);
+  pushing = next.catch(() => undefined);
+  return next;
 }
 
 async function push(u: User, p: Progress) {
   for (let i = 0; i < 3; i++) {
-    const r = await api(u, "PUT", { data: p, version, titles: titlesOf(p) });
+    const r = await api(u, "PUT", { data: p, version, titles: titlesOf(p), soft: true });
+    // a conflict comes back as 200 + {conflict} (soft): merge and try again, as for a 409
+    if (r.status === 200 && r.json?.conflict) {
+      version = r.json.version;
+      p = merge(p, r.json.data);
+      writeLocal(p);
+      continue;
+    }
     if (r.status === 200) {
       version = r.json.version;
       lastPushed = p;
