@@ -10,7 +10,8 @@ import { myAvatar } from "../lib/avatars";
 import { MoveList } from "./Play";
 
 import { fromFen } from "../lib/position";
-import { joinRoom, type RoomState } from "../lib/online";
+import { CLOCK_IDS, clockLabel, clockLeft, clockText, joinRoom, saveClock, type ClockId, type RoomState } from "../lib/online";
+import { Seg } from "./Ui";
 import { roomLink } from "../state";
 
 const COLOR = { w: "White", b: "Black" } as const;
@@ -23,13 +24,15 @@ const REASON: Record<string, string> = {
   "insufficient material": "Draw: insufficient material",
   "50-move rule": "Draw: 50-move rule",
   "move limit": "Draw: move limit",
+  timeout: "Time ran out",
+  "timeout vs insufficient material": "Draw: time ran out, but the other side can't mate",
 };
 
 /**
  * A game between two phones (?room=<code>). The server checks every move; this screen only shows
  * the position it reports, so both phones always agree.
  */
-export function Online({ code, onNewGame }: { code: string; onNewGame: () => void }) {
+export function Online({ code, onNewGame, onRoom }: { code: string; onNewGame: () => void; onRoom?: (code: string) => void }) {
   const [room, setRoom] = useState<RoomState | null>(null);
   const [status, setStatus] = useState<"connecting" | "open" | "reconnecting" | "gone">("connecting");
   const [note, setNote] = useState("");
@@ -38,11 +41,21 @@ export function Online({ code, onNewGame }: { code: string; onNewGame: () => voi
   const [copied, setCopied] = useState(false);
   const api = useRef<ReturnType<typeof joinRoom> | null>(null);
 
+  const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    const r = joinRoom(code, { state: setRoom, status: setStatus, note: setNote });
+    const r = joinRoom(code, { state: setRoom, status: setStatus, note: setNote, rematch: (c) => onRoom?.(c) });
     api.current = r;
     return () => r.close();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [code]);
+  // the clock ticks while one side's time runs (10 times a second under 10 s, else twice)
+  const running = room?.clock?.running && !room.result ? room.clock.running : null;
+  const lowNow = running && room?.clock ? clockLeft(room.clock, running, now) < 10_000 : false;
+  useEffect(() => {
+    if (!running) return;
+    const t = setInterval(() => setNow(Date.now()), lowNow ? 100 : 500);
+    return () => clearInterval(t);
+  }, [running, lowNow]);
 
   const link = roomLink(code);
   const copy = () =>
@@ -122,7 +135,10 @@ export function Online({ code, onNewGame }: { code: string; onNewGame: () => voi
     const winner = room?.result?.winner === c;
     const isYou = you === c;
     const tag = winner ? "Winner" : live && turn === c ? (isYou ? "Your move" : "To move") : room && you && !isYou && !waiting && !over && !room.online[c] ? "Offline" : undefined;
-    return { a: markOf(c) === "a", name: you ? (isYou ? "You" : "Friend") : COLOR[c], avatar: you && isYou ? myAvatar() : undefined, sub: you ? COLOR[c] : undefined, active: live && turn === c, tag, caps: room ? plateCaps(c, history, fromFen(game.fen())) : undefined };
+    const ck = room?.clock;
+    const left = ck ? clockLeft(ck, c, now) : 0;
+    const clock = ck ? { text: clockText(left), running: ck.running === c && !over, low: left < 20_000, label: `${isYou ? "Your" : you ? "Your friend's" : COLOR[c]} clock: ${clockText(left)}${left < 10_000 ? " seconds" : ""}` } : undefined;
+    return { a: markOf(c) === "a", name: you ? (isYou ? "You" : "Friend") : COLOR[c], avatar: you && isYou ? myAvatar() : undefined, sub: you ? COLOR[c] : undefined, active: live && turn === c, tag: ck && !winner ? undefined : tag, clock, caps: room ? plateCaps(c, history, fromFen(game.fen())) : undefined };
   };
   const bottom = you ?? "w";
 
@@ -166,6 +182,20 @@ export function Online({ code, onNewGame }: { code: string; onNewGame: () => voi
           <p className="dim">
             You play {you ? COLOR[you] : ""}. Code {code}.
           </p>
+          {you && !history.length ? (
+            <div className="clock-pick">
+              <span className="field-label">Clock (minutes + seconds a move)</span>
+              <Seg
+                label="Clock"
+                value={(room?.clock ? `${room.clock.base / 60000}+${room.clock.inc / 1000}` : "none") as ClockId}
+                onChange={(c: ClockId) => {
+                  saveClock(c);
+                  api.current?.setClock(c);
+                }}
+                options={CLOCK_IDS.map((c) => ({ id: c, label: clockLabel(c) }))}
+              />
+            </div>
+          ) : null}
         </div>
       ) : null}
 
@@ -209,7 +239,31 @@ export function Online({ code, onNewGame }: { code: string; onNewGame: () => voi
           </IconBtn>
         </div>
       ) : null}
-      {over ? (
+      {over && you && room?.rematch && room.rematch !== you ? (
+        <div className="rematch-box" role="alertdialog" aria-label="Rematch">
+          <p>
+            <SideFlag a={false} /> <b className="ink-b">Your friend</b> wants a rematch. Same settings, colours swapped.
+          </p>
+          <div className="actions">
+            <button type="button" className="btn btn--gold" onClick={() => api.current?.answerRematch(true)}>
+              Accept
+            </button>
+            <button type="button" className="btn" onClick={() => api.current?.answerRematch(false)}>
+              Decline
+            </button>
+          </div>
+        </div>
+      ) : null}
+      {over && you ? (
+        <div className="actions">
+          <button type="button" className="btn btn--primary" disabled={room?.rematch === you || status !== "open"} onClick={() => api.current?.offerRematch()}>
+            <span>{room?.rematch === you ? "Rematch offered…" : "Rematch"}</span> <span aria-hidden="true">↻</span>
+          </button>
+          <button type="button" className="btn" onClick={onNewGame}>
+            New game
+          </button>
+        </div>
+      ) : over ? (
         <button type="button" className="btn btn--primary" onClick={onNewGame}>
           <span>New game</span> <span aria-hidden="true">→</span>
         </button>

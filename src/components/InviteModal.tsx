@@ -45,7 +45,7 @@ export function InviteModal({ onRoom }: { onRoom: (code: string) => void }) {
           <SideFlag a={false} /> <b className="ink-b">{invite.name}</b> invites you to a game
         </h2>
         <p id="invite-desc" className="dim">
-          Normal chess, online. Colours are drawn at random. {left ? `${left} s to answer.` : ""}
+          Normal chess, online{invite.clock ? `, ${invite.clock} clock` : ""}. Colours are drawn at random. {left ? `${left} s to answer.` : ""}
         </p>
         {err?.id === invite.id ? <p className="note-line">{err.text}</p> : null}
         <div className="actions">

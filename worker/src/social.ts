@@ -7,7 +7,7 @@ import type { Hub } from "./hub";
 import { pubTitles, storeTitles, titlesFromSave } from "./titles";
 
 export type SocialEnv = AccountEnv & BoardEnv & { HUB: DurableObjectNamespace<Hub> };
-type MakeRoom = (fen: string | undefined, title: string, color: "w" | "b") => Promise<{ code: string; secret: string; seat: "w" | "b" } | null>;
+type MakeRoom = (fen: string | undefined, title: string, color: "w" | "b", clock?: string) => Promise<{ code: string; secret: string; seat: "w" | "b" } | null>;
 
 const json = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
@@ -265,14 +265,15 @@ export async function social(req: Request, env: SocialEnv, path: string[], makeR
     if (pending) return no(`You already invited ${other.username}. Wait for an answer.`, 429);
     const hour = await db.prepare("SELECT COUNT(*) AS n FROM invites WHERE from_id = ? AND at > ?").bind(id, now - 3600_000).first<{ n: number }>();
     if ((hour?.n ?? 0) >= 10) return no("That's 10 invites this hour. Try again later.", 429);
-    const room = await makeRoom(undefined, "Normal chess", Math.random() < 0.5 ? "w" : "b");
+    const clock = typeof body.clock === "string" && body.clock !== "none" ? body.clock : undefined;
+    const room = await makeRoom(undefined, "Normal chess", Math.random() < 0.5 ? "w" : "b", clock);
     if (!room) return json({ error: "busy, try again" }, 503);
     const inviteId = crypto.randomUUID();
     await db.batch([
       db.prepare("INSERT INTO invites (id, from_id, to_id, room, at, status) VALUES (?, ?, ?, ?, ?, 'pending')").bind(inviteId, id, other.id, room.code, now),
       db.prepare("DELETE FROM invites WHERE at < ?").bind(now - 86400_000),
     ]);
-    const delivered = await hub(env).deliver(other.id, { t: "invite", id: inviteId, name: profile.username, code: profile.friend_code, ttl: INVITE_TTL });
+    const delivered = await hub(env).deliver(other.id, { t: "invite", id: inviteId, name: profile.username, code: profile.friend_code, ttl: INVITE_TTL, clock: clock ?? null });
     return json({ id: inviteId, room: room.code, secret: room.secret, seat: room.seat, delivered, to: other.username });
   }
   return no("not found", 404);

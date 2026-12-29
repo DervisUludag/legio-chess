@@ -15,7 +15,33 @@ export type RoomState = {
   seats: { w: boolean; b: boolean };
   result: Result;
   drawOffer: Seat | null;
+  /** The optional clock: ms left per side as the server sent it, the side running; null = no clock. */
+  clock: ClockView | null;
+  /** After the end: the seat that offered a rematch. */
+  rematch: Seat | null;
 };
+export type ClockView = { base: number; inc: number; w: number; b: number; running: Seat | null; now: number; got?: number };
+
+/** The clocks a live friend game may have (minutes + increment seconds); "none" = no clock (default). */
+export const CLOCK_IDS = ["none", "3+2", "5+0", "10+0", "15+10"] as const;
+export type ClockId = (typeof CLOCK_IDS)[number];
+const CLOCK_KEY = "legio.clock";
+export const savedClock = (): ClockId => {
+  const v = localStorage.getItem(CLOCK_KEY) as ClockId | null;
+  return v && (CLOCK_IDS as readonly string[]).includes(v) ? v : "none";
+};
+export const saveClock = (c: ClockId) => localStorage.setItem(CLOCK_KEY, c);
+export const clockLabel = (c: ClockId) => (c === "none" ? "None" : c);
+/** Time left now for one side (counting down locally from when the state arrived). */
+export function clockLeft(c: ClockView, side: Seat, now = Date.now()): number {
+  return c.running === side ? Math.max(0, c[side] - (now - (c.got ?? now))) : c[side];
+}
+/** "4:59", "0:19", "9.4" (tenths under 10 s). */
+export function clockText(ms: number): string {
+  if (ms < 10_000) return (Math.max(0, ms) / 1000).toFixed(1);
+  const s = Math.ceil(ms / 1000);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
 
 const API = "/api";
 const KEY = "legio.rooms";
@@ -38,8 +64,8 @@ export function remember(code: string, secret: string, seat: Seat) {
 }
 export const mySeat = (code: string) => saved()[code] ?? null;
 
-export async function createRoom(fen: string, title: string, color: Seat | "random"): Promise<{ code: string; seat: Seat }> {
-  const res = await fetch(`${API}/room`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ fen, title, color }) });
+export async function createRoom(fen: string, title: string, color: Seat | "random", clock: ClockId = savedClock()): Promise<{ code: string; seat: Seat }> {
+  const res = await fetch(`${API}/room`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ fen, title, color, ...(clock !== "none" ? { clock } : {}) }) });
   if (!res.ok) throw new Error(`The game server answered ${res.status}.`);
   const r = (await res.json()) as { code: string; seat: Seat; secret: string };
   remember(r.code, r.secret, r.seat);
@@ -51,6 +77,8 @@ export type RoomEvents = {
   status: (s: "connecting" | "open" | "reconnecting" | "gone") => void;
   /** Draw offers, declines and rejected moves, as short notes for the status line. */
   note: (text: string) => void;
+  /** A rematch was accepted: the new room (this device's seat there is already remembered). */
+  rematch?: (code: string) => void;
 };
 
 /** A socket that reconnects (1 s, 2 s, 4 s … up to 15 s) and always resyncs the full state. */
@@ -63,6 +91,7 @@ export function joinRoom(code: string, on: RoomEvents) {
 
   const url = () => `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}${API}/room/${code}/ws`;
   const emit = () => state && on.state({ ...state, moves: [...state.moves] });
+  const stamp = (c: unknown) => (c ? { ...(c as ClockView), got: Date.now() } : null);
 
   const connect = () => {
     on.status(tries ? "reconnecting" : "connecting");
@@ -83,13 +112,14 @@ export function joinRoom(code: string, on: RoomEvents) {
       }
       if (m.t === "seat") remember(code, String(m.secret), m.seat as Seat);
       else if (m.t === "state" || m.t === "rejected") {
-        state = m as unknown as RoomState;
+        state = { ...(m as unknown as RoomState), clock: stamp(m.clock), rematch: (m.rematch as Seat | null) ?? null };
         if (m.t === "rejected") on.note("That move was not accepted. The board shows the real position.");
         emit();
       } else if (m.t === "move" && state) {
         if (state.moves.length === Number(m.ply) - 1) state.moves.push(String(m.uci));
         state.result = (m.result as Result) ?? null;
         state.drawOffer = null;
+        if (m.clock !== undefined) state.clock = stamp(m.clock);
         emit();
       } else if (m.t === "presence" && state) {
         state.online = m.online as RoomState["online"];
@@ -98,7 +128,18 @@ export function joinRoom(code: string, on: RoomEvents) {
       } else if (m.t === "end" && state) {
         state.result = m.result as Result;
         state.drawOffer = null;
+        if (m.clock !== undefined) state.clock = stamp(m.clock);
         emit();
+      } else if (m.t === "rematch-offer" && state) {
+        state.rematch = m.by as Seat;
+        emit();
+      } else if (m.t === "rematch-declined" && state) {
+        state.rematch = null;
+        on.note("The rematch was declined.");
+        emit();
+      } else if (m.t === "rematch") {
+        remember(String(m.code), String(m.secret), m.seat as Seat);
+        on.rematch?.(String(m.code));
       } else if (m.t === "draw-offer" && state) {
         state.drawOffer = m.by as Seat;
         emit();
@@ -137,6 +178,9 @@ export function joinRoom(code: string, on: RoomEvents) {
     resign: () => send({ t: "resign" }),
     offerDraw: () => send({ t: "draw-offer" }),
     answerDraw: (yes: boolean) => send({ t: "draw-answer", yes }),
+    setClock: (clock: ClockId) => send({ t: "clock", clock }),
+    offerRematch: () => send({ t: "rematch-offer" }),
+    answerRematch: (yes: boolean) => send({ t: "rematch-answer", yes }),
     close: () => {
       closed = true;
       clearTimeout(timer);

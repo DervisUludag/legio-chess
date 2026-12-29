@@ -23,7 +23,7 @@ export type DailyGame = {
   updated: number;
   ended: number | null;
 };
-export type DailyInvite = { id: string; from?: Who; to?: Who; days: number; expires: number };
+export type DailyInvite = { id: string; from?: Who; to?: Who; days: number; expires: number; rematchOf?: string | null };
 export type DailyData = {
   games: DailyGame[];
   incoming: DailyInvite[];
@@ -32,7 +32,7 @@ export type DailyData = {
   limits: { maxActive: number; maxPendingSent: number; inviteDays: number; keepDays: number; days: number[] };
   push: boolean;
 };
-export type IncomingNote = { id: string; name: string; days: number };
+export type IncomingNote = { id: string; name: string; days: number; rematch?: boolean };
 
 type State = { data: DailyData | null; failed: boolean; version: number; incoming: IncomingNote | null; askPush: boolean };
 let state: State = { data: null, failed: false, version: 0, incoming: null, askPush: false };
@@ -65,7 +65,7 @@ export function refreshDaily(): Promise<void> {
 }
 /** The presence socket's nudges (src/lib/social.ts). */
 export function dailyNudge(m: { t: string; id?: string; name?: string; days?: number }) {
-  if (m.t === "daily-invite" && m.id) set({ incoming: { id: m.id, name: String(m.name ?? "A friend"), days: Number(m.days) || 3 } });
+  if (m.t === "daily-invite" && m.id) set({ incoming: { id: m.id, name: String(m.name ?? "A friend"), days: Number(m.days) || 3, rematch: (m as { rematch?: boolean }).rematch === true } });
   set({ version: state.version + 1 });
   void refreshDaily();
 }
@@ -74,7 +74,8 @@ export const dismissIncoming = () => set({ incoming: null });
 export const askForPush = (on: boolean) => set({ askPush: on });
 export const clearDaily = () => set({ data: null, failed: false, incoming: null });
 
-export const dailyInvite = (code: string, days: number) => apiCall<{ id: string; to: string }>("daily/invite", "POST", { code, days }) as R<{ id: string; to: string }>;
+export const dailyInvite = (code: string, days: number, rematchOf?: string) =>
+  apiCall<{ id: string; to: string; rematch?: boolean }>("daily/invite", "POST", { code, days, ...(rematchOf ? { rematchOf } : {}) }) as R<{ id: string; to: string; rematch?: boolean }>;
 export const answerDaily = (id: string, accept: boolean) => apiCall<{ game?: string; you?: "w" | "b" }>("daily/invite/answer", "POST", { id, accept }) as R<{ game?: string; you?: "w" | "b" }>;
 export const cancelDaily = (id: string) => apiCall("daily/invite/cancel", "POST", { id }) as R<object>;
 export const getDailyGame = (id: string) => apiCall<DailyGame>(`daily/${id}`) as R<DailyGame>;

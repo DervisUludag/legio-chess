@@ -304,6 +304,7 @@ export default function App() {
           <Online
             key={room}
             code={room}
+            onRoom={(c) => setRoom(c)}
             onNewGame={() => {
               setRoom(null);
               openPlay("standard");

@@ -41,7 +41,7 @@ import {
   type Who,
 } from "../lib/daily";
 import { invite as liveInvite, type Friend } from "../lib/social";
-import { remember } from "../lib/online";
+import { CLOCK_IDS, clockLabel, remember, saveClock, savedClock, type ClockId } from "../lib/online";
 
 const COLOR = { w: "White", b: "Black" } as const;
 
@@ -150,7 +150,7 @@ export function DailySection({ onOpen }: { onOpen: (id: string) => void }) {
                 <span className="frow__name">
                   <b>{i.from?.username}</b>
                   <span className="name-rank">
-                    Invites you · {days(i.days)} · {left(i.expires)}
+                    {i.rematchOf ? "Rematch" : "Invites you"} · {days(i.days)} · {left(i.expires)}
                   </span>
                 </span>
                 <span className="frow__acts">
@@ -174,7 +174,7 @@ export function DailySection({ onOpen }: { onOpen: (id: string) => void }) {
                 <span className="frow__name">
                   <b>{i.to?.username}</b>
                   <span className="name-rank">
-                    You invited · {days(i.days)} · {left(i.expires)}
+                    {i.rematchOf ? "Rematch sent" : "You invited"} · {days(i.days)} · {left(i.expires)}
                   </span>
                 </span>
                 <span className="frow__acts">
@@ -242,6 +242,11 @@ export function InviteSheet({ friend, online, onClose, onRoom, onOpenDaily, onLi
   const { data } = useDaily();
   const [mode, setMode] = useState<"live" | "daily">(online ? "live" : "daily");
   const [days, setDays] = useState(3);
+  const [clock, setClockState] = useState<ClockId>(savedClock);
+  const setClock = (c: ClockId) => {
+    setClockState(c);
+    saveClock(c);
+  };
   const [err, setErr] = useState<{ text: string; limit?: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const first = useRef<HTMLButtonElement>(null);
@@ -266,7 +271,7 @@ export function InviteSheet({ friend, online, onClose, onRoom, onOpenDaily, onLi
     setBusy(true);
     setErr(null);
     if (mode === "live") {
-      const r = await liveInvite(friend.code);
+      const r = await liveInvite(friend.code, clock);
       setBusy(false);
       if (r.ok) {
         remember(r.data.room, r.data.secret, r.data.seat);
@@ -311,6 +316,12 @@ export function InviteSheet({ friend, online, onClose, onRoom, onOpenDaily, onLi
             <span className="mode-opt__note">Even if they're away</span>
           </button>
         </div>
+        {mode === "live" ? (
+          <>
+            <span className="field-label">Clock (minutes + seconds a move)</span>
+            <Seg label="Clock" value={clock} onChange={setClock} options={CLOCK_IDS.map((c) => ({ id: c, label: clockLabel(c) }))} />
+          </>
+        ) : null}
         {mode === "daily" ? (
           <>
             <span className="field-label">Time for each move</span>
@@ -330,7 +341,7 @@ export function InviteSheet({ friend, online, onClose, onRoom, onOpenDaily, onLi
         ) : err ? (
           <p className="note-line">{err.text}</p>
         ) : (
-          <p className="dim">Normal chess, online. Colours are drawn at random.</p>
+          <p className="dim">Normal chess, online. Colours are drawn at random. {clock === "none" ? "No clock." : `Each side has ${clock.split("+")[0]} minutes${clock.endsWith("+0") ? "" : `, plus ${clock.split("+")[1]} seconds a move`}; out of time loses.`}</p>
         )}
         <div className="actions">
           <button type="button" className="btn btn--primary" disabled={busy || Boolean(limit)} onClick={() => void send()}>
@@ -382,10 +393,10 @@ export function DailyIncoming({ onOpen }: { onOpen: (id: string) => void }) {
     <div className="modal modal--sheet invite-modal">
       <div className="modal__body" role="alertdialog" aria-modal="true" aria-labelledby="din-h" aria-describedby="din-d">
         <h2 id="din-h" className="invite-modal__title">
-          <SideFlag a={false} /> <b className="ink-b">{incoming.name}</b> invites you to a Daily game
+          <SideFlag a={false} /> <b className="ink-b">{incoming.name}</b> {incoming.rematch ? "wants a rematch" : "invites you to a Daily game"}
         </h2>
         <p id="din-d" className="dim">
-          {incoming.days} {incoming.days === 1 ? "day" : "days"} for each move. Colours are drawn at random. The invite is open for 7 days.
+          {incoming.rematch ? "A Daily game, colours swapped" : "A Daily game"}: {incoming.days} {incoming.days === 1 ? "day" : "days"} for each move.{incoming.rematch ? "" : " Colours are drawn at random."} The invite is open for 7 days.
         </p>
         {err ? <p className="note-line">{err}</p> : null}
         <div className="actions">
@@ -529,6 +540,7 @@ export function DailyGameView({ id, onBack }: { id: string; onBack: () => void }
   const [pending, setPending] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState(false);
+  const [rematch, setRematch] = useState<{ ok: boolean; text: string } | null>(null);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 30_000);
@@ -722,9 +734,32 @@ export function DailyGameView({ id, onBack }: { id: string; onBack: () => void }
         </button>
       ) : null}
       {over ? (
-        <button type="button" className="btn btn--primary" onClick={onBack}>
-          <span>Back to Daily games</span> <span aria-hidden="true">→</span>
-        </button>
+        <>
+          {rematch ? (
+            <p className={rematch.ok ? "verdict verdict--ok" : "note-line"} role="status">
+              {rematch.text}
+            </p>
+          ) : null}
+          <div className="actions">
+            <button
+              type="button"
+              className="btn btn--primary"
+              disabled={busy || rematch?.ok === true}
+              onClick={async () => {
+                setBusy(true);
+                const r = await dailyInvite(g.opp.code, g.days, g.id);
+                setBusy(false);
+                setRematch(r.ok ? { ok: true, text: `Rematch sent to ${g.opp.username}: colours swapped, ${g.days} ${g.days === 1 ? "day" : "days"} a move. They have 7 days to accept.` } : { ok: false, text: r.data.error ?? "Couldn't send the rematch." });
+                void refreshDaily();
+              }}
+            >
+              <span>{rematch?.ok ? "Rematch sent" : "Rematch"}</span> <span aria-hidden="true">↻</span>
+            </button>
+            <button type="button" className="btn" onClick={onBack}>
+              Back to Daily games
+            </button>
+          </div>
+        </>
       ) : null}
       {g.moves.length ? <MoveList san={game.history()} /> : null}
       <p className="dim">Promotions become a queen. Daily games are checked by our server and kept until 30 days after they end. They give no XP; wins count on the boards.</p>

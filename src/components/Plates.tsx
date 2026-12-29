@@ -26,9 +26,11 @@ export type PlateInfo = {
   caps?: PlateCaps;
   /** The player's avatar (in the side's ring colour) in place of the flag; undefined = the flag (bots, armies). */
   avatar?: string | null;
+  /** A game clock: the time shown ("4:59", "9.4"), running (this side's clock is going), low (under 20 s). */
+  clock?: { text: string; running: boolean; low: boolean; label: string };
 };
 
-export function PlayerPlate({ a, name, sub, active, tag, mark, caps, avatar, pos }: PlateInfo & { pos: "top" | "bottom" }) {
+export function PlayerPlate({ a, name, sub, active, tag, mark, caps, avatar, clock, pos }: PlateInfo & { pos: "top" | "bottom" }) {
   return (
     <div className={`plate plate--${a ? "a" : "b"} plate--${pos}${active ? " plate--on" : ""}`}>
       <div className="plate__body">
@@ -43,6 +45,11 @@ export function PlayerPlate({ a, name, sub, active, tag, mark, caps, avatar, pos
           </span>
         ) : null}
         {tag ? <span className="plate__tag">{tag}</span> : null}
+        {clock ? (
+          <span className={`plate__clock${clock.running ? " plate__clock--run" : ""}${clock.low ? " plate__clock--low" : ""}`} role="timer" aria-label={clock.label}>
+            {clock.text}
+          </span>
+        ) : null}
       </div>
     </div>
   );

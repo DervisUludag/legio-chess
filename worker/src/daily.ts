@@ -205,17 +205,17 @@ export async function daily(req: Request, env: DailyEnv, path: string[]): Promis
   if (route === "" && req.method === "GET") {
     const games = await myGames(env, id);
     const incoming = (
-      await db.prepare("SELECT id, from_id, days, at FROM daily_invites WHERE to_id = ? AND status = 'pending' AND at > ? ORDER BY at DESC").bind(id, liveInvite(now)).all<{ id: string; from_id: string; days: number; at: number }>()
+      await db.prepare("SELECT id, from_id, days, at, rematch_of FROM daily_invites WHERE to_id = ? AND status = 'pending' AND at > ? ORDER BY at DESC").bind(id, liveInvite(now)).all<{ id: string; from_id: string; days: number; at: number; rematch_of: string | null }>()
     ).results;
     const outgoing = (
-      await db.prepare("SELECT id, to_id, days, at FROM daily_invites WHERE from_id = ? AND status = 'pending' AND at > ? ORDER BY at DESC").bind(id, liveInvite(now)).all<{ id: string; to_id: string; days: number; at: number }>()
+      await db.prepare("SELECT id, to_id, days, at, rematch_of FROM daily_invites WHERE from_id = ? AND status = 'pending' AND at > ? ORDER BY at DESC").bind(id, liveInvite(now)).all<{ id: string; to_id: string; days: number; at: number; rematch_of: string | null }>()
     ).results;
     const names = await profiles(db, [...games.flatMap((g) => [g.white_id, g.black_id]), ...incoming.map((i) => i.from_id), ...outgoing.map((i) => i.to_id)]);
     const out = games.map((g) => gameOut(g, id, names));
     return json({
       games: out,
-      incoming: incoming.map((i) => ({ id: i.id, from: pubProf(names.get(i.from_id)), days: i.days, expires: i.at + DAILY.inviteDays * DAY })),
-      outgoing: outgoing.map((i) => ({ id: i.id, to: pubProf(names.get(i.to_id)), days: i.days, expires: i.at + DAILY.inviteDays * DAY })),
+      incoming: incoming.map((i) => ({ id: i.id, from: pubProf(names.get(i.from_id)), days: i.days, expires: i.at + DAILY.inviteDays * DAY, rematchOf: i.rematch_of })),
+      outgoing: outgoing.map((i) => ({ id: i.id, to: pubProf(names.get(i.to_id)), days: i.days, expires: i.at + DAILY.inviteDays * DAY, rematchOf: i.rematch_of })),
       yourMove: out.filter((g) => g.status === "active" && g.turn === g.you).length,
       limits: { maxActive: DAILY.maxActive, maxPendingSent: DAILY.maxPendingSent, inviteDays: DAILY.inviteDays, keepDays: DAILY.keepDays, days: DAILY.days },
       push: pushReady(env),
@@ -268,15 +268,28 @@ export async function daily(req: Request, env: DailyEnv, path: string[]): Promis
       return no(`You and ${other.username} already have a Daily game${pendingPair ? " invite" : ""}. ${pendingPair ? "Wait for the answer." : "Finish it to start another."}`, 429, { limit: "pair" });
     const sent = await db.prepare("SELECT COUNT(*) AS n FROM daily_invites WHERE from_id = ? AND status = 'pending' AND at > ?").bind(id, liveInvite(now)).first<{ n: number }>();
     if ((sent?.n ?? 0) >= DAILY.maxPendingSent) return no(`You have ${DAILY.maxPendingSent} invites waiting for an answer. Cancel one or wait for an answer.`, 429, { limit: "sent" });
+    // a rematch: from an ended game of this pair, colours swapped
+    let rematchOf: string | null = null;
+    let fromColour: "w" | "b" | null = null;
+    if (typeof body.rematchOf === "string") {
+      const old = await db
+        .prepare("SELECT white_id, black_id FROM daily_games WHERE id = ? AND status = 'over' AND ((white_id = ?2 AND black_id = ?3) OR (white_id = ?3 AND black_id = ?2))")
+        .bind(body.rematchOf, id, other.id)
+        .first<{ white_id: string; black_id: string }>();
+      if (old) {
+        rematchOf = String(body.rematchOf);
+        fromColour = old.white_id === id ? "b" : "w";
+      }
+    }
     const inv = crypto.randomUUID();
-    await db.prepare("INSERT INTO daily_invites (id, from_id, to_id, days, at, status) VALUES (?, ?, ?, ?, ?, 'pending')").bind(inv, id, other.id, days, now).run();
-    await hub(env).deliver(other.id, { t: "daily-invite", id: inv, name: profile.username, days });
-    await pushTo(env, other.id, { title: "A Daily game", body: `${profile.username} invites you to a Daily game (${days} ${days === 1 ? "day" : "days"} a move).`, url: "/?view=friends", tag: `daily-inv-${inv}` });
-    return json({ id: inv, to: other.username });
+    await db.prepare("INSERT INTO daily_invites (id, from_id, to_id, days, at, status, rematch_of, from_colour) VALUES (?, ?, ?, ?, ?, 'pending', ?, ?)").bind(inv, id, other.id, days, now, rematchOf, fromColour).run();
+    await hub(env).deliver(other.id, { t: "daily-invite", id: inv, name: profile.username, days, rematch: Boolean(rematchOf) });
+    await pushTo(env, other.id, { title: rematchOf ? "Rematch?" : "A Daily game", body: rematchOf ? `${profile.username} wants a rematch (Daily, ${days} ${days === 1 ? "day" : "days"} a move).` : `${profile.username} invites you to a Daily game (${days} ${days === 1 ? "day" : "days"} a move).`, url: "/?view=friends", tag: `daily-inv-${inv}` });
+    return json({ id: inv, to: other.username, rematch: Boolean(rematchOf) });
   }
 
   if (route === "invite/answer") {
-    const inv = await db.prepare("SELECT * FROM daily_invites WHERE id = ? AND to_id = ?").bind(String(body.id ?? ""), id).first<{ id: string; from_id: string; days: number; at: number; status: string }>();
+    const inv = await db.prepare("SELECT * FROM daily_invites WHERE id = ? AND to_id = ?").bind(String(body.id ?? ""), id).first<{ id: string; from_id: string; days: number; at: number; status: string; from_colour: "w" | "b" | null }>();
     if (!inv || inv.status !== "pending" || inv.at <= liveInvite(now)) return no("This invite is no longer open.", 410);
     if (body.accept !== true) {
       await db.prepare("UPDATE daily_invites SET status = 'declined' WHERE id = ?").bind(inv.id).run();
@@ -290,7 +303,8 @@ export async function daily(req: Request, env: DailyEnv, path: string[]): Promis
     if ((await activeCount(db, inv.from_id)) >= DAILY.maxActive) return no(`${from} has ${DAILY.maxActive} games going right now. Try again when one ends.`, 429, { limit: "theirs" });
     if ((await pairActive(db, id, inv.from_id)) >= DAILY.maxPerPair) return no(`You and ${from} already have a Daily game. Finish it to start another.`, 429, { limit: "pair" });
     const gid = crypto.randomUUID();
-    const white = Math.random() < 0.5 ? id : inv.from_id;
+    // a rematch keeps the swapped colours; otherwise they are drawn
+    const white = inv.from_colour === "w" ? inv.from_id : inv.from_colour === "b" ? id : Math.random() < 0.5 ? id : inv.from_id;
     const black = white === id ? inv.from_id : id;
     const start = new Chess().fen();
     const claim = await db.prepare("UPDATE daily_invites SET status = 'accepted', game_id = ? WHERE id = ? AND status = 'pending'").bind(gid, inv.id).run();

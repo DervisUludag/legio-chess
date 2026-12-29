@@ -11,7 +11,7 @@ import type { Titled } from "../components/NameTitle";
 export type Friend = { username: string; code: string; online?: boolean } & Titled;
 export type FriendsData = { me: Friend; friends: Friend[]; incoming: Friend[]; outgoing: Friend[]; blocked: Friend[] };
 export type BoardRow = { username: string; code: string; me: boolean; xp: number; puzzles: number; wins: number } & Titled;
-export type Invite = { id: string; name: string; code: string; until: number };
+export type Invite = { id: string; name: string; code: string; until: number; clock?: string | null };
 
 type SocialState = {
   online: string[];
@@ -71,7 +71,7 @@ function open() {
     else if (m.t === "friends-changed") set({ online: m.codes ?? [], version: state.version + 1 });
     else if (m.t === "presence" && m.code) set({ online: m.on ? [...new Set([...state.online, m.code])] : state.online.filter((c) => c !== m.code) });
     else if (m.t === "request") set({ version: state.version + 1, note: `${m.name} sent you a friend request.` });
-    else if (m.t === "invite" && m.id) set({ invite: { id: m.id, name: String(m.name), code: String(m.code), until: Date.now() + (m.ttl ?? 120_000) } });
+    else if (m.t === "invite" && m.id) set({ invite: { id: m.id, name: String(m.name), code: String(m.code), until: Date.now() + (m.ttl ?? 120_000), clock: (m as { clock?: string | null }).clock ?? null } });
     else if (m.t === "invite-answer") set({ note: m.accept ? `${m.name} accepted. The game is starting.` : `${m.name} declined the invite.` });
     else if (m.t === "daily" || m.t === "daily-invite") dailyNudge(m as { t: string; id?: string; name?: string; days?: number });
     else if (m.t === "denied") want = false;
@@ -119,8 +119,8 @@ export const sendRequest = (code: string) => apiCall<{ sent?: boolean; friends?:
 export const respond = (code: string, accept: boolean) => apiCall("social/respond", "POST", { code, accept }) as R<object>;
 export const friendAction = (what: "remove" | "block" | "unblock", code: string) => apiCall(`social/${what}`, "POST", { code }) as R<object>;
 export const report = (code: string, reason: string, note: string) => apiCall("social/report", "POST", { code, reason, note }) as R<object>;
-export const invite = (code: string) =>
-  apiCall<{ id: string; room: string; secret: string; seat: "w" | "b"; offline?: boolean; to?: string }>("social/invite", "POST", { code }) as R<{
+export const invite = (code: string, clock?: string) =>
+  apiCall<{ id: string; room: string; secret: string; seat: "w" | "b"; offline?: boolean; to?: string }>("social/invite", "POST", { code, ...(clock && clock !== "none" ? { clock } : {}) }) as R<{
     id: string;
     room: string;
     secret: string;

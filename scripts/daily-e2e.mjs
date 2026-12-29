@@ -205,6 +205,18 @@ try {
   await K.waitForSelector(".status--end:has-text('Draw agreed')");
   ok(d1(`SELECT status, reason FROM daily_games WHERE id = '${gid}'`)[0].reason === "agreement", "draw agreed on the server");
   await K.shot("11-board-draw-agreed");
+  // the Daily rematch from the ended screen: an invite with colours swapped; the friend sees "wants a rematch"
+  await K.getByRole("button", { name: /^Rematch/ }).click();
+  await K.waitForSelector(".verdict--ok:has-text('Rematch sent')");
+  ok(true, "Daily rematch sent from the ended game");
+  await K.shot("11b-daily-rematch-sent");
+  await W.goto(`${BASE}/?view=friends`);
+  await W.waitForSelector(".invite-modal:has-text('wants a rematch'), #daily-games:has-text('Rematch')", { timeout: 10000 });
+  ok(await W.locator("#daily-games", { hasText: "Rematch" }).count(), "the friend's list shows the rematch invite");
+  await W.shot("11c-daily-rematch-received", "#daily-games");
+  if (await W.locator(".invite-modal").count()) await W.getByRole("button", { name: "Not now" }).click();
+  // decline it so the pair is free again for the checks below
+  await W.locator("#daily-games .frow", { hasText: "Rematch" }).getByRole("button", { name: "Decline" }).click();
 
   // 8. offline: the strip, Friends and Legion calm, Play still works
   await A.ctx.setOffline(true);
