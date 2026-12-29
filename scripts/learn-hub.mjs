@@ -1,7 +1,7 @@
 // Learn hub (Derviş, option A, 28 Dec 2026): [ March ][ Puzzles ][ Lessons ] at the top of Learn. Checks: the
 // section is remembered across visits; ?view=learn&sec=… and the old ?view=puzzles open the right section; the drawer
 // rows (Signifer's March, Puzzles) and Home's Daily Puzzle card deep-link; every old lesson opens with its content
-// (the six lessons, the tactics practice) and the Explained cards show "coming soon" without a URL; 13 themes at 360
+// (the seven lessons incl. en passant, the tactics practice) and the Explained cards show "coming soon" without a URL; 13 themes at 360
 // and 390: no horizontal overflow, controls ≥ 44 px. Shots of each section: Dark, Light, Legion wood at 360.
 //   BASE=http://localhost:4173 OUT=… node scripts/learn-hub.mjs
 import { mkdirSync } from "node:fs";
@@ -103,7 +103,7 @@ const layout = (p) =>
 {
   const { ctx, p } = await open("dark", 390, "/?view=learn&sec=lessons");
   const rows = await p.$$eval(".learn--lessons .badge-row strong", (els) => els.map((e) => e.textContent.trim()));
-  expect(rows.length === 6, `lessons: ${rows.length}`);
+  expect(rows.length === 7, `lessons: ${rows.length}`);
   const want = {
     "How the pieces move": ["Knight:", "reaches"],
     Castling: ["FIDE Laws of Chess", "Only the king's squares count"],
@@ -111,13 +111,16 @@ const layout = (p) =>
     "Piece values: classic vs Kaufman": ["Kaufman 1999", "CHS-007", "Chess Life, March 1999"],
     "Stockfish: depth and eval": ["561,898", "Stockfish 15.1"],
     "Tactics: fork, pin, skewer, discovery": ["A fork attacks", "Next puzzle"],
+    "En passant": ["as if it had moved only one square", "FIDE Laws of Chess"],
   };
+  // lessons with a short of their own (en passant has none yet)
+  const noShort = new Set(["En passant"]);
   for (const t of rows) {
     await p.locator(".learn--lessons .badge-row", { hasText: t }).click();
     await p.waitForTimeout(250);
     const text = await p.$eval("main .view", (e) => e.textContent);
     for (const w of want[t] ?? ["??"]) expect(text.includes(w), `lesson "${t}": "${w}" missing`);
-    expect(/coming soon|Watch the short/.test(text), `lesson "${t}": no short line`);
+    if (!noShort.has(t)) expect(/coming soon|Watch the short/.test(text), `lesson "${t}": no short line`);
     if (t.startsWith("Tactics")) {
       // solve the first puzzle (Nc7+): the explanation and the Stockfish check show
       await p.locator('.board [aria-label^="b5"]').first().click();
