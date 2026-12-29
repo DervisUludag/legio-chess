@@ -221,17 +221,28 @@ export function Play({ battle, startFrom: initialStart, resume = false, autostar
   const coachMode = useCoachMode();
   const coach = useRef<Coach | null>(null);
   const judged = useRef(uci.length);
+  // bumped on an undo or a new game: a verdict that arrives after that is dropped (the bot's reply is not a reason:
+  // on a first visit the coach's engine still downloads while the bot has answered, legiochess.com 28 Dec 2026)
+  const coachGame = useRef(0);
   const [verdict, setVerdict] = useState<Verdict | null>(null);
   const dismissVerdict = useCallback(() => setVerdict(null), []);
   const [coachOpen, setCoachOpen] = useState(false);
   const [offer, setOffer] = useState(false);
-  useEffect(() => () => coach.current?.dispose(), []);
+  useEffect(
+    () => () => {
+      coach.current?.dispose();
+      coach.current = null;
+    },
+    [],
+  );
   useEffect(() => {
     const n = uci.length;
     const prev = judged.current;
     judged.current = n;
     if (n <= prev) {
-      // an undo or a new game: nothing to say about it
+      // an undo or a new game: nothing to say about it, and nothing still on its way may show
+      coachGame.current++;
+      setVerdict(null);
       if (n === 0) coach.current?.reset();
       return;
     }
@@ -241,11 +252,10 @@ export function Play({ battle, startFrom: initialStart, resume = false, autostar
     for (const u of uci.slice(0, -1)) before.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] });
     if (before.turn() !== side) return;
     coach.current ??= new Coach();
-    let live = true;
-    void coach.current.judge(startFen, uci.slice(0, -1), uci[n - 1]).then((v) => live && v && setVerdict(v));
-    return () => {
-      live = false;
-    };
+    const game = coachGame.current;
+    void coach.current.judge(startFen, uci.slice(0, -1), uci[n - 1]).then((v) => {
+      if (v && game === coachGame.current && coach.current) setVerdict(v);
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [uci.length]);
   // the one-time offer, after the first finished game against the computer

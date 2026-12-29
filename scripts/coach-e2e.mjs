@@ -22,8 +22,17 @@ const BRILLIANT = "5r1k/pp2b1pp/7N/3Q4/8/8/1q3PPP/6K1";
 // the queen is attacked by the knight; Qd5?? drops it to the pawn
 const BLUNDER = "4k3/8/2n1p3/8/3Q4/8/8/4K3";
 
+// as on a first visit to legiochess.com: the coach's own engine is still downloading when the bot has already
+// answered (no service worker, and the engine files slow once the game has started)
+const SLOW = process.env.SLOW_ENGINE !== "0";
 async function open(seed, w = 390, h = 844) {
-  const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, serviceWorkers: SLOW ? "block" : "allow" });
+  ctx.slow = false;
+  if (SLOW)
+    await ctx.route("**/engine/**", async (r) => {
+      if (ctx.slow) await new Promise((res) => setTimeout(res, 3000));
+      await r.continue();
+    });
   await ctx.route((u) => /(^|\.)(googleapis|firebaseapp)\.com$/.test(u.hostname), (r) => r.abort());
   await ctx.addInitScript((s) => {
     if (sessionStorage.getItem("seeded")) return;
@@ -51,6 +60,8 @@ const start = async (p, fen, friend = false) => {
   await p.getByRole("button", { name: friend ? /Play a friend · same phone/ : /Start the game/ }).click();
   await p.waitForSelector(".board--interactive");
   await p.waitForTimeout(300);
+  // the bot's engine is loaded; from now on (the coach's engine) the files come slowly
+  p.ctx.slow = true;
 };
 // (after the 0.22 s fade-in, so the screenshots show it settled)
 const bubble = (p, ms = 15000) => p.waitForSelector(".coach-bubble:not(.coach-bubble--sample)", { timeout: ms }).then(async (e) => (await p.waitForTimeout(450), { kind: await e.$eval(".coach-bubble__kind", (x) => x.textContent), text: await e.$eval(".coach-bubble__text", (x) => x.textContent) }));
