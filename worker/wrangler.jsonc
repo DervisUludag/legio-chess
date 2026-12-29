@@ -19,8 +19,9 @@
   "d1_databases": [{ "binding": "DB", "database_name": "legio", "database_id": "540b5054-31b9-4adc-8bfe-c6b4381a111f", "migrations_dir": "migrations" }],
   // The Firebase project whose ID tokens we accept (public, not a secret).
   "vars": { "FIREBASE_PROJECT_ID": "legio-chess" },
-  // daily clean-up of old social rows (retention in public/privacy.html); Cron Triggers are free
-  "triggers": { "crons": ["17 3 * * *"] },
+  // daily clean-up of old social rows (retention in public/privacy.html), and hourly the Daily games' clocks
+  // (timeouts, the 12-hour note); Cron Triggers are free
+  "triggers": { "crons": ["17 3 * * *", "41 * * * *"] },
   // Production: served at legiochess.com/api/* (needs Zone › Workers Routes › Edit on the token).
   "routes": [{ "pattern": "legiochess.com/api/*", "zone_name": "legiochess.com" }],
   "workers_dev": false

@@ -1,0 +1,422 @@
+// Daily (correspondence) games between friends (CC / Derviş, 28 Dec 2026). The game lives in D1, not in a room:
+// either player may be away for days. Every move is checked here with chess.js (a player's own game, their turn,
+// the game open, a legal move, the ply they saw); the side to move loses when move_deadline passes (settled when
+// the game is read, and by the hourly cron). Results go to online_results through recordGame, with the same
+// anti-farm rules as live online games; Daily games give no XP. Notes: Web Push (src/push.ts) to the player whose
+// turn it is, and a live nudge on the presence socket.
+import { Chess } from "chess.js";
+import { caller, type AccountEnv } from "./account";
+import { recordGame, type BoardEnv } from "./global";
+import type { Hub } from "./hub";
+import { okEndpoint, pushReady, pushTo, type PushEnv } from "./push";
+import { pubTitles } from "./titles";
+
+export type DailyEnv = AccountEnv & BoardEnv & PushEnv & { HUB: DurableObjectNamespace<Hub> };
+
+/** The limits in one place (raise maxActive to 10 later here). */
+export const DAILY = {
+  maxActive: 5,
+  maxPerPair: 1,
+  maxPendingSent: 5,
+  inviteDays: 7,
+  keepDays: 30,
+  warnHours: 12,
+  days: [1, 3, 7],
+  /** rate limits per player */
+  movesPerMinute: 30,
+  invitesPerHour: 20,
+  actionsPerMinute: 30,
+  maxPlies: 600,
+  maxDevices: 5,
+} as const;
+const DAY = 86400_000;
+
+const json = (data: unknown, status = 200) =>
+  new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+/** An ordinary refusal for the player to read: HTTP 200 + {error, code} (as in social.ts). */
+const no = (error: string, code: number, extra: Record<string, unknown> = {}) => json({ error, code, ...extra });
+const hub = (env: DailyEnv) => env.HUB.get(env.HUB.idFromName("hub"));
+const pair = (x: string, y: string) => (x < y ? [x, y] : [y, x]);
+
+type GameRow = {
+  id: string;
+  white_id: string;
+  black_id: string;
+  start_fen: string;
+  moves: string;
+  plies: number;
+  fen: string;
+  turn: "w" | "b";
+  days: number;
+  move_deadline: number;
+  status: "active" | "over";
+  winner: "w" | "b" | null;
+  reason: string | null;
+  draw_offer: "w" | "b" | null;
+  warned: number;
+  created_at: number;
+  updated_at: number;
+  ended_at: number | null;
+};
+type Prof = { id: string; username: string; code: string; aquilifer: number; rank_name: string | null };
+
+/** Counts one hit against a per-player window; false when the window is full. */
+export async function allow(db: D1Database, key: string, max: number, windowMs: number): Promise<boolean> {
+  const now = Date.now();
+  const row = await db
+    .prepare(
+      `INSERT INTO rate_limits (key, n, reset) VALUES (?1, 1, ?2) ON CONFLICT(key) DO UPDATE SET
+       n = CASE WHEN reset < ?3 THEN 1 ELSE n + 1 END, reset = CASE WHEN reset < ?3 THEN ?2 ELSE reset END RETURNING n`,
+    )
+    .bind(key, now + windowMs, now)
+    .first<{ n: number }>();
+  return (row?.n ?? 0) <= max;
+}
+
+async function profiles(db: D1Database, ids: string[]): Promise<Map<string, Prof>> {
+  if (!ids.length) return new Map();
+  const uniq = [...new Set(ids)];
+  const rows = (
+    await db
+      .prepare(`SELECT user_id AS id, username, friend_code AS code, aquilifer, rank_name FROM profiles WHERE user_id IN (${uniq.map(() => "?").join(",")})`)
+      .bind(...uniq)
+      .all<Prof>()
+  ).results;
+  return new Map(rows.map((r) => [r.id, r]));
+}
+const pubProf = (p: Prof | undefined) => (p ? { username: p.username, code: p.code, ...pubTitles(p) } : { username: "A former player", code: "" });
+
+async function friendsOk(db: D1Database, x: string, y: string) {
+  const [a, b] = pair(x, y);
+  const f = await db.prepare("SELECT 1 FROM friendships WHERE a = ? AND b = ?").bind(a, b).first();
+  const bl = await db.prepare("SELECT 1 FROM blocks WHERE (blocker = ?1 AND blocked = ?2) OR (blocker = ?2 AND blocked = ?1)").bind(x, y).first();
+  return Boolean(f) && !bl;
+}
+const activeCount = async (db: D1Database, id: string) =>
+  (await db.prepare("SELECT COUNT(*) AS n FROM daily_games WHERE status = 'active' AND (white_id = ?1 OR black_id = ?1)").bind(id).first<{ n: number }>())?.n ?? 0;
+const pairActive = async (db: D1Database, x: string, y: string) =>
+  (await db
+    .prepare("SELECT COUNT(*) AS n FROM daily_games WHERE status = 'active' AND ((white_id = ?1 AND black_id = ?2) OR (white_id = ?2 AND black_id = ?1))")
+    .bind(x, y)
+    .first<{ n: number }>())?.n ?? 0;
+const liveInvite = (now: number) => now - DAILY.inviteDays * DAY;
+
+/** The game replayed from its start (null if the stored moves no longer replay, which should never happen). */
+function replay(g: GameRow): Chess | null {
+  try {
+    const c = new Chess(g.start_fen);
+    for (const m of g.moves ? g.moves.split(" ") : []) c.move({ from: m.slice(0, 2), to: m.slice(2, 4), promotion: m[4] });
+    return c;
+  } catch {
+    return null;
+  }
+}
+
+/** Ends a game once (status 'active' → 'over'), records it for the boards and notes both players. */
+async function finish(env: DailyEnv, g: GameRow, winner: "w" | "b" | null, reason: string, extra: { moves?: string; plies?: number; fen?: string; turn?: string } = {}) {
+  const now = Date.now();
+  const r = await env.DB.prepare(
+    `UPDATE daily_games SET status = 'over', winner = ?, reason = ?, draw_offer = NULL, ended_at = ?, updated_at = ?,
+     moves = COALESCE(?, moves), plies = COALESCE(?, plies), fen = COALESCE(?, fen), turn = COALESCE(?, turn)
+     WHERE id = ? AND status = 'active' AND plies = ?`,
+  )
+    .bind(winner, reason, now, now, extra.moves ?? null, extra.plies ?? null, extra.fen ?? null, extra.turn ?? null, g.id, g.plies)
+    .run();
+  if (!r.meta.changes) return false;
+  try {
+    await recordGame(env, { room: `daily-${g.id}`, w: g.white_id, b: g.black_id, winner, reason, plies: extra.plies ?? g.plies });
+  } catch {
+    /* the board misses one game; the game is fine */
+  }
+  return true;
+}
+
+/** The side to move ran out of time: settle it now (on read and in the cron). */
+async function settle(env: DailyEnv, g: GameRow): Promise<GameRow> {
+  if (g.status !== "active" || Date.now() <= g.move_deadline) return g;
+  const winner = g.turn === "w" ? "b" : "w";
+  if (await finish(env, g, winner, "timeout")) {
+    const names = await profiles(env.DB, [g.white_id, g.black_id]);
+    const loser = g.turn === "w" ? g.white_id : g.black_id;
+    const won = g.turn === "w" ? g.black_id : g.white_id;
+    const url = `/?view=daily&game=${g.id}`;
+    await pushTo(env, loser, { title: "Time ran out", body: `Your Daily game with ${names.get(won)?.username ?? "your friend"} ended: you ran out of time.`, url, tag: `daily-${g.id}` });
+    await pushTo(env, won, { title: "You won on time", body: `${names.get(loser)?.username ?? "Your friend"} ran out of time in your Daily game.`, url, tag: `daily-${g.id}` });
+    await hub(env).deliver(loser, { t: "daily", id: g.id });
+    await hub(env).deliver(won, { t: "daily", id: g.id });
+  }
+  return (await env.DB.prepare("SELECT * FROM daily_games WHERE id = ?").bind(g.id).first<GameRow>()) ?? g;
+}
+
+function gameOut(g: GameRow, me: string, names: Map<string, Prof>) {
+  const you: "w" | "b" = g.white_id === me ? "w" : "b";
+  const opp = you === "w" ? g.black_id : g.white_id;
+  return {
+    id: g.id,
+    you,
+    opp: pubProf(names.get(opp)),
+    startFen: g.start_fen,
+    moves: g.moves ? g.moves.split(" ") : [],
+    fen: g.fen,
+    turn: g.turn,
+    days: g.days,
+    deadline: g.move_deadline,
+    status: g.status,
+    result: g.status === "over" ? { winner: g.winner, reason: g.reason ?? "" } : null,
+    drawOffer: g.draw_offer,
+    updated: g.updated_at,
+    ended: g.ended_at,
+  };
+}
+
+async function myGames(env: DailyEnv, me: string) {
+  const db = env.DB;
+  const rows = (
+    await db
+      .prepare("SELECT * FROM daily_games WHERE (white_id = ?1 OR black_id = ?1) AND (status = 'active' OR ended_at > ?2) ORDER BY updated_at DESC")
+      .bind(me, Date.now() - DAILY.keepDays * DAY)
+      .all<GameRow>()
+  ).results;
+  const settled: GameRow[] = [];
+  for (const g of rows) settled.push(await settle(env, g));
+  return settled;
+}
+
+export async function daily(req: Request, env: DailyEnv, path: string[]): Promise<Response> {
+  const me = await caller(req, env);
+  if (!me) return json({ error: "sign in again" }, 401);
+  if (!me.user?.terms_version) return json({ error: "register first" }, 403);
+  const id = me.user.id;
+  const db = env.DB;
+  const profile = await db.prepare("SELECT username FROM profiles WHERE user_id = ?").bind(id).first<{ username: string }>();
+  if (!profile) return json({ error: "choose a username first" }, 403);
+  let body: Record<string, unknown> = {};
+  if (req.method === "POST") {
+    try {
+      body = await req.json();
+    } catch {
+      /* empty */
+    }
+  }
+  const route = path.slice(1).join("/");
+  const now = Date.now();
+
+  // GET /api/daily → your games (active, and ended in the last 30 days), invites both ways, the limits
+  if (route === "" && req.method === "GET") {
+    const games = await myGames(env, id);
+    const incoming = (
+      await db.prepare("SELECT id, from_id, days, at FROM daily_invites WHERE to_id = ? AND status = 'pending' AND at > ? ORDER BY at DESC").bind(id, liveInvite(now)).all<{ id: string; from_id: string; days: number; at: number }>()
+    ).results;
+    const outgoing = (
+      await db.prepare("SELECT id, to_id, days, at FROM daily_invites WHERE from_id = ? AND status = 'pending' AND at > ? ORDER BY at DESC").bind(id, liveInvite(now)).all<{ id: string; to_id: string; days: number; at: number }>()
+    ).results;
+    const names = await profiles(db, [...games.flatMap((g) => [g.white_id, g.black_id]), ...incoming.map((i) => i.from_id), ...outgoing.map((i) => i.to_id)]);
+    const out = games.map((g) => gameOut(g, id, names));
+    return json({
+      games: out,
+      incoming: incoming.map((i) => ({ id: i.id, from: pubProf(names.get(i.from_id)), days: i.days, expires: i.at + DAILY.inviteDays * DAY })),
+      outgoing: outgoing.map((i) => ({ id: i.id, to: pubProf(names.get(i.to_id)), days: i.days, expires: i.at + DAILY.inviteDays * DAY })),
+      yourMove: out.filter((g) => g.status === "active" && g.turn === g.you).length,
+      limits: { maxActive: DAILY.maxActive, maxPendingSent: DAILY.maxPendingSent, inviteDays: DAILY.inviteDays, keepDays: DAILY.keepDays, days: DAILY.days },
+      push: pushReady(env),
+    });
+  }
+  if (route === "vapid" && req.method === "GET") return json({ key: pushReady(env) ? env.VAPID_PUBLIC : null });
+
+  // GET /api/daily/<id> → one game
+  if (path.length === 2 && req.method === "GET") {
+    const g = await db.prepare("SELECT * FROM daily_games WHERE id = ? AND (white_id = ?2 OR black_id = ?2)").bind(path[1], id).first<GameRow>();
+    if (!g) return no("This game is not available.", 404);
+    const s = await settle(env, g);
+    return json(gameOut(s, id, await profiles(db, [s.white_id, s.black_id])));
+  }
+
+  if (req.method !== "POST") return no("not found", 404);
+  if (!(await allow(db, `act:${id}`, DAILY.actionsPerMinute + DAILY.movesPerMinute, 60_000))) return no("Slow down a little and try again.", 429);
+
+  // push subscriptions: only after "Turn on notifications"
+  if (route === "push") {
+    const endpoint = String(body.endpoint ?? "");
+    const keys = (body.keys ?? {}) as { p256dh?: string; auth?: string };
+    if (!okEndpoint(env, endpoint) || !/^[A-Za-z0-9_-]{80,100}$/.test(keys.p256dh ?? "") || !/^[A-Za-z0-9_-]{16,32}$/.test(keys.auth ?? "")) return no("That notification address doesn't look right.", 400);
+    await db.batch([
+      db.prepare("INSERT INTO push_subs (endpoint, user_id, p256dh, auth, at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(endpoint) DO UPDATE SET user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth, at = excluded.at").bind(endpoint, id, keys.p256dh, keys.auth, now),
+      db.prepare(`DELETE FROM push_subs WHERE user_id = ?1 AND endpoint NOT IN (SELECT endpoint FROM push_subs WHERE user_id = ?1 ORDER BY at DESC LIMIT ${DAILY.maxDevices})`).bind(id),
+    ]);
+    return json({ on: true });
+  }
+  if (route === "push/off") {
+    await db.prepare("DELETE FROM push_subs WHERE endpoint = ? AND user_id = ?").bind(String(body.endpoint ?? ""), id).run();
+    return json({ on: false });
+  }
+
+  // POST /api/daily/invite {code, days}
+  if (route === "invite") {
+    if (!(await allow(db, `inv:${id}`, DAILY.invitesPerHour, 3600_000))) return no(`That's ${DAILY.invitesPerHour} Daily invites this hour. Try again later.`, 429);
+    const days = Number(body.days);
+    if (!DAILY.days.includes(days as 1 | 3 | 7)) return no("Choose 1, 3 or 7 days for each move.", 400);
+    const code = String(body.code ?? "").toUpperCase().trim();
+    const other = await db.prepare("SELECT user_id AS id, username FROM profiles WHERE friend_code = ?").bind(code).first<{ id: string; username: string }>();
+    if (!other || other.id === id) return no("No friend has that code.", 404);
+    if (!(await friendsOk(db, id, other.id))) return no("You can invite only your friends.", 403);
+    if ((await activeCount(db, id)) >= DAILY.maxActive) return no(`You have ${DAILY.maxActive} games going. Finish one to start another.`, 429, { limit: "games" });
+    const pendingPair = await db
+      .prepare("SELECT 1 FROM daily_invites WHERE status = 'pending' AND at > ?3 AND ((from_id = ?1 AND to_id = ?2) OR (from_id = ?2 AND to_id = ?1))")
+      .bind(id, other.id, liveInvite(now))
+      .first();
+    if ((await pairActive(db, id, other.id)) >= DAILY.maxPerPair || pendingPair)
+      return no(`You and ${other.username} already have a Daily game${pendingPair ? " invite" : ""}. ${pendingPair ? "Wait for the answer." : "Finish it to start another."}`, 429, { limit: "pair" });
+    const sent = await db.prepare("SELECT COUNT(*) AS n FROM daily_invites WHERE from_id = ? AND status = 'pending' AND at > ?").bind(id, liveInvite(now)).first<{ n: number }>();
+    if ((sent?.n ?? 0) >= DAILY.maxPendingSent) return no(`You have ${DAILY.maxPendingSent} invites waiting for an answer. Cancel one or wait for an answer.`, 429, { limit: "sent" });
+    const inv = crypto.randomUUID();
+    await db.prepare("INSERT INTO daily_invites (id, from_id, to_id, days, at, status) VALUES (?, ?, ?, ?, ?, 'pending')").bind(inv, id, other.id, days, now).run();
+    await hub(env).deliver(other.id, { t: "daily-invite", id: inv, name: profile.username, days });
+    await pushTo(env, other.id, { title: "A Daily game", body: `${profile.username} invites you to a Daily game (${days} ${days === 1 ? "day" : "days"} a move).`, url: "/?view=friends", tag: `daily-inv-${inv}` });
+    return json({ id: inv, to: other.username });
+  }
+
+  if (route === "invite/answer") {
+    const inv = await db.prepare("SELECT * FROM daily_invites WHERE id = ? AND to_id = ?").bind(String(body.id ?? ""), id).first<{ id: string; from_id: string; days: number; at: number; status: string }>();
+    if (!inv || inv.status !== "pending" || inv.at <= liveInvite(now)) return no("This invite is no longer open.", 410);
+    if (body.accept !== true) {
+      await db.prepare("UPDATE daily_invites SET status = 'declined' WHERE id = ?").bind(inv.id).run();
+      await hub(env).deliver(inv.from_id, { t: "daily", invite: inv.id });
+      return json({ declined: true });
+    }
+    if (!(await friendsOk(db, id, inv.from_id))) return no("This invite is no longer open.", 410);
+    if ((await activeCount(db, id)) >= DAILY.maxActive) return no(`You have ${DAILY.maxActive} games going. Finish one to start another.`, 429, { limit: "games" });
+    const names = await profiles(db, [inv.from_id]);
+    const from = names.get(inv.from_id)?.username ?? "Your friend";
+    if ((await activeCount(db, inv.from_id)) >= DAILY.maxActive) return no(`${from} has ${DAILY.maxActive} games going right now. Try again when one ends.`, 429, { limit: "theirs" });
+    if ((await pairActive(db, id, inv.from_id)) >= DAILY.maxPerPair) return no(`You and ${from} already have a Daily game. Finish it to start another.`, 429, { limit: "pair" });
+    const gid = crypto.randomUUID();
+    const white = Math.random() < 0.5 ? id : inv.from_id;
+    const black = white === id ? inv.from_id : id;
+    const start = new Chess().fen();
+    const claim = await db.prepare("UPDATE daily_invites SET status = 'accepted', game_id = ? WHERE id = ? AND status = 'pending'").bind(gid, inv.id).run();
+    if (!claim.meta.changes) return no("This invite is no longer open.", 410);
+    await db
+      .prepare("INSERT INTO daily_games (id, white_id, black_id, start_fen, fen, turn, days, move_deadline, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'w', ?, ?, 'active', ?, ?)")
+      .bind(gid, white, black, start, start, inv.days, now + inv.days * DAY, now, now)
+      .run();
+    await hub(env).deliver(inv.from_id, { t: "daily", id: gid, accepted: profile.username });
+    const url = `/?view=daily&game=${gid}`;
+    if (white === inv.from_id) await pushTo(env, inv.from_id, { title: "Your move", body: `${profile.username} accepted your Daily game. You play White: your move.`, url, tag: `daily-${gid}` });
+    else await pushTo(env, inv.from_id, { title: "Daily game on", body: `${profile.username} accepted your Daily game. You play Black.`, url, tag: `daily-${gid}` });
+    return json({ game: gid, you: white === id ? "w" : "b" });
+  }
+
+  if (route === "invite/cancel") {
+    const r = await db.prepare("UPDATE daily_invites SET status = 'cancelled' WHERE id = ? AND from_id = ? AND status = 'pending'").bind(String(body.id ?? ""), id).run();
+    if (!r.meta.changes) return no("This invite is no longer open.", 410);
+    return json({ cancelled: true });
+  }
+
+  // POST /api/daily/<id>/<action>
+  if (path.length === 3) {
+    const g0 = await db.prepare("SELECT * FROM daily_games WHERE id = ? AND (white_id = ?2 OR black_id = ?2)").bind(path[1], id).first<GameRow>();
+    if (!g0) return no("This game is not available.", 404);
+    const g = await settle(env, g0);
+    const seat: "w" | "b" = g.white_id === id ? "w" : "b";
+    const oppId = seat === "w" ? g.black_id : g.white_id;
+    const names = await profiles(db, [g.white_id, g.black_id]);
+    const state = async () => gameOut((await db.prepare("SELECT * FROM daily_games WHERE id = ?").bind(g.id).first<GameRow>())!, id, names);
+    if (g.status !== "active") return no(g.reason === "timeout" ? "Time ran out in this game." : "This game is over.", 409, { game: gameOut(g, id, names) });
+    const url = `/?view=daily&game=${g.id}`;
+    const tag = `daily-${g.id}`;
+    const nudge = () => hub(env).deliver(oppId, { t: "daily", id: g.id });
+
+    if (path[2] === "move") {
+      if (!(await allow(db, `mv:${id}`, DAILY.movesPerMinute, 60_000))) return no("Slow down a little and try again.", 429);
+      if (g.turn !== seat) return no("It's not your move.", 409, { game: gameOut(g, id, names) });
+      if (typeof body.ply === "number" && body.ply !== g.plies) return no("The game moved on. Here is the position now.", 409, { game: gameOut(g, id, names) });
+      const uci = String(body.uci ?? "");
+      if (!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(uci)) return no("That move doesn't look right.", 400);
+      const c = replay(g);
+      if (!c) return json({ error: "this game can't be replayed" }, 500);
+      let san: string;
+      try {
+        san = c.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] }).san;
+      } catch {
+        return no("That move is not legal here.", 400, { game: gameOut(g, id, names) });
+      }
+      const moves = g.moves ? `${g.moves} ${uci}` : uci;
+      const plies = g.plies + 1;
+      const fen = c.fen();
+      const turn = c.turn();
+      let end: { winner: "w" | "b" | null; reason: string } | null = null;
+      if (c.isCheckmate()) end = { winner: seat, reason: "checkmate" };
+      else if (c.isStalemate()) end = { winner: null, reason: "stalemate" };
+      else if (c.isThreefoldRepetition()) end = { winner: null, reason: "repetition" };
+      else if (c.isInsufficientMaterial()) end = { winner: null, reason: "insufficient material" };
+      else if (c.isDrawByFiftyMoves()) end = { winner: null, reason: "50-move rule" };
+      else if (plies >= DAILY.maxPlies) end = { winner: null, reason: "move limit" };
+      if (end) {
+        if (!(await finish(env, g, end.winner, end.reason, { moves, plies, fen, turn }))) return no("The game moved on. Here is the position now.", 409, { game: await state() });
+        await pushTo(env, oppId, { title: "Daily game over", body: `${profile.username} played ${san}. ${end.reason === "checkmate" ? "Checkmate." : `Draw: ${end.reason}.`}`, url, tag });
+      } else {
+        const r = await db
+          .prepare("UPDATE daily_games SET moves = ?, plies = ?, fen = ?, turn = ?, move_deadline = ?, draw_offer = NULL, warned = 0, updated_at = ? WHERE id = ? AND status = 'active' AND plies = ?")
+          .bind(moves, plies, fen, turn, now + g.days * DAY, now, g.id, g.plies)
+          .run();
+        if (!r.meta.changes) return no("The game moved on. Here is the position now.", 409, { game: await state() });
+        await pushTo(env, oppId, { title: "Your move", body: `${profile.username} played ${san}. Your move.`, url, tag });
+      }
+      await nudge();
+      return json({ game: await state(), san });
+    }
+    if (path[2] === "resign") {
+      if (!(await finish(env, g, seat === "w" ? "b" : "w", "resignation"))) return no("The game moved on. Here is the position now.", 409, { game: await state() });
+      await pushTo(env, oppId, { title: "You won", body: `${profile.username} resigned your Daily game.`, url, tag });
+      await nudge();
+      return json({ game: await state() });
+    }
+    if (path[2] === "draw") {
+      if (g.draw_offer === seat) return json({ game: gameOut(g, id, names) });
+      if (g.draw_offer && g.draw_offer !== seat) {
+        // they already offered: offering back accepts
+        if (!(await finish(env, g, null, "agreement"))) return no("The game moved on.", 409, { game: await state() });
+        await nudge();
+        return json({ game: await state() });
+      }
+      await db.prepare("UPDATE daily_games SET draw_offer = ?, updated_at = ? WHERE id = ? AND status = 'active' AND plies = ?").bind(seat, now, g.id, g.plies).run();
+      await pushTo(env, oppId, { title: "A draw offer", body: `${profile.username} offers a draw in your Daily game.`, url, tag });
+      await nudge();
+      return json({ game: await state() });
+    }
+    if (path[2] === "draw-answer") {
+      if (!g.draw_offer || g.draw_offer === seat) return no("There is no draw offer to answer.", 409, { game: gameOut(g, id, names) });
+      if (body.accept === true) {
+        if (!(await finish(env, g, null, "agreement"))) return no("The game moved on.", 409, { game: await state() });
+        await pushTo(env, oppId, { title: "Draw agreed", body: `${profile.username} accepted your draw offer.`, url, tag });
+      } else await db.prepare("UPDATE daily_games SET draw_offer = NULL, updated_at = ? WHERE id = ?").bind(now, g.id).run();
+      await nudge();
+      return json({ game: await state() });
+    }
+  }
+  return no("not found", 404);
+}
+
+/** The hourly job: games out of time end, the "time nearly up" note (once a move), old rows go. */
+export async function dailyCron(env: DailyEnv) {
+  const db = env.DB;
+  const now = Date.now();
+  const late = (await db.prepare("SELECT * FROM daily_games WHERE status = 'active' AND move_deadline < ? LIMIT 200").bind(now).all<GameRow>()).results;
+  for (const g of late) await settle(env, g);
+  const soon = (
+    await db.prepare("SELECT * FROM daily_games WHERE status = 'active' AND warned = 0 AND move_deadline < ? AND move_deadline >= ? LIMIT 200").bind(now + DAILY.warnHours * 3600_000, now).all<GameRow>()
+  ).results;
+  for (const g of soon) {
+    const r = await db.prepare("UPDATE daily_games SET warned = 1 WHERE id = ? AND warned = 0 AND plies = ?").bind(g.id, g.plies).run();
+    if (!r.meta.changes) continue;
+    const mover = g.turn === "w" ? g.white_id : g.black_id;
+    const opp = (await profiles(db, [g.turn === "w" ? g.black_id : g.white_id])).values().next().value;
+    const hours = Math.max(1, Math.round((g.move_deadline - now) / 3600_000));
+    await pushTo(env, mover, { title: "Time is nearly up", body: `${hours} ${hours === 1 ? "hour" : "hours"} left for your move against ${opp?.username ?? "your friend"}.`, url: `/?view=daily&game=${g.id}`, tag: `daily-${g.id}` });
+  }
+  await db.batch([
+    db.prepare("DELETE FROM daily_games WHERE status = 'over' AND ended_at < ?").bind(now - DAILY.keepDays * DAY),
+    db.prepare("DELETE FROM daily_invites WHERE at < ?").bind(now - DAILY.inviteDays * DAY),
+    db.prepare("DELETE FROM rate_limits WHERE reset < ?").bind(now),
+  ]);
+}

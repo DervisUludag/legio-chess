@@ -7,9 +7,10 @@ import { Chess } from "chess.js";
 import { account, verifyToken } from "./account";
 import { recordGame, type BoardEnv } from "./global";
 import { social, type SocialEnv } from "./social";
+import { daily, dailyCron, type DailyEnv } from "./daily";
 export { Hub } from "./hub";
 
-type Env = { ROOMS: DurableObjectNamespace<Room> } & SocialEnv & BoardEnv;
+type Env = { ROOMS: DurableObjectNamespace<Room> } & SocialEnv & BoardEnv & DailyEnv;
 type Seat = "w" | "b";
 type Result = { winner: Seat | null; reason: string } | null;
 type State = {
@@ -75,6 +76,7 @@ export default {
     };
     if (parts[0] === "me") return account(req, env, parts);
     if (parts[0] === "social") return social(req, env, parts, makeRoom);
+    if (parts[0] === "daily") return daily(req, env, parts);
     if (parts[0] !== "room") return json({ error: "not found" }, 404);
 
     // POST /api/room {fen, title, color: "w" | "b" | "random"} → {code, secret, seat}
@@ -103,8 +105,13 @@ export default {
     return json({ error: "not found" }, 404);
   },
 
-  /** Daily clean-up (privacy.html retention): invites 1 day, weekly totals 12 weeks, results and reports 1 year. */
-  async scheduled(_ev, env) {
+  /**
+   * Hourly: Daily games (timeouts, the "time nearly up" note, ended games after 30 days, invites after 7 days).
+   * Once a day as well (privacy.html retention): invites 1 day, weekly totals 12 weeks, results and reports 1 year.
+   */
+  async scheduled(ev, env) {
+    await dailyCron(env);
+    if (ev.cron !== "17 3 * * *") return;
     const now = Date.now();
     const day = 86400_000;
     await env.DB.batch([
