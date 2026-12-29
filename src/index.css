@@ -1650,3 +1650,18 @@ html[data-hidden] .vs-die *, .vs-die[data-off] * { animation-play-state: paused 
 .coach-bubble { cursor: pointer; }
 .toolbar--4.toolbar--icons { grid-template-columns: repeat(4, 1fr); }
 .ep-note { margin: 0; padding: 8px 12px; font-size: 14px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--gold-line); border-radius: 10px; }
+/* the promotion choice over the board (PromotionPicker.tsx) */
+.promo-pick-over { position: absolute; inset: 0; z-index: 8; display: grid; place-items: center; background: rgba(0, 0, 0, 0.35); }
+.promo-pick-box { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 12px; background: var(--panel); box-shadow: inset 0 0 0 1.5px var(--gold-line), 0 10px 30px rgba(0, 0, 0, 0.5); border-radius: 12px; }
+.promo-pick-box__h { margin: 0; font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.promo-pick-box__row { display: grid; grid-template-columns: repeat(4, 64px); gap: 6px; }
+.promo-choice { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 76px; padding: 4px; border: 0; border-radius: 10px; background: var(--surface-muted); color: var(--text); cursor: pointer; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); }
+.promo-choice img { width: 48px; height: 48px; }
+.promo-choice span { font-size: 11px; font-weight: 700; }
+.promo-choice--first { background: var(--active-bg); color: var(--active-fg); box-shadow: inset 0 0 0 2px var(--gold-line); }
+.promo-choice:focus-visible { outline: none; box-shadow: inset 0 0 0 3px var(--focus); }
+/* a phone on its side (Codex QA L10: the board was taller than the screen): the board with its plates fits the height */
+@media (orientation: landscape) and (max-height: 500px) {
+  .view.play .stage, .view.daily-game .stage { width: min(100%, calc(100dvh - 96px)); margin-inline: auto; }
+  .board-wrap--sticky { position: static; }
+}

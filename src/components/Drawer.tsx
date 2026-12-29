@@ -56,14 +56,20 @@ export function Drawer({ open, current, learnSec, onClose, onNav, onSettings }: 
   const preview = cloud.status === "off" && /\.pages\.dev$/.test(location.hostname);
   useEffect(() => {
     if (!open) return;
-    panel.current?.querySelector<HTMLElement>("button, a")?.focus();
+    const el = panel.current;
+    el?.querySelector<HTMLElement>("button, a")?.focus();
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      // closed: focus goes back to the Menu button, not to a hidden drawer item (Codex QA L15)
+      if (el?.contains(document.activeElement)) document.querySelector<HTMLElement>(".menu-btn, .topbar__menu")?.focus({ preventScroll: true });
+    };
   }, [open, onClose]);
 
   return (
-    <div className={`drawer${open ? " drawer--open" : ""}`} aria-hidden={!open}>
+    // closed, nothing in it can take focus (Tab no longer lands on "Close the menu" off screen: Codex QA L15)
+    <div className={`drawer${open ? " drawer--open" : ""}`} aria-hidden={!open} inert={!open}>
       <div className="drawer__scrim" onClick={onClose} />
       <div className="drawer__panel" id="drawer" role="dialog" aria-modal="true" aria-label="Menu" ref={panel}>
         <div className="drawer__head">

@@ -23,11 +23,12 @@ import { createRoom, onlineAvailable } from "../lib/online";
 import { useCloud } from "../lib/cloud";
 import { useSocial } from "../lib/social";
 import type { Battle } from "../state";
-import { clearGame, loadGame, saveGame } from "../lib/playGame";
+import { clearGame, GAME_KEY, loadGame, saveGame } from "../lib/playGame";
 import { XP_RULES } from "../lib/xpRules";
 import { Coach, coachOffered, useCoachMode, type Verdict } from "../lib/coach";
 import { CoachBubble, CoachButton, CoachOffer, CoachOptions } from "./Coach";
 import { EnPassantNote } from "./EnPassantNote";
+import { PromotionPicker } from "./PromotionPicker";
 
 type Props = {
   battle: Battle | null;
@@ -301,19 +302,31 @@ export function Play({ battle, startFrom: initialStart, resume = false, autostar
     else if (startFrom === "battle" && ladder.on && !exactDepth && !friend) say("Custom armies: the ladder doesn't move. Normal chess moves it.");
   }, [started, friend, end, outcome, exactDepth, step, turn, side, oddsOn, oddsShort, ladder.on, startFrom]);
 
+  // another tab of the app changed the saved game: this tab is stale. It stops saving (so it can't overwrite the
+  // newer game) and asks to reload (Codex QA L04: two tabs overwrote each other's moves)
+  const [stale, setStale] = useState(false);
+  const lastSaved = useRef<unknown>(null);
+  useEffect(() => {
+    const on = (e: StorageEvent) => {
+      if (e.key === GAME_KEY && e.newValue !== JSON.stringify(lastSaved.current)) setStale(true);
+    };
+    window.addEventListener("storage", on);
+    return () => window.removeEventListener("storage", on);
+  }, []);
   // keep the game (vs the computer or a friend here) for the next time Play opens; the setup screen has none
   useEffect(() => {
+    if (stale) return;
     if (!started || online || !gameFen) {
       if (!started) clearGame();
       return;
     }
-    saveGame({
-      v: 1,
+    const g = {
+      v: 1 as const,
+      mode: (friend ? "friend" : "engine") as "friend" | "engine",
       startFen: gameFen,
       startFrom,
       nameW,
       nameB,
-      mode: friend ? "friend" : "engine",
       side,
       odds,
       exactDepth,
@@ -328,16 +341,30 @@ export function Play({ battle, startFrom: initialStart, resume = false, autostar
       hint,
       evalText,
       flipped,
-    });
-  }, [started, online, gameFen, startFrom, nameW, nameB, friend, side, odds, exactDepth, gameStep, uci, evals, outcome, ladderLine, hint, evalText, flipped]);
+    };
+    lastSaved.current = g;
+    saveGame(g);
+  }, [stale, started, online, gameFen, startFrom, nameW, nameB, friend, side, odds, exactDepth, gameStep, uci, evals, outcome, ladderLine, hint, evalText, flipped]);
 
   const targets = selected ? game.moves({ square: selected as Square, verbose: true }).map((m) => m.to as string) : [];
 
+  // a pawn reaching the last rank waits for the player's choice (PromotionPicker)
+  const [promoAsk, setPromoAsk] = useState<{ from: string; to: string } | null>(null);
+  const play = (uciMove: string) => {
+    setUci((u) => [...u, uciMove]);
+    setSelected(null);
+    setHint(null);
+    setNote("");
+    setEvalText("");
+    setDrawOffer(null);
+    setConfirm(null);
+  };
   const tap = (sq: string) => {
-    if (!started || over || !myTurn || thinking) return;
+    if (!started || over || !myTurn || thinking || stale) return;
     if (selected && targets.includes(sq)) {
       const promo = game.moves({ square: selected as Square, verbose: true }).some((m) => m.to === sq && m.promotion);
-      setUci((u) => [...u, `${selected}${sq}${promo ? "q" : ""}`]);
+      if (promo) return setPromoAsk({ from: selected, to: sq });
+      setUci((u) => [...u, `${selected}${sq}`]);
       setSelected(null);
       setHint(null);
       setNote("");
@@ -741,6 +768,20 @@ export function Play({ battle, startFrom: initialStart, resume = false, autostar
             lastMove={last}
             check={check}
           />
+          {promoAsk ? (
+            <PromotionPicker
+              color={turn}
+              onPick={(k) => {
+                const m = promoAsk;
+                setPromoAsk(null);
+                play(`${m.from}${m.to}${k}`);
+              }}
+              onCancel={() => {
+                setPromoAsk(null);
+                setSelected(null);
+              }}
+            />
+          ) : null}
         </BoardStage>
       </div>
       {started ? (
@@ -748,6 +789,16 @@ export function Play({ battle, startFrom: initialStart, resume = false, autostar
           {mark ? <SideFlag a={mark === "a"} /> : null}
           {status}
         </p>
+      ) : null}
+      {stale ? (
+        <div className="offer" role="alert">
+          <p>This game changed in another tab of Legio Chess. Reload to continue the newer game here.</p>
+          <div className="actions">
+            <button type="button" className="btn btn--primary" onClick={() => location.reload()}>
+              <span>Reload</span>
+            </button>
+          </div>
+        </div>
       ) : null}
       {started && !friend ? <CoachBubble v={verdict} onDone={dismissVerdict} /> : null}
       {started ? <EnPassantNote flags={history[history.length - 1]?.flags} /> : null}
@@ -814,7 +865,7 @@ export function Play({ battle, startFrom: initialStart, resume = false, autostar
           ) : null}
           {note ? <p className="note-line">{note}</p> : null}
           {hint && !selected ? <p className="dim">Hint: move the highlighted piece to the marked square.</p> : null}
-          {canPromote ? <p className="dim">A pawn can promote: it always becomes a queen.</p> : null}
+          {canPromote ? <p className="dim">A pawn can promote: you choose the new piece (queen first).</p> : null}
           <IconTip onGuide={onIcons} />
           <div className={`toolbar ${friend ? "toolbar--3" : "toolbar--4"} toolbar--icons`}>
             <IconBtn icon="undo" label="Take back the last move" tip="Undo" onClick={undo} disabled={thinking || !uci.length} />

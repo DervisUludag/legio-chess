@@ -12,6 +12,7 @@ import { Seg, SideFlag } from "./Ui";
 import { TitledName } from "./NameTitle";
 import { MoveList } from "./Play";
 import { EnPassantNote } from "./EnPassantNote";
+import { PromotionPicker } from "./PromotionPicker";
 import { fromFen } from "../lib/position";
 import { pieceUrl, usePieceSet } from "../lib/pieces";
 import { plateCaps } from "../lib/captures";
@@ -575,6 +576,7 @@ export function DailyGameView({ id, onBack }: { id: string; onBack: () => void }
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [rematch, setRematch] = useState<{ ok: boolean; text: string } | null>(null);
+  const [promoAsk, setPromoAsk] = useState<{ from: string; to: string } | null>(null);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 30_000);
@@ -640,7 +642,8 @@ export function DailyGameView({ id, onBack }: { id: string; onBack: () => void }
     if (!mine || busy) return;
     if (sel && targets.includes(sq)) {
       const promo = game.moves({ square: sel as Square, verbose: true }).some((m) => m.to === sq && m.promotion);
-      setPending(`${sel}${sq}${promo ? "q" : ""}`);
+      if (promo) return setPromoAsk({ from: sel, to: sq });
+      setPending(`${sel}${sq}`);
       setSel(null);
       return;
     }
@@ -701,6 +704,20 @@ export function DailyGameView({ id, onBack }: { id: string; onBack: () => void }
       <div className={`board-wrap${!over ? " board-wrap--sticky" : ""}`}>
         <BoardStage top={plate(other)} bottom={plate(g.you)}>
           <Board board={fromFen(shownGame.fen())} orientation={g.you} onSquare={tap} selected={pending ? (lastH?.to ?? null) : sel} targets={targets} lastMove={last} check={check} />
+          {promoAsk ? (
+            <PromotionPicker
+              color={g.you}
+              onPick={(k) => {
+                setPending(`${promoAsk.from}${promoAsk.to}${k}`);
+                setPromoAsk(null);
+                setSel(null);
+              }}
+              onCancel={() => {
+                setPromoAsk(null);
+                setSel(null);
+              }}
+            />
+          ) : null}
         </BoardStage>
       </div>
       {pending ? (
@@ -797,7 +814,7 @@ export function DailyGameView({ id, onBack }: { id: string; onBack: () => void }
         </>
       ) : null}
       {g.moves.length ? <MoveList san={game.history()} /> : null}
-      <p className="dim">Promotions become a queen. Daily games are checked by our server and kept until 30 days after they end. They give no XP; wins count on the boards.</p>
+      <p className="dim">Daily games are checked by our server and kept until 30 days after they end. They give no XP; wins count on the boards.</p>
     </section>
   );
 }

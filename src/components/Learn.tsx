@@ -87,6 +87,11 @@ function March({ initial = null, head }: { initial?: LessonId | null; head: Reac
   const [, refresh] = useReducer((n: number) => n + 1, 0);
   const [locked, setLocked] = useState("");
   const setOpen = (id: LessonId | null) => {
+    // a locked stop never opens, whatever button asked (Codex QA L07)
+    if (id) {
+      const k = LESSON_LIST.findIndex((l) => l.id === id);
+      if (k >= 0 && marchState()[k].state === "locked") return;
+    }
     setOpenState(id);
     setLocked("");
     window.scrollTo(0, 0);
@@ -205,8 +210,9 @@ function March({ initial = null, head }: { initial?: LessonId | null; head: Reac
   const max = chapterStitches(chapter);
   const passed = stops.filter((l) => stateOf(l).state === "done").length;
   // Continue: the first stop not passed in this chapter; once all pass, the first with stitches still to earn.
-  const cont = stops.find((l) => stateOf(l).state === "current") ?? stops.find((l) => l.ready !== false && stateOf(l).stitches < l.max);
   const open_ = chapterOpen(chapter);
+  // never a locked stop, and nothing in a locked chapter (Codex QA L07: Continue opened Germania's stops early)
+  const cont = open_ ? (stops.find((l) => stateOf(l).state === "current") ?? stops.find((l) => l.ready !== false && stateOf(l).state !== "locked" && stateOf(l).stitches < l.max)) : undefined;
   // chapters with Astra's map (the others list their stops under fog until theirs exist)
   const mapped = chapter >= 1 && chapter <= 5;
   const C = CHAPTERS[chapter - 1];

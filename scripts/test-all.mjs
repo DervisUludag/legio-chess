@@ -5,7 +5,7 @@
 //   node scripts/test-all.mjs [--no-build] [--only a,b] [--skip a,b] [--full]
 //   --full adds the slow ones (the March puzzle re-checks with Stockfish, the puzzle pool).
 import { spawn } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 const args = process.argv.slice(2);
@@ -26,6 +26,7 @@ const TESTS = [
   // the app
   ["play-army-ladder", "ui", true],
   ["en-passant", "ui", false],
+  ["codex-qa", "ui", false],
   ["coach-e2e", "ui", false],
   ["drag-moves", "ui", false],
   ["captures", "ui", true],
@@ -49,7 +50,6 @@ const TESTS = [
   ["drawer-icons", "ui", false],
   ["drawer-shots", "ui", false],
   ["vs-motion", "ui", false],
-  ["wave2-check", "ui", false],
   ["update-toast", "ui", false],
   // signed-in (the emulators)
   ["cloud-e2e", "ui", false],
@@ -63,6 +63,8 @@ const TESTS = [
   ["declines-e2e", "ui", false],
 ];
 const FULL = [
+  // a frame-rate budget (≥ 55 fps at 4× CPU throttle): only meaningful on an idle machine
+  ["wave2-check", "ui", false],
   ["aegyptus-verify", "unit", true],
   ["britannia-verify", "unit", true],
   ["germania-verify", "unit", true],
@@ -133,7 +135,15 @@ for (const [name, kind, ts] of tests) {
   const t0 = Date.now();
   process.stdout.write(`${name.padEnd(18)} `);
   const a = ts ? ["--import", "./scripts/ts-register.mjs", `scripts/${name}.mjs`] : [`scripts/${name}.mjs`];
-  const r = await run(process.execPath, a, { env: { BASE: "http://localhost:4173", OUT: `${OUT}${name}/` }, timeout: 15 * 60_000 });
+  const env = { BASE: "http://localhost:4173", OUT: `${OUT}${name}/` };
+  // the update test edits a copy of the build (its sw.js) and serves it itself
+  if (name === "update-toast") {
+    const dir = `${OUT}update-dist`;
+    rmSync(dir, { recursive: true, force: true });
+    cpSync(`${ROOT}dist-emulator`, dir, { recursive: true });
+    Object.assign(env, { DIR: dir, PORT: "4176" });
+  }
+  const r = await run(process.execPath, a, { env, timeout: 15 * 60_000 });
   const lines = r.out.trim().split("\n").filter(Boolean);
   const last = lines[lines.length - 1] ?? "";
   const ok = r.code === 0 && !/^FAIL|\bFAIL\b/.test(lines.slice(-3).join(" "));

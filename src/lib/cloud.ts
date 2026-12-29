@@ -102,7 +102,13 @@ export function initCloud() {
     const status = await fetch("/api/me/status", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .catch(() => null);
-    if (!status || status.cloud !== true) return set({ status: "off" });
+    if (!status || status.cloud !== true) {
+      set({ status: "off" });
+      // offline at the start: try again once the connection is back, so Friends' sign-in prompt returns without a
+      // reload (Codex QA L17)
+      if (!navigator.onLine) window.addEventListener("online", () => initCloud(), { once: true });
+      return;
+    }
     const a = await load();
     if (fb!.isSignInWithEmailLink(a, href)) {
       const email = localStorage.getItem(EMAIL_KEY);

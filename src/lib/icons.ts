@@ -304,9 +304,9 @@ export const ICON_GROUPS: { title: string; icons: IconInfo[] }[] = [
    },
    {
     "id": "drawer-march",
-    "meaning": "Follow the standard-bearer through six learning stops",
+    "meaning": "Follow the standard-bearer through 50 stops in five chapters",
     "label": "Signifer's March",
-    "tip": "Signifer's March · 6 stops"
+    "tip": "Signifer's March · 50 stops"
    },
    {
     "id": "drawer-puzzles",

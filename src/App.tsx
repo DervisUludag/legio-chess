@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AdSlot } from "./components/AdSlot";
 import { Drawer } from "./components/Drawer";
 import { PlayCard } from "./components/PlayCard";
@@ -69,7 +69,7 @@ export default function App() {
   const [askNew, setAskNew] = useState<{ from: "standard" | "battle"; mode?: "online" | "engine" | "friend" } | null>(null);
   /** Home's Play now: the new game starts at once with the current settings. */
   const [playAuto, setPlayAuto] = useState(false);
-  const [notice, setNotice] = useState(initial.notFound ? "That battle link is not known. Here is today's battle." : "");
+  const [notice, setNotice] = useState(initial.notice ?? (initial.notFound ? "That battle link is not known. Here is today's battle." : ""));
   const [drawer, setDrawer] = useState(false);
   const [settingsAt, setSettingsAt] = useState<string | null>(initial.signin ? "account" : null);
   // Play starts from the standard position unless the player asked for an army in Play ("Play this army", or a
@@ -114,9 +114,31 @@ export default function App() {
 
   // the address bar follows the screen and the armies (every edit in the editor); only a new screen starts at the
   // top. (Scrolling to the top on every army change made each edit in the editor jump the page: Derviş, iPhone.)
+  const lastTab = useRef(tab);
+  const fromPop = useRef(false);
   useEffect(() => {
-    writeUrl(tab === "sim" ? sim.battle : battle, tab === "learn" ? "home" : tab, room ?? undefined, dailyId ?? undefined);
-  }, [battle, sim.battle, tab, room, dailyId]);
+    const push = lastTab.current !== tab && !fromPop.current;
+    lastTab.current = tab;
+    fromPop.current = false;
+    writeUrl(tab === "sim" ? sim.battle : battle, tab as View, room ?? undefined, dailyId ?? undefined, learnSec, push);
+  }, [battle, sim.battle, tab, room, dailyId, learnSec]);
+  // Back / Forward: show the screen the address now names
+  useEffect(() => {
+    const on = () => {
+      const u = readUrl();
+      fromPop.current = true;
+      if (u.battle) setBattle(u.battle);
+      if (u.room) setRoom(u.room);
+      if (u.game) setDailyId(u.game);
+      const q = new URLSearchParams(location.search);
+      const sec = q.get("sec") as LearnSec | null;
+      if (sec && LEARN_SECS.includes(sec)) setLearnSec(sec);
+      setDrawer(false);
+      setTab((u.view as string) === "puzzles" ? "learn" : (u.view as Tab));
+    };
+    window.addEventListener("popstate", on);
+    return () => window.removeEventListener("popstate", on);
+  }, []);
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [tab, room, dailyId]);
@@ -158,6 +180,16 @@ export default function App() {
     setPlayKey((k) => k + 1);
     go("play");
   };
+  // a new game is started once: when Play opens again (back from Settings, the drawer, another tab), it resumes the
+  // saved game instead of starting over (Codex QA L01: Menu › Settings › Done lost the game)
+  useEffect(() => {
+    if (tab !== "play") return;
+    const t = setTimeout(() => {
+      setPlayResume(true);
+      setPlayAuto(false);
+    }, 0);
+    return () => clearTimeout(t);
+  }, [tab, playKey]);
   const openPlay = (from: "standard" | "battle", level?: number) => {
     if (level) saveLevel(level);
     newPlay(from);

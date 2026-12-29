@@ -1,3 +1,4 @@
+import { Chess } from "chess.js";
 import { armyName } from "./lib/army";
 import { presetBySlug, type Preset } from "./lib/battles";
 import { fromFen, toFen, type Board } from "./lib/position";
@@ -22,7 +23,9 @@ export const customBattle = (board: Board): Battle => {
 };
 
 /** Reads ?battle=<slug> or ?fen=<board>&view=<view> from the address bar. */
-export function readUrl(): { battle?: Battle; view: View; watch?: boolean; notFound?: boolean; room?: string; signin?: boolean; friend?: string; game?: string } {
+const VIEWS: readonly string[] = ["home", "build", "play", "sim", "about", "online", "icons", "friends", "xp", "daily", "learn", "puzzles"];
+
+export function readUrl(): { battle?: Battle; view: View; watch?: boolean; notFound?: boolean; notice?: string; room?: string; signin?: boolean; friend?: string; game?: string } {
   const q = new URLSearchParams(window.location.search);
   // A friend's link: ?friend=LEGIO-7KQ2 opens Friends with the request ready to send.
   const friend = (q.get("friend") ?? "").toUpperCase();
@@ -36,7 +39,10 @@ export function readUrl(): { battle?: Battle; view: View; watch?: boolean; notFo
   const game = q.get("game") ?? "";
   if (q.get("view") === "daily" && /^[0-9a-f-]{36}$/.test(game)) return { view: "daily", game };
   if (q.get("view") === "daily") return { view: "friends" };
-  const view = (q.get("view") as View) || undefined;
+  const rawView = q.get("view");
+  // an unknown page: Home, with a word (Codex QA L14)
+  if (rawView && !VIEWS.includes(rawView)) return { view: "home", notice: "That link points to a page we don't have. Here is Home." };
+  const view = (rawView as View) || undefined;
   const preset = presetBySlug(q.get("battle"));
   // One tap from a short: ?battle=<slug>&watch=1 starts 2 fast games at once (the flag is used once:
   // writeUrl drops it from the address bar, so Back or a reload never restarts the fight).
@@ -45,10 +51,14 @@ export function readUrl(): { battle?: Battle; view: View; watch?: boolean; notFo
   if (q.get("battle") && q.get("watch") === "1") return { view: "home", notFound: true };
   const fen = q.get("fen");
   if (fen) {
+    // a position link must be a legal position (both kings, …): else Home with the reason (Codex QA L08: a blank page)
     try {
-      return { battle: customBattle(fromFen(fen)), view: view ?? "build" };
-    } catch {
-      /* ignore broken links */
+      const b = customBattle(fromFen(fen));
+      new Chess(toFen(b.board));
+      return { battle: b, view: view ?? "build" };
+    } catch (e) {
+      const why = String((e as Error).message ?? "").replace(/^Invalid FEN: /, "");
+      return { view: "home", notice: `That position link can't be played${why ? ` (${why})` : ""}. Here is Home; Battle › Edit armies builds any position.` };
     }
   }
   return { view: view ?? "home" };
@@ -64,10 +74,15 @@ export function battleLink(b: Battle, view?: View): string {
 
 export const roomLink = (code: string) => `${window.location.origin}/?room=${code}`;
 
-export function writeUrl(b: Battle | null, view: View, room?: string, game?: string) {
-  if (view === "online" && room) return window.history.replaceState(null, "", `/?room=${room}`);
-  if (view === "daily" && game) return window.history.replaceState(null, "", `/?view=daily&game=${game}`);
+export function writeUrl(b: Battle | null, view: View, room?: string, game?: string, learnSec?: string, push = false) {
+  // a new screen is a new history entry (Back / Forward step through screens: Codex QA L12); changes within a screen
+  // (the armies while editing) replace the entry
+  const set = (url: string): void => (push && url !== location.pathname + location.search ? window.history.pushState(null, "", url) : window.history.replaceState(null, "", url));
+  // Learn keeps its section in the address, so a reload stays there (Codex QA L13)
+  if ((view as string) === "learn") return set(`/?view=learn${learnSec ? `&sec=${learnSec}` : ""}`);
+  if (view === "online" && room) return set(`/?room=${room}`);
+  if (view === "daily" && game) return set(`/?view=daily&game=${game}`);
   const plain = view === "about" || view === "icons" || view === "friends" || view === "xp";
   const url = b && view !== "home" && !plain ? battleLink(b, view) : plain ? `/?view=${view}` : "/";
-  window.history.replaceState(null, "", url.replace(window.location.origin, ""));
+  set(url.replace(window.location.origin, ""));
 }

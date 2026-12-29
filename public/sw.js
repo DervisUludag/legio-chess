@@ -9,15 +9,32 @@ const CACHE = "legio-__BUILD__";
 // cached on first use (not in the shell), then served offline.
 const IMMUTABLE = (path) => path.startsWith("/assets/") || path.startsWith("/engine/") || path.startsWith("/wood/") || path.startsWith("/avatars/") || path.startsWith("/puzzles/");
 const SHELL = ["/", "/manifest.webmanifest", "/engine/stockfish-19-lite-single.js", "/engine/stockfish-19-lite-single.wasm"];
+// filled in by vite.config.ts at build: what a first visit needs offline (the app's files, pieces, board and game art,
+// icons, puzzles, small portraits) at install, and the March maps, the woods and big portraits right after
+const PRECACHE = "__PRECACHE__";
+const LATER = "__LATER__";
+const list = (v) => (Array.isArray(v) ? v : []);
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll([...SHELL, ...list(PRECACHE)])));
 });
 self.addEventListener("message", (e) => {
   if (e.data && e.data.type === "skip-waiting") self.skipWaiting();
 });
 self.addEventListener("activate", (e) => {
   e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  // the rest in the background (one at a time, never blocking the page); a file already there is kept
+  caches.open(CACHE).then(async (c) => {
+    for (const f of list(LATER)) {
+      if (await c.match(f)) continue;
+      try {
+        const r = await fetch(f);
+        if (r.ok) await c.put(f, r);
+      } catch (err) {
+        return;
+      }
+    }
+  });
 });
 self.addEventListener("fetch", (e) => {
   const req = e.request;
@@ -25,12 +42,12 @@ self.addEventListener("fetch", (e) => {
   // The game server (/api) is live data: never cached.
   if (new URL(req.url).pathname.startsWith("/api/")) return;
   if (req.mode === "navigate") {
-    e.respondWith(fetch(req).then((res) => { caches.open(CACHE).then((c) => c.put("/", res.clone())); return res; }).catch(() => caches.match("/")));
+    e.respondWith(fetch(req).then((res) => { caches.open(CACHE).then((c) => c.put("/", res.clone())); return res; }).catch(() => caches.match("/", { ignoreVary: true })));
     return;
   }
   const keep = (res) => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); } return res; };
-  if (IMMUTABLE(new URL(req.url).pathname)) e.respondWith(caches.match(req).then((hit) => hit || fetch(req).then(keep)));
-  else e.respondWith(fetch(req).then(keep).catch(() => caches.match(req)));
+  if (IMMUTABLE(new URL(req.url).pathname)) e.respondWith(caches.match(req, { ignoreVary: true }).then((hit) => hit || fetch(req).then(keep)));
+  else e.respondWith(fetch(req).then(keep).catch(() => caches.match(req, { ignoreVary: true })));
 });
 
 // Daily games: "your move" notes from our own Worker (Web Push, VAPID; worker/src/push.ts). The payload is

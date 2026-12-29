@@ -83,7 +83,8 @@ export function PlayCard({ room, onContinue, onPlayNow, onSettings, onFriend }: 
   return card(
     "Play Stockfish",
     <>
-      {key(ladder.on ? "Next" : "Opponent")} <b>{S.beginner ? S.name : `Stockfish ${S.name}`}</b> · {S.hint}
+      {/* the card already says Stockfish: "Level X" stays whole at 360 px (Codex QA L19) */}
+      {key(ladder.on ? "Next" : "Opponent")} <b>{S.name}</b> · {S.hint}
     </>,
     <DifficultyMark kind="dial" step={step} />,
     "Play now",

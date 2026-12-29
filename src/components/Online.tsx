@@ -13,6 +13,7 @@ import { fromFen } from "../lib/position";
 import { CLOCK_IDS, clockLabel, clockLeft, clockText, joinRoom, saveClock, type ClockId, type RoomState } from "../lib/online";
 import { Seg } from "./Ui";
 import { EnPassantNote } from "./EnPassantNote";
+import { PromotionPicker } from "./PromotionPicker";
 import { clearSent, useSocial } from "../lib/social";
 import { openView } from "../lib/nav";
 import { roomLink } from "../state";
@@ -45,6 +46,7 @@ export function Online({ code, onNewGame, onRoom }: { code: string; onNewGame: (
   const api = useRef<ReturnType<typeof joinRoom> | null>(null);
 
   const [now, setNow] = useState(() => Date.now());
+  const [promoAsk, setPromoAsk] = useState<{ from: string; to: string } | null>(null);
   const { sent } = useSocial();
   const invitedWaiting = Boolean(sent && sent.room === code && !sent.declined);
   useEffect(() => {
@@ -114,7 +116,8 @@ export function Online({ code, onNewGame, onRoom }: { code: string; onNewGame: (
     if (!myTurn) return;
     if (sel && targets.includes(sq)) {
       const promo = game.moves({ square: sel as Square, verbose: true }).some((m) => m.to === sq && m.promotion);
-      api.current?.move(`${sel}${sq}${promo ? "q" : ""}`);
+      if (promo) return setPromoAsk({ from: sel, to: sq });
+      api.current?.move(`${sel}${sq}`);
       setSel(null);
       setNote("");
       setConfirm(false);
@@ -173,6 +176,20 @@ export function Online({ code, onNewGame, onRoom }: { code: string; onNewGame: (
       <div className={`board-wrap${!over ? " board-wrap--sticky" : ""}`}>
         <BoardStage top={plateOf(bottom === "w" ? "b" : "w")} bottom={plateOf(bottom)}>
           <Board board={fromFen(game.fen())} orientation={bottom} onSquare={tap} selected={sel} targets={targets} lastMove={last} check={check} />
+          {promoAsk && you ? (
+            <PromotionPicker
+              color={you}
+              onPick={(k) => {
+                api.current?.move(`${promoAsk.from}${promoAsk.to}${k}`);
+                setPromoAsk(null);
+                setSel(null);
+              }}
+              onCancel={() => {
+                setPromoAsk(null);
+                setSel(null);
+              }}
+            />
+          ) : null}
         </BoardStage>
       </div>
       <p className={`status${over ? " status--end" : ""}`} aria-live="polite">
@@ -322,7 +339,7 @@ export function Online({ code, onNewGame, onRoom }: { code: string; onNewGame: (
       {history.length ? (
         <MoveList san={game.history()} />
       ) : null}
-      <p className="dim">Promotions become a queen. Moves pass through our game server and are deleted 24 hours after the last move.</p>
+      <p className="dim">Moves pass through our game server and are deleted 24 hours after the last move.</p>
     </section>
   );
 }

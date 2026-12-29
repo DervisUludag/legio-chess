@@ -146,6 +146,8 @@ export function Board({ board, orientation = "w", onSquare, selected, targets, l
     setDragging(null);
   };
 
+  // an en passant target is an empty square, but it is a capture: drawn as one (Codex QA L09)
+  const epCapture = (sq: string) => Boolean(selected && board[selected]?.[1] === "P" && sq[0] !== selected[0] && !board[sq]);
   const grid = (
     <div
       ref={gridRef}
@@ -194,7 +196,7 @@ export function Board({ board, orientation = "w", onSquare, selected, targets, l
               tabIndex={onSquare ? 0 : -1}
             >
               {piece ? <img className={`piece piece--${piece[0]} piece--${pieceSet()}`} src={pieceUrl(piece)} alt={piece} draggable={false} /> : null}
-              {tgs.includes(sq) ? <span className={piece ? "target target--capture" : "target"} /> : null}
+              {tgs.includes(sq) ? <span className={piece || epCapture(sq) ? "target target--capture" : "target"} /> : null}
               {!tgs.includes(sq) && marks.includes(sq) ? <span className="target target--mark" /> : null}
             </button>
           );
