@@ -190,6 +190,9 @@ export default function App() {
       if (v === "friends") {
         setRoom(null);
         go("friends");
+      } else if (v === "lesson-enpassant") {
+        sessionStorage.setItem("legio.lessonNote", "enpassant");
+        openLearn("lessons");
       } else go("xp");
     };
     window.addEventListener(NAV_EVENT, on);

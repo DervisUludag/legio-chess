@@ -11,6 +11,7 @@ import { ScreenHead } from "./ScreenHead";
 import { Seg, SideFlag } from "./Ui";
 import { TitledName } from "./NameTitle";
 import { MoveList } from "./Play";
+import { EnPassantNote } from "./EnPassantNote";
 import { fromFen } from "../lib/position";
 import { pieceUrl, usePieceSet } from "../lib/pieces";
 import { plateCaps } from "../lib/captures";
@@ -720,6 +721,7 @@ export function DailyGameView({ id, onBack }: { id: string; onBack: () => void }
           {line}
         </p>
       )}
+      <EnPassantNote flags={lastH?.flags} />
       {!over && !mine && !pending ? <p className="dim">We'll let you know when {g.opp.username} moves. You can close the app.</p> : null}
       {err ? <p className="note-line">{err}</p> : null}
       {g.drawOffer && !over ? (

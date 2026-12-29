@@ -27,6 +27,7 @@ import { clearGame, loadGame, saveGame } from "../lib/playGame";
 import { XP_RULES } from "../lib/xpRules";
 import { Coach, coachOffered, useCoachMode, type Verdict } from "../lib/coach";
 import { CoachBubble, CoachButton, CoachOffer, CoachOptions } from "./Coach";
+import { EnPassantNote } from "./EnPassantNote";
 
 type Props = {
   battle: Battle | null;
@@ -749,6 +750,7 @@ export function Play({ battle, startFrom: initialStart, resume = false, autostar
         </p>
       ) : null}
       {started && !friend ? <CoachBubble v={verdict} onDone={dismissVerdict} /> : null}
+      {started ? <EnPassantNote flags={history[history.length - 1]?.flags} /> : null}
       {offer ? <CoachOffer onClose={() => setOffer(false)} /> : null}
       {started && oddsOn ? (
         <p className="odds-line">

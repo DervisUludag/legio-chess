@@ -1,5 +1,5 @@
 // Learn › Lessons (Derviş, option A, 28 Dec 2026): everything Learn had before the March took it over, back as
-// its own section. The six lessons (the reading and the try-it boards of LessonNotes.tsx, the tactics practice),
+// its own section. The lessons (the reading and the try-it boards of LessonNotes.tsx, the tactics practice),
 // each with its short, then the Chess Explained shorts as cards (links.ts; no URL yet: "coming soon").
 import { useState, type ReactNode } from "react";
 import { Chess, type Square } from "chess.js";
@@ -7,16 +7,17 @@ import { Board } from "./Board";
 import { IconBtn } from "./Icon";
 import { ScreenHead } from "./ScreenHead";
 import { ROMAN, ShortChip } from "./Ui";
-import { CastlingLesson, EngineLesson, MovesLesson, NotationLesson, ValuesLesson } from "./LessonNotes";
+import { CastlingLesson, EngineLesson, EnPassantLesson, MovesLesson, NotationLesson, ValuesLesson } from "./LessonNotes";
 import { SHORTS } from "../lib/links";
 import { fromFen } from "../lib/position";
 import { markPuzzle, marchState, puzzlesSolved, LESSON_LIST, type LessonId } from "../lib/progress";
 import { PATH_PUZZLES } from "../lib/puzzles";
 
-/** The six lessons (titles and blurbs as Learn had them before the March, 26 Dec 2026). */
+/** The lessons (titles and blurbs as Learn had them before the March, 26 Dec 2026). */
 const NOTES = [
   { id: "moves", title: "How the pieces move", blurb: "Tap a piece and see every square it reaches.", short: "CAR-01" },
   { id: "castling", title: "Castling", blurb: "The one move with two pieces. Try both sides.", short: "EXP-03" },
+  { id: "enpassant", title: "En passant", blurb: "The pawn capture that looks wrong, but isn't.", short: "" },
   { id: "notation", title: "Chess notation", blurb: "Read moves like Nf3, exd5 and O-O.", short: "CAR-01" },
   { id: "values", title: "Piece values: classic vs Kaufman", blurb: "Why a queen is worth 9, and why 9 vs 9 isn't always equal.", short: "CHS-016" },
   { id: "engine", title: "Stockfish: depth and eval", blurb: "What depth 12 and +2.7 really mean.", short: "EXP-02" },
@@ -42,7 +43,12 @@ const ACCENTS = [
 ];
 
 export function Lessons({ head }: { head: ReactNode }) {
-  const [open, setOpenState] = useState<NoteId | null>(null);
+  // a link from a game ("En passant: … Learn more") opens its lesson directly
+  const [open, setOpenState] = useState<NoteId | null>(() => {
+    const want = sessionStorage.getItem("legio.lessonNote");
+    sessionStorage.removeItem("legio.lessonNote");
+    return NOTES.some((n) => n.id === want) ? (want as NoteId) : null;
+  });
   const setOpen = (id: NoteId | null) => {
     setOpenState(id);
     window.scrollTo(0, 0);
@@ -57,18 +63,20 @@ export function Lessons({ head }: { head: ReactNode }) {
         />
         {note.id === "moves" && <MovesLesson />}
         {note.id === "castling" && <CastlingLesson />}
+        {note.id === "enpassant" && <EnPassantLesson />}
         {note.id === "notation" && <NotationLesson />}
         {note.id === "values" && <ValuesLesson />}
         {note.id === "engine" && <EngineLesson />}
         {note.id === "tactics" && <TacticsLesson />}
-        <ShortLine code={note.short} />
+        {note.short ? <ShortLine code={note.short} /> : null}
       </section>
     );
   }
   const states = marchState();
-  const marchOf = (id: LessonId) => {
-    const k = LESSON_LIST.findIndex((l) => l.id === id);
-    return { stop: LESSON_LIST[k].stop, k, done: states[k].state === "done" };
+  // a lesson with a March stop shows it (en passant has none)
+  const marchOf = (id: string) => {
+    const k = LESSON_LIST.findIndex((l) => l.id === (id as LessonId));
+    return k < 0 ? null : { stop: LESSON_LIST[k].stop, k, done: states[k].state === "done" };
   };
   return (
     <section className="view learn learn--lessons">
@@ -79,7 +87,7 @@ export function Lessons({ head }: { head: ReactNode }) {
           const m = marchOf(l.id);
           return (
             <div role="listitem" key={l.id}>
-              <button type="button" className={`badge-row${m.done ? " badge-row--done" : ""}`} style={{ ["--en" as string]: acc.en, ["--dot" as string]: acc.dot }} onClick={() => setOpen(l.id)}>
+              <button type="button" className={`badge-row${m?.done ? " badge-row--done" : ""}`} style={{ ["--en" as string]: acc.en, ["--dot" as string]: acc.dot }} onClick={() => setOpen(l.id)}>
                 <span className="badge-wrap">
                   <span className="badge">
                     <span>{ROMAN[i]}</span>
@@ -88,11 +96,13 @@ export function Lessons({ head }: { head: ReactNode }) {
                 <span className="badge-text">
                   <strong>{l.title}</strong>
                   <span className="dim">{l.blurb}</span>
-                  <span className="badge-status">
-                    <i />
-                    March {ROMAN[m.k]} · {m.stop}
-                    {m.done ? " · done" : ""}
-                  </span>
+                  {m ? (
+                    <span className="badge-status">
+                      <i />
+                      March {ROMAN[m.k]} · {m.stop}
+                      {m.done ? " · done" : ""}
+                    </span>
+                  ) : null}
                 </span>
                 <span className="badge-go" aria-hidden="true">
                   ›

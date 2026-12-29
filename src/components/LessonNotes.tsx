@@ -91,6 +91,31 @@ export function CastlingLesson() {
   );
 }
 
+/** En passant (Derviş, 28 Dec 2026: "it looked like a wrong move"): the rule, then try it on the board. */
+export function EnPassantLesson() {
+  const [msg, setMsg] = useState("Black's pawn just moved d7–d5, two squares, past your pawn on e5. Tap e5, then d6.");
+  return (
+    <div className="lesson" id="lesson-en-passant">
+      <p>
+        <strong>En passant</strong> ("in passing"): when a pawn moves two squares from its start and lands right beside an enemy pawn, that enemy pawn may take it
+        as if it had moved only one square. The capturing pawn goes to the square the other pawn passed over, and the pawn that moved two squares is removed.
+      </p>
+      <ul>
+        <li>Only a pawn can capture en passant, and only a pawn that has just moved two squares can be taken this way.</li>
+        <li>It must be done at once, on the very next move; one move later the chance is gone.</li>
+        <li>In notation it looks like any pawn capture: exd6 (some write "e.p." after it).</li>
+      </ul>
+      <TryBoard
+        fen="4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1"
+        highlight={["d6"]}
+        onMove={(san, g) => setMsg(g.get("d5" as Square) ? `${san}: a normal move. Reset and take en passant: e5 to d6.` : `${san}: en passant. The pawn on d5 is gone although you moved to d6.`)}
+      />
+      <p className="status">{msg}</p>
+      <p className="source">Source: FIDE Laws of Chess (from 1 Jan 2023), art. 3.7.3.1.</p>
+    </div>
+  );
+}
+
 export function NotationLesson() {
   const targetsList = useMemo(() => ["e4", "d5", "f7", "b1", "h8", "c3", "g6", "a5"], []);
   const [goal, setGoal] = useState(0);

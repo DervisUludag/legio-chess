@@ -12,6 +12,7 @@ import { MoveList } from "./Play";
 import { fromFen } from "../lib/position";
 import { CLOCK_IDS, clockLabel, clockLeft, clockText, joinRoom, saveClock, type ClockId, type RoomState } from "../lib/online";
 import { Seg } from "./Ui";
+import { EnPassantNote } from "./EnPassantNote";
 import { clearSent, useSocial } from "../lib/social";
 import { openView } from "../lib/nav";
 import { roomLink } from "../state";
@@ -179,6 +180,7 @@ export function Online({ code, onNewGame, onRoom }: { code: string; onNewGame: (
         {line}
       </p>
       {note ? <p className="note-line">{note}</p> : null}
+      <EnPassantNote flags={history[history.length - 1]?.flags} />
 
       {invited ? (
         <div className={invited.declined || noAnswer ? "offer" : "invite"} role="status">
