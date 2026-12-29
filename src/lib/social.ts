@@ -3,6 +3,7 @@
 // banner. The socket pings every 50 s (answered without waking the server) and closes after 60 s hidden.
 import { useSyncExternalStore } from "react";
 import { apiCall, idToken } from "./cloud";
+import { dailyNudge } from "./daily";
 
 import type { Titled } from "../components/NameTitle";
 
@@ -60,7 +61,7 @@ function open() {
   };
   sock.onmessage = (e) => {
     if (e.data === "pong") return;
-    let m: { t?: string; codes?: string[]; code?: string; on?: boolean; id?: string; name?: string; ttl?: number; accept?: boolean };
+    let m: { t?: string; codes?: string[]; code?: string; on?: boolean; id?: string; name?: string; ttl?: number; accept?: boolean; days?: number };
     try {
       m = JSON.parse(String(e.data));
     } catch {
@@ -72,6 +73,7 @@ function open() {
     else if (m.t === "request") set({ version: state.version + 1, note: `${m.name} sent you a friend request.` });
     else if (m.t === "invite" && m.id) set({ invite: { id: m.id, name: String(m.name), code: String(m.code), until: Date.now() + (m.ttl ?? 120_000) } });
     else if (m.t === "invite-answer") set({ note: m.accept ? `${m.name} accepted. The game is starting.` : `${m.name} declined the invite.` });
+    else if (m.t === "daily" || m.t === "daily-invite") dailyNudge(m as { t: string; id?: string; name?: string; days?: number });
     else if (m.t === "denied") want = false;
   };
   sock.onclose = () => {

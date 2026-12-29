@@ -6,9 +6,10 @@ import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { ScreenHead } from "./ScreenHead";
 import { IconBtn } from "./Icon";
 import { TermsSummary } from "./TermsSummary";
+import { DailySection, InviteSheet, NeedNet } from "./Daily";
+import { useOnline } from "../lib/net";
 import { Seg } from "./Ui";
 import { refreshProfile, register, useCloud } from "../lib/cloud";
-import { remember } from "../lib/online";
 import {
   clearNote,
   codeFrom,
@@ -19,7 +20,6 @@ import {
   getGlobal,
   reportRow,
   setGlobalShown,
-  invite,
   NAME_RE,
   report,
   respond,
@@ -32,13 +32,15 @@ import {
   type GlobalBoard,
 } from "../lib/social";
 
-type Props = { initialCode?: string; onAccount: () => void; onRoom: (code: string) => void; onLinkGame: () => void };
+type Props = { initialCode?: string; onAccount: () => void; onRoom: (code: string) => void; onLinkGame: () => void; onDaily: (id: string) => void; onBot: () => void; onPuzzles: () => void };
 
-export function Friends({ initialCode, onAccount, onRoom, onLinkGame }: Props) {
+export function Friends({ initialCode, onAccount, onRoom, onLinkGame, onDaily, onBot, onPuzzles }: Props) {
   const cloud = useCloud();
+  const online = useOnline();
   const p = cloud.profile;
   let body: React.ReactNode;
-  if (cloud.status === "off" || cloud.status === "loading") body = <p className="dim">{cloud.status === "loading" ? "Loading…" : "Friends need the online save, which is not available right now."}</p>;
+  if (!online) body = <NeedNet page onBot={onBot} onPuzzles={onPuzzles} />;
+  else if (cloud.status === "off" || cloud.status === "loading") body = <p className="dim">{cloud.status === "loading" ? "Loading…" : "Friends need the online save, which is not available right now."}</p>;
   else if (cloud.status !== "signed-in")
     body = (
       <div className="panel">
@@ -52,7 +54,7 @@ export function Friends({ initialCode, onAccount, onRoom, onLinkGame }: Props) {
   else if (!p) body = <p className="dim">Loading…</p>;
   else if (p.needsTerms) body = <TermsStep />;
   else if (!p.username) body = <UsernamePick />;
-  else body = <FriendsMain initialCode={initialCode} onRoom={onRoom} onLinkGame={onLinkGame} />;
+  else body = <FriendsMain initialCode={initialCode} onRoom={onRoom} onLinkGame={onLinkGame} onDaily={onDaily} />;
   return (
     <section className="view friends">
       <ScreenHead title="Friends" />
@@ -122,7 +124,7 @@ function UsernamePick({ current, onDone }: { current?: string; onDone?: () => vo
   );
 }
 
-function FriendsMain({ initialCode, onRoom, onLinkGame }: { initialCode?: string; onRoom: (code: string) => void; onLinkGame: () => void }) {
+function FriendsMain({ initialCode, onRoom, onLinkGame, onDaily }: { initialCode?: string; onRoom: (code: string) => void; onLinkGame: () => void; onDaily: (id: string) => void }) {
   const cloud = useCloud();
   const social = useSocial();
   const [data, setData] = useState<FriendsData | null>(null);
@@ -132,6 +134,21 @@ function FriendsMain({ initialCode, onRoom, onLinkGame }: { initialCode?: string
   const [menu, setMenu] = useState<string | null>(null);
   const [rename, setRename] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [inviting, setInviting] = useState<Friend | null>(null);
+  // "Daily games ›" from Home or the invite sheet: scroll to the list once it is there
+  useEffect(() => {
+    if (sessionStorage.getItem("legio.friendsAt") !== "daily") return;
+    let n = 0;
+    const t = setInterval(() => {
+      const el = document.getElementById("daily-games");
+      if (el || ++n > 20) {
+        clearInterval(t);
+        sessionStorage.removeItem("legio.friendsAt");
+        el?.scrollIntoView({ block: "start" });
+      }
+    }, 100);
+    return () => clearInterval(t);
+  }, []);
 
   const load = useCallback(
     () =>
@@ -167,6 +184,17 @@ function FriendsMain({ initialCode, onRoom, onLinkGame }: { initialCode?: string
         <p className="verdict verdict--ok" role="status">
           {social.note}
         </p>
+      ) : null}
+      <DailySection onOpen={onDaily} />
+      {inviting ? (
+        <InviteSheet
+          friend={inviting}
+          online={online.has(inviting.code)}
+          onClose={() => setInviting(null)}
+          onRoom={onRoom}
+          onLinkGame={onLinkGame}
+          onOpenDaily={() => document.getElementById("daily-games")?.scrollIntoView({ block: "start" })}
+        />
       ) : null}
       <div className="panel fcode">
         <span className="field-label">Your friend code</span>
@@ -269,15 +297,7 @@ function FriendsMain({ initialCode, onRoom, onLinkGame }: { initialCode?: string
                 on={online.has(f.code)}
                 open={menu === f.code}
                 onMenu={() => setMenu(menu === f.code ? null : f.code)}
-                onInvite={async () => {
-                  const r = await invite(f.code);
-                  if (r.ok) {
-                    remember(r.data.room, r.data.secret, r.data.seat);
-                    onRoom(r.data.room);
-                  } else if (r.data.offline) setMsg(`${f.username} is offline. Send a game link instead.`);
-                  else setMsg(r.data.error ?? "Couldn't send the invite.");
-                }}
-                onLinkGame={onLinkGame}
+                onInvite={() => setInviting(f)}
                 onAction={(what) =>
                   void act(() => friendAction(what, f.code), what === "remove" ? `${f.username} removed.` : `${f.username} is blocked. They can't see you or invite you.`)
                 }
@@ -328,7 +348,6 @@ function FriendRow({
   open,
   onMenu,
   onInvite,
-  onLinkGame,
   onAction,
   onReport,
 }: {
@@ -337,7 +356,6 @@ function FriendRow({
   open: boolean;
   onMenu: () => void;
   onInvite: () => void;
-  onLinkGame: () => void;
   onAction: (what: "remove" | "block") => void;
   onReport: (reason: string, note: string) => void;
 }) {
@@ -363,15 +381,9 @@ function FriendRow({
         )}
       </span>
       <span className="frow__acts">
-        {on ? (
-          <button type="button" className="btn btn--sm btn--gold" onClick={onInvite} aria-label={`Invite ${f.username} to a game`}>
-            Invite
-          </button>
-        ) : (
-          <button type="button" className="btn btn--sm" onClick={onLinkGame} aria-label={`${f.username} is offline: send a game link`}>
-            Game link
-          </button>
-        )}
+        <button type="button" className={`btn btn--sm${on ? " btn--gold" : ""}`} onClick={onInvite} aria-label={`Invite ${f.username} to a game${on ? "" : " (offline: a Daily game)"}`}>
+          Invite
+        </button>
         <IconBtn icon="more" label={`More for ${f.username}: remove, block, report`} onClick={onMenu} aria-expanded={open} />
       </span>
       {open ? (

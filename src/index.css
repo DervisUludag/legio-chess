@@ -1471,3 +1471,79 @@ html[data-hidden] .vs-die *, .vs-die[data-off] * { animation-play-state: paused 
 .caps__p--group { margin-left: 3px; }
 .caps__lead { margin-left: 4px; font-size: 12px; font-weight: 800; color: #fcefd6; }
 .caps__more { margin-right: 3px; font-size: 11px; font-weight: 700; opacity: 0.85; }
+
+/* Daily games (Daily.tsx) and the offline strip (mockups: design-lab/daily-mock/) */
+
+/* the Daily list */
+.daily { gap: 8px; }
+.daily__h { display: flex; align-items: baseline; gap: 6px; }
+.daily__lab { margin: 6px 0 0; font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.daily__foot { margin: 4px 0 0; font-size: 13px; }
+.dlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.drow { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 60px; padding: 6px 8px; border: 0; cursor: pointer; text-align: left; color: var(--text); background: var(--surface-muted); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent); }
+.drow--mine { background: color-mix(in srgb, var(--ink-a) 14%, var(--panel)); box-shadow: inset 3px 0 0 var(--ink-a), inset 0 0 0 1px color-mix(in srgb, var(--ink-a) 45%, transparent); }
+.drow:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--focus); }
+.drow__mini { flex: none; width: 52px; height: 52px; display: grid; grid-template-columns: repeat(8, 1fr); padding: 1px; background: var(--frame); box-shadow: 0 0 0 1px var(--gold-line); }
+.mini__sq { position: relative; background: var(--board-light); }
+.mini__sq--d { background: var(--board-dark); }
+.mini__sq img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.drow--over { opacity: 0.85; }
+.drow__coin { flex: none; width: 36px; height: 36px; object-fit: contain; }
+.drow__main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.drow__name { min-width: 0; }
+.drow__sub { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 4px; }
+.drow--mine .drow__sub { color: var(--ink-a); font-weight: 700; }
+.time-pill { flex: none; display: inline-flex; align-items: center; gap: 2px; padding: 2px 8px 2px 2px; font-size: 13px; font-weight: 700; white-space: nowrap; color: var(--text); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 50%, transparent); }
+.time-pill .ico svg { width: 18px; height: 18px; }
+.time-pill--wait { color: var(--muted); font-weight: 600; }
+.time-pill--late { color: var(--bad, #ffb4a6); background: var(--bad-bg, rgba(255, 120, 100, 0.12)); box-shadow: inset 0 0 0 1px var(--bad, #ffb4a6); }
+.dlist--home .drow { min-height: 50px; }
+
+/* Home: the "Your move: N" badge */
+.move-badge { margin-left: auto; padding: 3px 10px; font-size: 13px; font-weight: 800; letter-spacing: 0.02em; color: #2a1606; background: linear-gradient(#ffe9a8, #e0b04a); box-shadow: inset 0 0 0 1.5px var(--gold-line); border-radius: 999px; }
+
+/* the invite sheet: mode cards */
+.mode-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.mode-opt { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 84px; padding: 10px 12px; border: 0; cursor: pointer; text-align: left; color: var(--text); background: var(--surface-muted); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); }
+.mode-opt b { font-family: var(--display); font-size: 18px; }
+.mode-opt span { font-size: 13px; color: var(--muted); }
+.mode-opt.on { background: var(--active-bg); color: var(--active-fg); box-shadow: inset 0 0 0 2px var(--gold-line); }
+.mode-opt.on span { color: inherit; opacity: 0.85; }
+.mode-opt--off:not(.on) { opacity: 0.6; }
+.mode-opt__note { margin-top: auto; font-weight: 700; }
+.limit-note, .late-note { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; background: var(--bad-bg, rgba(255, 120, 100, 0.12)); box-shadow: inset 0 0 0 1px var(--bad, #ffb4a6); color: var(--text); }
+.limit-note p, .late-note p { margin: 0; }
+.limit-note .ico, .late-note .ico { color: var(--bad, #ffb4a6); flex: none; }
+.late-note b { color: var(--bad, #ffb4a6); }
+
+/* the Daily board */
+.daily-game .send-row .btn--primary { flex: 1; }
+.status--late { color: var(--bad, #ffb4a6); }
+
+/* the push ask */
+.push-ask { align-items: center; text-align: center; }
+.push-ask p { margin: 0; }
+.push-ask .actions { justify-content: center; }
+.push-ask__ico { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--gold-line); background: var(--surface-muted); }
+.ios-hint { padding: 8px 10px; font-size: 14px; background: var(--surface-muted); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); }
+
+/* offline */
+.offline-strip { position: sticky; top: 0; z-index: 30; margin: 0; padding: 6px 10px; justify-content: center; font-size: 12.5px; white-space: nowrap; line-height: 18px; color: var(--text); background: color-mix(in srgb, var(--panel) 92%, #000); box-shadow: inset 0 -1px 0 var(--gold-line); display: flex; align-items: center; gap: 6px; }
+.offline-strip b { font-weight: 800; }
+.offline-strip__dot { flex: none; width: 9px; height: 9px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--muted); }
+.app:has(.offline-strip) .menu-btn { top: 38px; }
+.app:has(.offline-strip) main { padding-top: 0; }
+.need-net { display: flex; gap: 10px; align-items: flex-start; }
+.need-net p { margin: 0; }
+.need-net--page { flex-direction: column; }
+.need-net__ico { flex: none; width: 28px; height: 28px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--muted); position: relative; }
+.need-net__ico::after { content: ""; position: absolute; left: 50%; top: 3px; bottom: 3px; width: 2px; margin-left: -1px; background: var(--muted); transform: rotate(45deg); }
+.frow--inv .frow__name { flex: 1 1 180px; }
+.frow--inv .name-rank { white-space: normal; }
+.frow--inv .frow__acts { margin-left: auto; }
+.push-ask .actions { flex-direction: column; align-self: stretch; }
+.push-ask .actions .btn { width: 100%; justify-content: center; }
+.push-ask .actions .btn { flex: none; min-height: 48px; }
+.move-badge { white-space: nowrap; }
+.legion-daily-head { display: flex; align-items: center; gap: 8px; margin: 4px 0 0; }
+.legion-daily-head__lab { font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }

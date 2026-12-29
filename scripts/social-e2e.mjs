@@ -126,6 +126,8 @@ await B.shot("friends-presence", "#f-list");
 
 // invite A → B: B (Light) sees the modal and declines
 await A.getByRole("button", { name: `Invite ${NAME_B} to a game` }).click();
+// the Live | Daily sheet (28 Dec 2026): the friend is online, so Live is picked; send it
+await A.locator(".invite-modal").getByRole("button", { name: /Send invite/ }).click();
 await A.waitForURL(/room=/);
 await B.waitForSelector(".invite-modal", { timeout: 15000 });
 ok(/invites you to a game/.test(await B.locator(".invite-modal").textContent()), "B: invite modal");
@@ -135,6 +137,8 @@ await B.getByRole("button", { name: "Decline" }).click();
 await A.goto(`${BASE}/?view=friends`);
 await A.waitForSelector(`.frow:has-text("${NAME_B}") .dot--on`, { timeout: 15000 });
 await B.getByRole("button", { name: `Invite ${NAME_A} to a game` }).click();
+// the Live | Daily sheet (28 Dec 2026): the friend is online, so Live is picked; send it
+await B.locator(".invite-modal").getByRole("button", { name: /Send invite/ }).click();
 await B.waitForURL(/room=/);
 await A.waitForSelector(".invite-modal", { timeout: 15000 });
 await A.shot("invite-modal");
@@ -179,6 +183,8 @@ ok(winsWhite.trim() === "1", "the winner's board row shows 1 online win");
 // global board: a full 20-ply game counts (Elo + this week); both players opt in and appear
 await A.waitForSelector(`.frow:has-text("${NAME_B}") .dot--on`, { timeout: 15000 });
 await A.getByRole("button", { name: `Invite ${NAME_B} to a game` }).click();
+// the Live | Daily sheet (28 Dec 2026): the friend is online, so Live is picked; send it
+await A.locator(".invite-modal").getByRole("button", { name: /Send invite/ }).click();
 await A.waitForURL(/room=/);
 await B.waitForSelector(".invite-modal", { timeout: 15000 });
 await B.getByRole("button", { name: "Accept" }).click();

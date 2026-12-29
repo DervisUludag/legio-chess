@@ -8,8 +8,10 @@ import { TitledName, type Titled } from "./NameTitle";
 import { useEffect, useState, type ReactNode } from "react";
 import { IconBtn } from "./Icon";
 import { useCloud } from "../lib/cloud";
-import { remember } from "../lib/online";
-import { friendLink, getBoard, getFriends, getGlobal, invite, setGlobalShown, useSocial, type BoardRow, type FriendsData, type GlobalBoard } from "../lib/social";
+import { DailyRow, InviteSheet, NeedNet } from "./Daily";
+import { useOnline } from "../lib/net";
+import { myTurn, sortGames, useDaily } from "../lib/daily";
+import { friendLink, getBoard, getFriends, getGlobal, setGlobalShown, useSocial, type BoardRow, type Friend, type FriendsData, type GlobalBoard } from "../lib/social";
 
 const SCOPE_KEY = "legio.legionScope";
 type Scope = "friends" | "global";
@@ -18,10 +20,16 @@ type Props = {
   onFriends: (board?: "global") => void;
   onAccount: () => void;
   onRoom: (code: string) => void;
+  onDaily: (id: string) => void;
+  onDailyList: () => void;
+  onLinkGame: () => void;
 };
 
-export function LegionCard({ onFriends, onAccount, onRoom }: Props) {
+export function LegionCard({ onFriends, onAccount, onRoom, onDaily, onDailyList, onLinkGame }: Props) {
   const cloud = useCloud();
+  const netOn = useOnline();
+  const daily = useDaily().data;
+  const [inviting, setInviting] = useState<Friend | null>(null);
   const social = useSocial();
   const named = cloud.status === "signed-in" && Boolean(cloud.profile?.username) && !cloud.profile?.needsTerms;
   const [data, setData] = useState<{ friends: FriendsData; rows: BoardRow[] } | null>(null);
@@ -70,6 +78,18 @@ export function LegionCard({ onFriends, onAccount, onRoom }: Props) {
     return () => clearTimeout(t);
   }, [msg]);
 
+  // offline first: the save may not even know who is signed in without the network
+  if (!netOn)
+    return (
+      <section className="play-card legion-card" aria-labelledby="legion-title">
+        <div className="play-card__head legion-card__panel">
+          <span className="orn-lab" id="legion-title">
+            Legion
+          </span>
+          <NeedNet what="Friends and Daily games" />
+        </div>
+      </section>
+    );
   if (cloud.status === "off" || failed) return null;
   const shell = (body: ReactNode, go: ReactNode, busy = false) => (
     <section className={`play-card legion-card${busy ? " legion-card--busy" : ""}`} aria-labelledby="legion-title" aria-busy={busy || undefined}>
@@ -210,6 +230,8 @@ export function LegionCard({ onFriends, onAccount, onRoom }: Props) {
     else if (g.me.rank && g.me.rank > 3) mine = { key: "me", rank: g.me.rank, name: "You", value: wins(g.me.value), me: true };
     else if (!g.me.eligible) boardNote = <>{boardNote}<span className="dim">You: not on this week's board yet (a counted online win puts you on it).</span></>;
   }
+  const dailyRows = sortGames((daily?.games ?? []).filter((g) => g.status === "active")).slice(0, 3);
+  const yourMove = (daily?.games ?? []).filter(myTurn).length;
   const line = (r: Row) => (
     <tr key={r.key} className={r.me ? "legion-table__me" : undefined}>
       <td className="legion-table__rank">#{r.rank}</td>
@@ -241,15 +263,8 @@ export function LegionCard({ onFriends, onAccount, onRoom }: Props) {
               <button
                 type="button"
                 className="legion-friend"
-                aria-label={`${f.username}${f.aquilifer ? " (Aquilifer)" : ""}, ${on ? "online. Invite to a game" : "offline"}`}
-                onClick={async () => {
-                  if (!on) return setMsg(`${f.username} is offline. Send a game link from Play instead.`);
-                  const r = await invite(f.code);
-                  if (r.ok) {
-                    remember(r.data.room, r.data.secret, r.data.seat);
-                    onRoom(r.data.room);
-                  } else setMsg(r.data.offline ? `${f.username} is offline.` : ((r.data as { error?: string }).error ?? "Couldn't send the invite."));
-                }}
+                aria-label={`${f.username}${f.aquilifer ? " (Aquilifer)" : ""}, ${on ? "online" : "offline"}. Invite to a game`}
+                onClick={() => setInviting(f)}
               >
                 <span className={`dot${on ? " dot--on" : ""}`} aria-hidden="true" />
                 <span className="legion-friend__name">
@@ -260,6 +275,24 @@ export function LegionCard({ onFriends, onAccount, onRoom }: Props) {
           );
         })}
       </ul>
+      {dailyRows.length ? (
+        <p className="legion-daily-head">
+          <span className="legion-daily-head__lab">Daily games</span>
+          {yourMove ? (
+            <span className="move-badge" role="status">
+              Your move: {yourMove}
+            </span>
+          ) : null}
+        </p>
+      ) : null}
+      {dailyRows.length ? (
+        <ul className="dlist dlist--home" aria-label="Daily games">
+          {dailyRows.map((g) => (
+            <DailyRow key={g.id} g={g} compact onOpen={onDaily} />
+          ))}
+        </ul>
+      ) : null}
+      {inviting ? <InviteSheet friend={inviting} online={online.has(inviting.code)} onClose={() => setInviting(null)} onRoom={onRoom} onOpenDaily={onDailyList} onLinkGame={onLinkGame} /> : null}
       {rows.length || mine ? (
         <table className="legion-table">
           <caption className="sr-only">{scope === "friends" ? "This week among friends" : "The global board, this week's wins"}</caption>
@@ -284,9 +317,15 @@ export function LegionCard({ onFriends, onAccount, onRoom }: Props) {
       {boardNote ? <div className="legion-card__note">{boardNote}</div> : null}
     </>,
     <div className="featured__go">
-      <button type="button" className="btn btn--primary" onClick={() => onFriends()}>
-        <span>Friends</span> <span aria-hidden="true">→</span>
-      </button>
+      {yourMove ? (
+        <button type="button" className="btn btn--primary" onClick={onDailyList}>
+          <span>Daily games · {yourMove} to play</span> <span aria-hidden="true">→</span>
+        </button>
+      ) : (
+        <button type="button" className="btn btn--primary" onClick={() => onFriends()}>
+          <span>Friends</span> <span aria-hidden="true">→</span>
+        </button>
+      )}
       <IconBtn icon="review-graph" label={scope === "global" ? "The full global board" : "The full friends board"} tip="Full board" onClick={() => onFriends(scope === "global" ? "global" : undefined)} />
     </div>,
   );

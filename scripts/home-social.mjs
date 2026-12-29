@@ -154,10 +154,12 @@ for (const t of THEMES)
     expect(!friends.some((f) => r.text.includes(f.code)) && !r.text.includes(me.code), `${t}: a friend code is shown`);
     await shot(p, `${OUT}${t}-${w}-friends.png`);
     if (t === "dark" && w === 390) {
-      // tap an offline friend: a note, no invite
+      // tap an offline friend: the invite sheet with Live off and Daily picked (28 Dec 2026)
       await card(p).locator(".legion-friend").nth(3).click();
-      expect(/offline/.test(await card(p).locator(".legion-card__msg").textContent()), "offline friend: no note");
+      await p.waitForSelector(".invite-modal .mode-pick");
+      expect((await p.getByRole("radio", { name: /Daily/ }).getAttribute("aria-checked")) === "true" && (await p.getByRole("radio", { name: /Live/ }).getAttribute("aria-disabled")) === "true", "offline friend: the sheet is not on Daily with Live off");
       await p.screenshot({ path: `${OUT}dark-390-offline-note.png` });
+      await p.locator(".invite-modal").getByRole("button", { name: "Cancel" }).click();
       // (since the Learn/Legion redesign: the Global toggle, then the full board)
       await card(p).getByRole("radio", { name: "Global" }).click();
       await card(p).getByRole("button", { name: "The full global board" }).click();

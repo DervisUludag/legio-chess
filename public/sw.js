@@ -32,3 +32,35 @@ self.addEventListener("fetch", (e) => {
   if (IMMUTABLE(new URL(req.url).pathname)) e.respondWith(caches.match(req).then((hit) => hit || fetch(req).then(keep)));
   else e.respondWith(fetch(req).then(keep).catch(() => caches.match(req)));
 });
+
+// Daily games: "your move" notes from our own Worker (Web Push, VAPID; worker/src/push.ts). The payload is
+// {title, body, url, tag}; a tap opens (or focuses) the app on that game.
+self.addEventListener("push", (e) => {
+  let m = {};
+  try {
+    m = e.data ? e.data.json() : {};
+  } catch (err) {
+    m = {};
+  }
+  const title = m.title || "Legio Chess";
+  e.waitUntil(
+    self.registration.showNotification(title, {
+      body: m.body || "A Daily game changed.",
+      tag: m.tag || "daily",
+      renotify: true,
+      icon: "/icons/icon-192.png",
+      badge: "/icons/favicon-32.png",
+      data: { url: m.url || "/?view=friends" },
+    }),
+  );
+});
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const url = new URL((e.notification.data && e.notification.data.url) || "/", location.origin).href;
+  e.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+      for (const c of list) if (new URL(c.url).origin === location.origin && "focus" in c) return c.focus().then((w) => (w && "navigate" in w ? w.navigate(url) : w));
+      return self.clients.openWindow(url);
+    }),
+  );
+});

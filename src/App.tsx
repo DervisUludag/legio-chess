@@ -29,6 +29,8 @@ import type { GameRecord } from "./lib/sim";
 import { battleFromPreset, readUrl, writeUrl, type Battle, type View } from "./state";
 import { clearGame, gameInProgress } from "./lib/playGame";
 import { XpGuide } from "./components/XpGuide";
+import { DailyGameView, DailyIncoming, OfflineStrip, PushSheet } from "./components/Daily";
+import { clearDaily, refreshDaily } from "./lib/daily";
 import { XpToast } from "./components/XpToast";
 import { NAV_EVENT } from "./lib/nav";
 
@@ -75,11 +77,26 @@ export default function App() {
   // A fresh key on every open, so Learn starts on the map and Puzzles on today's puzzle.
   const [viewKey, setViewKey] = useState(0);
   const [room, setRoom] = useState<string | null>(initial.room ?? null);
+  const [dailyId, setDailyId] = useState<string | null>(initial.game ?? null);
   const cloud = useCloud();
   const desktop = useDesktop();
   // presence (the green dot) and invites: signed in, terms ticked, a username chosen
   const social = cloud.status === "signed-in" && Boolean(cloud.profile?.username) && !cloud.profile?.needsTerms;
   useEffect(() => presence(social), [social]);
+  // Daily games: the list once signed in (Home's badge), cleared on sign-out
+  useEffect(() => {
+    if (social) void refreshDaily();
+    else clearDaily();
+  }, [social]);
+  const openDaily = (id: string) => {
+    setDailyId(id);
+    setDrawer(false);
+    go("daily");
+  };
+  const openDailyList = () => {
+    sessionStorage.setItem("legio.friendsAt", "daily");
+    go("friends");
+  };
   const openRoom = (code: string) => {
     setRoom(code);
     go("online");
@@ -93,9 +110,9 @@ export default function App() {
   };
 
   useEffect(() => {
-    writeUrl(tab === "sim" ? sim.battle : battle, tab === "learn" ? "home" : tab, room ?? undefined);
+    writeUrl(tab === "sim" ? sim.battle : battle, tab === "learn" ? "home" : tab, room ?? undefined, dailyId ?? undefined);
     window.scrollTo(0, 0);
-  }, [battle, sim.battle, tab, room]);
+  }, [battle, sim.battle, tab, room, dailyId]);
 
   const go = (t: Tab) => {
     setPrevTab(tab);
@@ -169,6 +186,7 @@ export default function App() {
 
   return (
     <div className={`app${desktop ? " app--desk" : ""}`}>
+      <OfflineStrip />
       {desktop ? (
         <TopBar nav={nav} isOn={tabOn} onTab={openTab} drawerOpen={drawer} onMenu={() => setDrawer(true)} onAccount={() => openSettings("account")} />
       ) : (
@@ -205,6 +223,9 @@ export default function App() {
                 }}
                 onAccount={() => openSettings("account")}
                 onRoom={openRoom}
+                onDaily={openDaily}
+                onDailyList={openDailyList}
+                onLinkGame={() => newPlay("standard", "online")}
               />
             }
             play={<PlayCard room={room} onContinue={resumePlay} onPlayNow={() => startNewPlay("standard", "engine", true)} onSettings={() => newPlay("standard", "engine")} onFriend={() => newPlay("standard", "friend")} />}
@@ -272,8 +293,12 @@ export default function App() {
               // an offline friend: the existing share-link flow (Play › A friend online)
               newPlay("standard", "online");
             }}
+            onDaily={openDaily}
+            onBot={() => startNewPlay("standard", "engine")}
+            onPuzzles={() => openLearn("puzzles")}
           />
         )}
+        {tab === "daily" && dailyId ? <DailyGameView key={dailyId} id={dailyId} onBack={openDailyList} /> : null}
         {tab === "learn" && <Learn key={viewKey} section={learnSec} onSection={setLearnSec} />}
         {tab === "online" && room ? (
           <Online
@@ -332,6 +357,8 @@ export default function App() {
       />
       <RankUp />
       <XpToast />
+      <DailyIncoming onOpen={openDaily} />
+      <PushSheet />
       <InviteModal onRoom={openRoom} />
       <UpdateToast />
       {share !== undefined ? <ShareModal battle={shareBattle ?? battle} games={share} onClose={() => setShare(undefined)} /> : null}

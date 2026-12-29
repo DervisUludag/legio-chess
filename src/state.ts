@@ -2,7 +2,7 @@ import { armyName } from "./lib/army";
 import { presetBySlug, type Preset } from "./lib/battles";
 import { fromFen, toFen, type Board } from "./lib/position";
 
-export type View = "home" | "build" | "play" | "sim" | "about" | "online" | "icons" | "friends" | "xp";
+export type View = "home" | "build" | "play" | "sim" | "about" | "online" | "icons" | "friends" | "xp" | "daily";
 
 export type Battle = {
   board: Board;
@@ -22,7 +22,7 @@ export const customBattle = (board: Board): Battle => {
 };
 
 /** Reads ?battle=<slug> or ?fen=<board>&view=<view> from the address bar. */
-export function readUrl(): { battle?: Battle; view: View; watch?: boolean; notFound?: boolean; room?: string; signin?: boolean; friend?: string } {
+export function readUrl(): { battle?: Battle; view: View; watch?: boolean; notFound?: boolean; room?: string; signin?: boolean; friend?: string; game?: string } {
   const q = new URLSearchParams(window.location.search);
   // A friend's link: ?friend=LEGIO-7KQ2 opens Friends with the request ready to send.
   const friend = (q.get("friend") ?? "").toUpperCase();
@@ -32,6 +32,10 @@ export function readUrl(): { battle?: Battle; view: View; watch?: boolean; notFo
   // A friend's game link: ?room=<6-letter code>
   const room = (q.get("room") ?? "").toUpperCase();
   if (/^[A-Z2-9]{6}$/.test(room)) return { view: "online", room };
+  // a Daily game (from a notification): ?view=daily&game=<id>
+  const game = q.get("game") ?? "";
+  if (q.get("view") === "daily" && /^[0-9a-f-]{36}$/.test(game)) return { view: "daily", game };
+  if (q.get("view") === "daily") return { view: "friends" };
   const view = (q.get("view") as View) || undefined;
   const preset = presetBySlug(q.get("battle"));
   // One tap from a short: ?battle=<slug>&watch=1 starts 2 fast games at once (the flag is used once:
@@ -60,8 +64,9 @@ export function battleLink(b: Battle, view?: View): string {
 
 export const roomLink = (code: string) => `${window.location.origin}/?room=${code}`;
 
-export function writeUrl(b: Battle | null, view: View, room?: string) {
+export function writeUrl(b: Battle | null, view: View, room?: string, game?: string) {
   if (view === "online" && room) return window.history.replaceState(null, "", `/?room=${room}`);
+  if (view === "daily" && game) return window.history.replaceState(null, "", `/?view=daily&game=${game}`);
   const plain = view === "about" || view === "icons" || view === "friends" || view === "xp";
   const url = b && view !== "home" && !plain ? battleLink(b, view) : plain ? `/?view=${view}` : "/";
   window.history.replaceState(null, "", url.replace(window.location.origin, ""));
