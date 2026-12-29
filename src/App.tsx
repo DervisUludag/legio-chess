@@ -27,7 +27,7 @@ import { useCloud } from "./lib/cloud";
 import { presence } from "./lib/social";
 import type { GameRecord } from "./lib/sim";
 import { battleFromPreset, readUrl, writeUrl, type Battle, type View } from "./state";
-import { clearGame, gameInProgress } from "./lib/playGame";
+import { clearGame, gameInProgress, loadGame } from "./lib/playGame";
 import { XpGuide } from "./components/XpGuide";
 import { DailyGameView, DailyIncoming, OfflineStrip, PushSheet, SocialToast } from "./components/Daily";
 import { clearDaily, refreshDaily } from "./lib/daily";
@@ -72,7 +72,10 @@ export default function App() {
   const [notice, setNotice] = useState(initial.notFound ? "That battle link is not known. Here is today's battle." : "");
   const [drawer, setDrawer] = useState(false);
   const [settingsAt, setSettingsAt] = useState<string | null>(initial.signin ? "account" : null);
-  const [playFrom, setPlayFrom] = useState<"standard" | "battle">(initial.battle ? "battle" : "standard");
+  // Play starts from the standard position unless the player asked for an army in Play ("Play this army", or a
+  // ?fen=…&view=play link). The army in the editor (also in the address bar while editing) is the Battle's own:
+  // it used to leak into Play vs the computer (and kept the ladder still), Derviş 28 Dec 2026.
+  const [playFrom, setPlayFrom] = useState<"standard" | "battle">(initial.battle && initial.view === "play" ? "battle" : "standard");
   const [playKey, setPlayKey] = useState(0);
   // A fresh key on every open, so Learn starts on the map and Puzzles on today's puzzle.
   const [viewKey, setViewKey] = useState(0);
@@ -131,6 +134,11 @@ export default function App() {
   /** The Play tab: back to the game in progress (an open online room first), else Play's setup. */
   const resumePlay = () => {
     if (room) return go("online");
+    // no game to come back to: a fresh Play is normal chess (an army is only played when asked for)
+    if (!loadGame() && playFrom === "battle") {
+      setPlayFrom("standard");
+      setPlayKey((k) => k + 1);
+    }
     setPlayAuto(false);
     setPlayResume(true);
     go("play");

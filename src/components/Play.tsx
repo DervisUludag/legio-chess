@@ -297,7 +297,8 @@ export function Play({ battle, startFrom: initialStart, resume = false, autostar
       const words = ladderWords(recordLadder(result));
       say(words.line, words.toast);
     } else if (oddsOn && ladder.on && !exactDepth) say("Odds game: the ladder doesn't move.");
-  }, [started, friend, end, outcome, exactDepth, step, turn, side, oddsOn, oddsShort, ladder.on]);
+    else if (startFrom === "battle" && ladder.on && !exactDepth && !friend) say("Custom armies: the ladder doesn't move. Normal chess moves it.");
+  }, [started, friend, end, outcome, exactDepth, step, turn, side, oddsOn, oddsShort, ladder.on, startFrom]);
 
   // keep the game (vs the computer or a friend here) for the next time Play opens; the setup screen has none
   useEffect(() => {
