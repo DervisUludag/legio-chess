@@ -691,7 +691,9 @@ html[data-metal] .btn--primary:active::after { animation: legio-sweep-once 0.5s 
 .tool-chip { min-height: 40px; padding: 0 12px; border: 0; cursor: pointer; background: none; color: var(--text); font: 600 14px/1 var(--ui); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 60%, transparent); }
 .tool-chip:disabled { opacity: 0.45; cursor: default; }
 .tool-chip--primary { color: var(--primary-fg); background: var(--primary); box-shadow: inset 0 0 0 1px var(--primary-inline); }
-.edit-note { margin: 0; }
+.edit-note { margin: 0; min-height: 1.45em; }
+/* the hint above the board keeps two lines' room, so a longer hint never moves the board */
+.edit-hint { min-height: 2.9em; }
 .edit-go { position: sticky; z-index: 5; bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 8px); display: flex; flex-direction: column; padding-top: 6px; }
 .edit-go .btn { box-shadow: inset 0 0 0 1px var(--primary-inline), inset 0 0 0 4px var(--primary), inset 0 0 0 5px color-mix(in srgb, var(--primary-inline) 50%, transparent), 0 6px 18px rgba(0, 0, 0, 0.45); }
 

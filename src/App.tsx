@@ -109,10 +109,14 @@ export default function App() {
     go("learn");
   };
 
+  // the address bar follows the screen and the armies (every edit in the editor); only a new screen starts at the
+  // top. (Scrolling to the top on every army change made each edit in the editor jump the page: Derviş, iPhone.)
   useEffect(() => {
     writeUrl(tab === "sim" ? sim.battle : battle, tab === "learn" ? "home" : tab, room ?? undefined, dailyId ?? undefined);
-    window.scrollTo(0, 0);
   }, [battle, sim.battle, tab, room, dailyId]);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [tab, room, dailyId]);
 
   const go = (t: Tab) => {
     setPrevTab(tab);

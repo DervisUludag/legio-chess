@@ -164,7 +164,7 @@ export function Builder({ battle, setBattle, onPlay, onRun, onShare, onIcons, on
     const esc = (e: KeyboardEvent) => e.key === "Escape" && setCard(null);
     document.addEventListener("pointerdown", out);
     document.addEventListener("keydown", esc);
-    cardRef.current?.querySelector<HTMLButtonElement>(".promo-pick")?.focus();
+    cardRef.current?.querySelector<HTMLButtonElement>(".promo-pick")?.focus({ preventScroll: true });
     return () => {
       document.removeEventListener("pointerdown", out);
       document.removeEventListener("keydown", esc);
@@ -191,6 +191,7 @@ export function Builder({ battle, setBattle, onPlay, onRun, onShare, onIcons, on
   };
 
   const tap = (sq: string) => {
+    placeOnce();
     const here = board[sq];
     // 1. Placing a new piece from the tray.
     if (tool) {
@@ -262,6 +263,20 @@ export function Builder({ battle, setBattle, onPlay, onRun, onShare, onIcons, on
 
   const diff = pw - pb;
   const compare = Math.abs(diff) < 1e-9 ? "Equal points" : `${diff > 0 ? "White" : "Black"} has ${fmtPts(Math.abs(diff))} more`;
+  // the first touch on the board: if the hint, board, edit row and tray aren't all on screen, bring them in once
+  // (no animation), then the page never moves on its own again while editing
+  const editTop = useRef<HTMLParagraphElement>(null);
+  const trayRef = useRef<HTMLDivElement>(null);
+  const placed = useRef(false);
+  const placeOnce = () => {
+    if (placed.current) return;
+    placed.current = true;
+    const top = editTop.current?.getBoundingClientRect().top;
+    const bottom = trayRef.current?.getBoundingClientRect().bottom;
+    if (top === undefined || bottom === undefined) return;
+    const fits = bottom - top + 8 <= window.innerHeight;
+    if (fits && (top < -2 || bottom > window.innerHeight + 2)) window.scrollBy({ top: top - 4, behavior: "instant" as ScrollBehavior });
+  };
   const hint = tool
     ? `Tap empty squares to place ${KIND_NAME[tool].toLowerCase()}s. Tap the tray piece again to stop.`
     : swapping
@@ -372,13 +387,8 @@ export function Builder({ battle, setBattle, onPlay, onRun, onShare, onIcons, on
           </button>
         ))}
       </div>
-      {note ? (
-        <p className="dim edit-note" aria-live="polite">
-          {note}
-        </p>
-      ) : null}
 
-      <p className="dim edit-hint">
+      <p className="dim edit-hint" ref={editTop}>
         <SidePill a={side === "w"}>Editing {who}</SidePill> {hint}
       </p>
       <Board board={board} onSquare={tap} selected={selected} marks={marks} tone={side === "w" ? "a" : "b"} />
@@ -400,7 +410,7 @@ export function Builder({ battle, setBattle, onPlay, onRun, onShare, onIcons, on
         <IconBtn icon="undo" onClick={undo} disabled={!history.length} />
       </div>
 
-      <div className={`tray tray--${side}${swapping ? " tray--swap" : ""}`} role="toolbar" aria-label={`Place ${side === "w" ? "White" : "Black"} pieces by hand`}>
+      <div ref={trayRef} className={`tray tray--${side}${swapping ? " tray--swap" : ""}`} role="toolbar" aria-label={`Place ${side === "w" ? "White" : "Black"} pieces by hand`}>
         {TRAY.map((k) => (
           <button key={k} type="button" className={`chip-piece${tool === k ? " chip-piece--on" : ""}`} onClick={() => pickTray(k)} aria-pressed={tool === k} aria-label={`${KIND_NAME[k]}, ${fmtPts(stripeValue(k, 1))} points, ${c[k]} on the board`}>
             <img src={pieceUrl(`${side}${k}`)} alt="" />
@@ -412,6 +422,11 @@ export function Builder({ battle, setBattle, onPlay, onRun, onShare, onIcons, on
         ))}
       </div>
 
+      {/* under the tray, in a slot that is always there: a note never pushes the board down (Safari has no scroll
+          anchoring, so anything appearing above the board made it jump) */}
+      <p className="dim edit-note" aria-live="polite">
+        {note}
+      </p>
       {errors.length ? (
         <ul className="errors">
           {errors.map((e) => (
