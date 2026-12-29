@@ -140,6 +140,7 @@ const saved = (p) => p.evaluate(() => JSON.parse(localStorage.getItem("legio.pla
   await p.locator(".chapter-tab").nth(4).click();
   await p.waitForTimeout(300);
   ok(!(await p.locator(".march-foot .btn--primary").count()), "L07: a locked chapter (Germania) offers no Continue");
+  await p.screenshot({ path: `${OUT}L07-locked-chapter.png`, fullPage: true });
   await p.ctx.close();
 }
 
@@ -149,6 +150,7 @@ const saved = (p) => p.evaluate(() => JSON.parse(localStorage.getItem("legio.pla
   await p.goto(`${BASE}/?fen=8/8/8/8/8/8/8/8&view=play`);
   await p.waitForSelector(".notice");
   ok(/can't be played/.test(await p.locator(".notice").textContent()) && (await p.locator(".featured").count()), `L08: "${(await p.locator(".notice").textContent()).trim().slice(0, 80)}…" and Home`);
+  await p.screenshot({ path: `${OUT}L08-bad-fen-link.png` });
   await p.ctx.close();
 }
 

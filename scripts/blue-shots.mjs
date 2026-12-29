@@ -29,7 +29,7 @@ async function open(theme, tag, width = 390) {
   };
   return { ctx, page, shot };
 }
-const sq = (page, s) => page.getByRole("button", { name: new RegExp(`^${s}( |$)`) });
+const sq = (page, s) => page.getByRole("button", { name: new RegExp(`^${s}(,|$)`) });
 
 // contrast of --ink-a / --ink-b on --bg, every theme
 const ALL = ["dark", "light", "steel", "neon", "emerald", "ice", "blossom", "mint", "lilac"];

@@ -40,7 +40,7 @@ async function open(theme, width = 390, ls = {}) {
   };
   return { ctx, page, shot, woodHits };
 }
-const sq = (page, s) => page.getByRole("button", { name: new RegExp(`^${s}( |$)`) });
+const sq = (page, s) => page.getByRole("button", { name: new RegExp(`^${s}(,|$)`) });
 const moves = async (page, list) => {
   for (const m of list) {
     await sq(page, m.slice(0, 2)).click();

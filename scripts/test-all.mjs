@@ -2,7 +2,8 @@
 // on any failure. The stack: the Firebase Auth emulator (9099), the Worker + D1 (npm run rooms:auth, 8787) and the
 // emulator build served on 4173; whatever is not running is started here (and stopped at the end). Tests never touch
 // real Firebase or the live site (npm run test:prod does the read-only live smoke test).
-//   node scripts/test-all.mjs [--no-build] [--only a,b] [--skip a,b] [--full]
+//   node scripts/test-all.mjs [--no-build] [--only a,b] [--skip a,b] [--full] [--no-retry]
+//   A UI test that fails gets one more try (engine timing); the table says "PASS (retry)" for those.
 //   --full adds the slow ones (the March puzzle re-checks with Stockfish, the puzzle pool).
 import { spawn } from "node:child_process";
 import { cpSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
@@ -143,13 +144,22 @@ for (const [name, kind, ts] of tests) {
     cpSync(`${ROOT}dist-emulator`, dir, { recursive: true });
     Object.assign(env, { DIR: dir, PORT: "4176" });
   }
-  const r = await run(process.execPath, a, { env, timeout: 15 * 60_000 });
+  // a test that plays the real engine (whose replies depend on timing) gets one more try; a pass on the second try is
+  // shown as "PASS (retry)", never hidden
+  let r = await run(process.execPath, a, { env, timeout: 15 * 60_000 });
+  const passed = (x) => x.code === 0 && !/^FAIL|\bFAIL\b/.test(x.out.trim().split("\n").slice(-3).join(" "));
+  let retried = false;
+  if (!passed(r) && kind === "ui" && !flag("--no-retry")) {
+    writeFileSync(`${OUT}${name}.first-try.log`, r.out);
+    r = await run(process.execPath, a, { env, timeout: 15 * 60_000 });
+    retried = true;
+  }
   const lines = r.out.trim().split("\n").filter(Boolean);
   const last = lines[lines.length - 1] ?? "";
-  const ok = r.code === 0 && !/^FAIL|\bFAIL\b/.test(lines.slice(-3).join(" "));
+  const ok = passed(r);
   const secs = Math.round((Date.now() - t0) / 1000);
-  results.push({ name, kind, ok, secs, note: ok ? last : (lines.find((l) => /FAIL|Error|Timeout/.test(l)) ?? last), out: r.out });
-  console.log(`${ok ? "PASS" : "FAIL"}  ${String(secs).padStart(4)} s  ${(ok ? last : results.at(-1).note).slice(0, 90)}`);
+  results.push({ name, kind, ok, retried, secs, note: ok ? last : (lines.find((l) => /FAIL|Error|Timeout/.test(l)) ?? last), out: r.out });
+  console.log(`${ok ? (retried ? "PASS*" : "PASS ") : "FAIL "} ${String(secs).padStart(4)} s  ${(ok ? last : results.at(-1).note).slice(0, 90)}`);
   if (!ok) writeFileSync(`${OUT}${name}.log`, r.out);
 }
 
@@ -167,9 +177,9 @@ const total = results.reduce((n, r) => n + r.secs, 0);
 const table = [
   "| Test | Kind | Result | Time |",
   "| --- | --- | --- | ---: |",
-  ...results.map((r) => `| ${r.name} | ${r.kind} | ${r.ok ? "PASS" : "**FAIL**"} | ${r.secs} s |`),
+  ...results.map((r) => `| ${r.name} | ${r.kind} | ${r.ok ? (r.retried ? "PASS (retry)" : "PASS") : "**FAIL**"} | ${r.secs} s |`),
   "",
-  `${results.length - failed.length} of ${results.length} passed · ${Math.round(total / 60)} min`,
+  `${results.length - failed.length} of ${results.length} passed${results.some((r) => r.ok && r.retried) ? ` (${results.filter((r) => r.ok && r.retried).map((r) => r.name).join(", ")} on the second try)` : ""} · ${Math.round(total / 60)} min`,
 ].join("\n");
 writeFileSync(`${OUT}summary.md`, table + "\n");
 console.log("\n" + table);

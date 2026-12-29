@@ -198,8 +198,8 @@ const LINE = ["e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "f8c5", "c2c3", "g8f6", "d
 for (let i = 0; i < LINE.length; i++) {
   const p = i % 2 === 0 ? W2 : B2;
   await p.waitForFunction(() => /Your move/.test(document.querySelector(".status")?.textContent ?? ""), null, { timeout: 20000 });
-  await p.getByRole("button", { name: new RegExp(`^${LINE[i].slice(0, 2)}( |$)`) }).click();
-  await p.getByRole("button", { name: new RegExp(`^${LINE[i].slice(2, 4)}( |$)`) }).click();
+  await p.getByRole("button", { name: new RegExp(`^${LINE[i].slice(0, 2)}(,|$)`) }).click();
+  await p.getByRole("button", { name: new RegExp(`^${LINE[i].slice(2, 4)}(,|$)`) }).click();
 }
 await B2.waitForFunction(() => /Your move/.test(document.querySelector(".status")?.textContent ?? ""), null, { timeout: 20000 });
 await B2.getByRole("button", { name: "Resign" }).click();

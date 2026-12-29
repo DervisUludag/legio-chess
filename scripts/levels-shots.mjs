@@ -39,7 +39,7 @@ async function open(theme, tag, width = 390, init = {}) {
   };
   return { ctx, page, shot };
 }
-const sq = (page, s) => page.getByRole("button", { name: new RegExp(`^${s}( |$)`) });
+const sq = (page, s) => page.getByRole("button", { name: new RegExp(`^${s}(,|$)`) });
 const openSheet = (page) => page.locator("details.sheet > summary").first().click();
 
 // Stockfish in Node plays the player's side (full strength, depth 10)

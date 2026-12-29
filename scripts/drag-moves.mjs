@@ -105,9 +105,12 @@ async function start(page, friend = true) {
   // promotion: a-pawn runs while Black shuffles, then b7xa8 by drag
   for (const [a, b] of [["a2", "a4"], ["h7", "h5"], ["a4", "a5"], ["h5", "h4"], ["a5", "a6"], ["h4", "h3"], ["a6", "b7"], ["h3", "g2"]]) await tapMove(page, a, b);
   await touchDrag(page, cdp, "b7", "a8", "3-touch-promote-b7-a8");
+  // the promotion choice opens on the drop (queen first: one tap)
+  await page.waitForSelector(".promo-pick-box");
+  await page.locator(".promo-choice--first").tap();
   await page.waitForTimeout(200);
   expect((await pieceOn(page, "a8")) === "wQ", `promote: b7xa8 by drag did not make a queen (${await pieceOn(page, "a8")})`);
-  report.push("drag to promote: b7xa8 → queen");
+  report.push("drag to promote: b7xa8 → the choice opens on the drop → queen");
   await ctx.close();
 }
 

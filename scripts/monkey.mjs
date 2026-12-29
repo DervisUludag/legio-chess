@@ -49,6 +49,8 @@ async function walk(name, launch, device, seed) {
     localStorage.setItem("legio.iconTip", "1");
   });
   const p = await ctx.newPage();
+  // a step that can't find what it wants moves on quickly (it is skipped, not failed)
+  p.setDefaultTimeout(6000);
   const problems = [];
   p.on("pageerror", (e) => problems.push(`page error: ${e.message}`));
   p.on("console", (m) => m.type() === "error" && !NOISE.test(m.text()) && problems.push(`console error: ${m.text().slice(0, 200)}`));
@@ -325,7 +327,9 @@ async function walk(name, launch, device, seed) {
   let lastOutcome = null;
   while (Date.now() < end) {
     let r = R() * total;
-    const a = ACTIONS.find((x) => (r -= x[0]) < 0) ?? ACTIONS[0];
+    let a = ACTIONS.find((x) => (r -= x[0]) < 0) ?? ACTIONS[0];
+    // in a game, a player mostly keeps playing (so games get finished)
+    if (p.url().includes("view=play") && R() < 0.75 && (await p.locator(".view.play .stage .board--interactive").count())) a = ACTIONS.find((x) => x[1] === "move");
     let what;
     try {
       what = await a[2]();
@@ -337,10 +341,18 @@ async function walk(name, launch, device, seed) {
     await checkAll(what);
     // the ladder after a counted win
     const sg = JSON.parse((await p.evaluate(() => localStorage.getItem("legio.playGame")).catch(() => null)) ?? "null");
-    if (sg?.outcome && JSON.stringify(sg.outcome) !== lastOutcome) {
-      lastOutcome = JSON.stringify(sg.outcome);
+    // a finished game: resigned / agreed (outcome) or over on the board (mate, stalemate, …)
+    const overOnBoard = (() => {
+      if (!sg) return false;
+      const c = new Chess(sg.startFen);
+      for (const u of sg.uci) c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] });
+      return c.isGameOver();
+    })();
+    const endKey = sg && (sg.outcome || overOnBoard) ? `${sg.startFen}|${sg.uci.join(" ")}` : null;
+    if (endKey && endKey !== lastOutcome) {
+      lastOutcome = endKey;
       games++;
-      if (sg.ladderGame && sg.outcome.winner === sg.side) {
+      if (sg.ladderGame && sg.outcome?.winner === sg.side) {
         const now = JSON.parse((await p.evaluate(() => localStorage.getItem("legio.ladder"))) ?? "null");
         if (now && now.step < ladderBefore && now.step !== 13) await fail(`a ladder win moved the ladder down (${ladderBefore} → ${now.step})`);
       }

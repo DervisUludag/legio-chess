@@ -33,7 +33,7 @@ async function open(theme, tag, { width = 390, init = {} } = {}) {
   };
   return { ctx, page, shot };
 }
-const sq = (page, s) => page.getByRole("button", { name: new RegExp(`^${s}( |$)`) });
+const sq = (page, s) => page.getByRole("button", { name: new RegExp(`^${s}(,|$)`) });
 const plates = (page) => page.evaluate(() => [...document.querySelectorAll(".plate")].map((p) => p.textContent.trim()));
 const expect = (ok, msg) => ok || errors.push(msg);
 
