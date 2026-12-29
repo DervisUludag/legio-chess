@@ -157,8 +157,10 @@ try {
 
   // 5. your own: the drawer footer and the Play plate (Army A ring)
   await A.goto(`${BASE}/`);
-  await A.locator(".menu-btn").click();
+  // a tap, as on a phone (a mouse click leaves the pointer over the drawer's X, which then shows its hover tip)
+  await A.locator(".menu-btn").tap();
   await A.waitForTimeout(400);
+  ok(!(await A.locator(".tip").evaluateAll((els) => els.filter((e) => e.getBoundingClientRect().width > 0 && getComputedStyle(e).visibility !== "hidden").length)), "drawer opened by a tap: no tooltip over the header");
   ok((await A.locator(".drawer__avatar .avatar img").getAttribute("src")).endsWith("optio-escort.webp"), "drawer footer: your avatar");
   await A.shot("7-drawer-footer");
   await A.keyboard.press("Escape");
