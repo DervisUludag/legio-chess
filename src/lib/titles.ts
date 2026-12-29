@@ -3,4 +3,4 @@
 import type { Progress } from "./merge";
 import { RANKS, rankIndex } from "./xp";
 
-export const titlesOf = (p: Progress) => ({ aquilifer: (p.stitches?.eagles?.length ?? 0) > 0, rank: RANKS[rankIndex(p.xp)].name as string });
+export const titlesOf = (p: Progress) => ({ aquilifer: (p.stitches?.eagles?.length ?? 0) > 0, rank: RANKS[rankIndex(p.xp)].name as string, avatar: p.avatar?.id ?? null });

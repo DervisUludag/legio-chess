@@ -2,6 +2,7 @@
 // nothing earned on either device is lost.
 import { notifyProgress } from "./xp";
 import { parseLadder, type LadderState } from "./ladder";
+import { avatarPick, loadAvatarPick } from "./avatars";
 
 export type Progress = {
   xp: number;
@@ -13,6 +14,8 @@ export type Progress = {
   ladder?: LadderState;
   /** The puzzle rating (pool training); the save keeps only the last 300 rated ids (32 KB limit). */
   puzzleRating?: TrainingSave;
+  /** The chosen avatar and when (the newer choice wins); missing until one is chosen. */
+  avatar?: { id: string; at: number };
 };
 type TrainingSave = { r: number; rd: number; at: number; n: number; last: number[]; seen: string[] };
 const SEEN_SYNC = 300;
@@ -45,6 +48,7 @@ export function readLocal(): Progress {
     puzzles: Array.isArray(parse("legio.puzzles", [])) ? parse("legio.puzzles", []) : [],
     ladder: parseLadder(parse("legio.ladder", null)) ?? undefined,
     puzzleRating: parseTraining(parse("legio.puzzleRating", null)),
+    ...(avatarPick() ? { avatar: avatarPick()! } : {}),
   };
 }
 
@@ -61,6 +65,7 @@ export function writeLocal(p: Progress) {
     const seen = [...new Set([...(Array.isArray(mine.seen) ? mine.seen : []), ...p.puzzleRating.seen])].slice(-5000);
     localStorage.setItem("legio.puzzleRating", JSON.stringify({ ...p.puzzleRating, seen }));
   }
+  loadAvatarPick(p.avatar);
   notifyProgress();
 }
 
@@ -96,8 +101,17 @@ export function merge(a: Progress, b: Progress | null): Progress {
     puzzles: union(a.puzzles, b.puzzles),
     ladder: mergeLadder(a.ladder, parseLadder(b.ladder) ?? undefined),
     puzzleRating: mergeTraining(a.puzzleRating, parseTraining(b.puzzleRating)),
+    ...(newerAvatar(a.avatar, b.avatar) ? { avatar: newerAvatar(a.avatar, b.avatar) } : {}),
   };
 }
+
+const newerAvatar = (a?: { id: string; at: number }, b?: { id: string; at: number }) => {
+  const ok = (x?: { id: string; at: number }) => (x && typeof x.id === "string" && Number.isFinite(x.at) ? x : undefined);
+  const x = ok(a);
+  const y = ok(b);
+  if (!x || !y) return x ?? y;
+  return y.at > x.at ? y : x;
+};
 
 /** The rating of the device with more rated attempts (the newer one on a tie); rated ids from both. */
 function mergeTraining(a?: TrainingSave, b?: TrainingSave): TrainingSave | undefined {

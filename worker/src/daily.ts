@@ -58,7 +58,7 @@ type GameRow = {
   updated_at: number;
   ended_at: number | null;
 };
-type Prof = { id: string; username: string; code: string; aquilifer: number; rank_name: string | null };
+type Prof = { id: string; username: string; code: string; aquilifer: number; rank_name: string | null; avatar: string | null };
 
 /** Counts one hit against a per-player window; false when the window is full. */
 export async function allow(db: D1Database, key: string, max: number, windowMs: number): Promise<boolean> {
@@ -78,7 +78,7 @@ async function profiles(db: D1Database, ids: string[]): Promise<Map<string, Prof
   const uniq = [...new Set(ids)];
   const rows = (
     await db
-      .prepare(`SELECT user_id AS id, username, friend_code AS code, aquilifer, rank_name FROM profiles WHERE user_id IN (${uniq.map(() => "?").join(",")})`)
+      .prepare(`SELECT user_id AS id, username, friend_code AS code, aquilifer, rank_name, avatar FROM profiles WHERE user_id IN (${uniq.map(() => "?").join(",")})`)
       .bind(...uniq)
       .all<Prof>()
   ).results;

@@ -39,7 +39,8 @@ const menu = async (p) => {
 async function rows(p, w, tag) {
   const r = await p.evaluate(() => {
     const rowsEls = [...document.querySelectorAll(".drawer__list > button, .drawer__list > a, .drawer__soon")];
-    const acct = [...document.querySelectorAll(".drawer__account--out, .drawer__acct-name, .drawer__acct-acts .btn")];
+    // (the "Signed in as" line carries the player's avatar instead of an icon since 28 Dec 2026: checked below)
+    const acct = [...document.querySelectorAll(".drawer__account--out, .drawer__acct-acts .btn")];
     return [...rowsEls, ...acct].map((e) => {
       const ico = e.querySelector(".ico");
       const svg = ico?.querySelector("svg");
@@ -57,6 +58,14 @@ async function rows(p, w, tag) {
       };
     });
   });
+  const av = await p.evaluate(() => {
+    const row = document.querySelector(".drawer__acct-name");
+    if (!row) return null;
+    const a = row.querySelector(".drawer__avatar")?.getBoundingClientRect();
+    const t = row.querySelector(":scope > span:last-child")?.getBoundingClientRect();
+    return { left: Boolean(a && t && a.right <= t.left + 1), size: a ? Math.round(a.width) : 0 };
+  });
+  if (av) expect(av.left && av.size >= 44, `${tag}: the account line's avatar button is not left of the label or under 44 px (${JSON.stringify(av)})`);
   for (const x of r) {
     expect(x.has && x.hidden, `${tag}: "${x.label}" has no aria-hidden icon`);
     expect(x.size?.[0] === 24 && x.size?.[1] === 24, `${tag}: "${x.label}" icon ${x.size}`);

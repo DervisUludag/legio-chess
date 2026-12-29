@@ -1547,3 +1547,44 @@ html[data-hidden] .vs-die *, .vs-die[data-off] * { animation-play-state: paused 
 .move-badge { white-space: nowrap; }
 .legion-daily-head { display: flex; align-items: center; gap: 8px; margin: 4px 0 0; }
 .legion-daily-head__lab { font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+
+/* player avatars (Avatar.tsx; ring colours from Astra's NOTES: Army A #C5253E, Army B #236BB7) */
+.avatar { position: relative; flex: none; display: inline-block; border-radius: 50%; }
+.avatar img { display: block; width: 100%; height: 100%; border-radius: 50%; }
+.avatar__ring { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.avatar--a { color: #c5253e; }
+.avatar--b { color: #236bb7; }
+.avatar-dot { position: relative; flex: none; display: inline-flex; }
+.avatar-dot > .dot { position: absolute; right: -2px; bottom: -2px; margin: 0 !important; width: 11px; height: 11px; box-shadow: 0 0 0 2px var(--panel), inset 0 0 0 2px var(--muted); }
+.avatar-dot > .dot--on { box-shadow: 0 0 0 2px var(--panel); }
+.new-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #e0b04a; box-shadow: 0 0 0 2px color-mix(in srgb, #e0b04a 35%, transparent); }
+.name-coin { width: 16px; height: 16px; vertical-align: -3px; margin-right: 3px; }
+
+/* the Change avatar sheet */
+.av-picker { gap: 10px; }
+.av-picker .modal__head h2 { margin: 0; }
+.av-picker__lead { margin: 0; font-size: 14px; }
+.av-groups { display: flex; flex-direction: column; gap: 8px; }
+.av-group__h { margin: 0 0 4px; }
+.av-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.av-row--title { grid-template-columns: 1fr 2fr; align-items: center; }
+.av-group__note { margin: 0; font-size: 13px; }
+.av-tile { display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 44px; padding: 6px 2px; border: 0; border-radius: 6px; background: none; color: var(--text); cursor: pointer; text-align: center; }
+.av-tile:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--focus); }
+.av-tile__pic { position: relative; display: inline-flex; }
+.av-tile--on .av-tile__pic .avatar { box-shadow: 0 0 0 3px #e0b04a, 0 0 10px rgba(224, 176, 74, 0.55); }
+.av-tile__name { font-size: 12px; font-weight: 700; line-height: 15px; }
+.av-tile__need { font-size: 11px; color: var(--muted); line-height: 14px; }
+.av-tile--locked { cursor: default; }
+.av-tile--locked .avatar img { filter: grayscale(1) brightness(0.55); }
+.av-tile__lock { position: absolute; right: -2px; bottom: -2px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--bg); color: var(--muted); box-shadow: 0 0 0 1.5px var(--gold-line); }
+.av-tile__check { position: absolute; right: -3px; bottom: -3px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: linear-gradient(#ffe9a8, #e0b04a); color: #2a1606; box-shadow: 0 0 0 1.5px #8a6608; }
+.rank-sheet__avatar { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.rank-sheet__avatar .btn { position: relative; }
+.rank-sheet__avatar .new-dot { position: absolute; top: -3px; right: -3px; }
+.drawer__avatar { position: relative; flex: none; display: inline-flex; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 50%; min-width: 44px; min-height: 44px; align-items: center; justify-content: center; }
+.drawer__avatar:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--focus); }
+.drawer__new { position: absolute; top: 2px; right: 2px; }
+.plate__avatar { margin: -2px 0; }
+.legion-friend .avatar-dot > .dot { width: 9px; height: 9px; }
+.name-line > .avatar { margin-right: 6px; }

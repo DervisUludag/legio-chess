@@ -9,6 +9,7 @@ import type { IconId } from "../lib/icons";
 import { Seg, SideFlag } from "./Ui";
 import { BoardStage, type PlateInfo } from "./Plates";
 import { plateCaps } from "../lib/captures";
+import { myAvatar } from "../lib/avatars";
 import { DifficultyMark } from "./Difficulty";
 import { LevelPicker } from "./LevelPicker";
 import { DEPTHS, Engine } from "../lib/engine";
@@ -435,7 +436,7 @@ export function Play({ battle, startFrom: initialStart, resume = false, autostar
       const name = c === "w" ? nameW : nameB;
       return { a: c === "w", name, sub: name === colour ? undefined : colour, active: live && turn === c, tag };
     }
-    if (c === side) return { a: true, name: "You", sub: (c === "w" ? nameW : nameB) === colour ? colour : `${c === "w" ? nameW : nameB} · ${colour}`, active: live && turn === c, tag };
+    if (c === side) return { a: true, name: "You", avatar: myAvatar(), sub: (c === "w" ? nameW : nameB) === colour ? colour : `${c === "w" ? nameW : nameB} · ${colour}`, active: live && turn === c, tag };
     const strengthSub = exactDepth ? `depth ${exactDepth}` : S.beginner ? "beginner bot" : S.name;
     const nextTag = !started && useLadderNow ? "Next opponent" : undefined;
     return {

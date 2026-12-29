@@ -68,7 +68,7 @@ export async function recordGame(env: BoardEnv, g: { room: string; w: string; b:
   return true;
 }
 
-type Row = { username: string; ref: string; value: number; games: number; opponents: number; aquilifer: boolean; rank: string | null };
+type Row = { username: string; ref: string; value: number; games: number; opponents: number; aquilifer: boolean; rank: string | null; avatar: string | null };
 const CACHE_S = 60;
 const cacheKey = (board: string, week: string) => `https://legio-board.internal/global/${board}/${week}`;
 
@@ -81,15 +81,15 @@ async function top(env: BoardEnv, board: "week" | "all", week: string): Promise<
   const r = rules(env);
   const sql =
     board === "week"
-      ? `SELECT p.username, p.board_ref AS ref, p.aquilifer, p.rank_name, g.wins AS value, g.games, g.opponents FROM global_week g JOIN profiles p ON p.user_id = g.user_id
+      ? `SELECT p.username, p.board_ref AS ref, p.aquilifer, p.rank_name, p.avatar, g.wins AS value, g.games, g.opponents FROM global_week g JOIN profiles p ON p.user_id = g.user_id
          WHERE g.week = ?1 AND p.global = 1 AND g.wins > 0 AND g.opponents >= ?2 ORDER BY g.wins DESC, g.games ASC, p.username_lc LIMIT 50`
-      : `SELECT p.username, p.board_ref AS ref, p.aquilifer, p.rank_name, ROUND(r.rating) AS value, r.games, r.opponents FROM ratings r JOIN profiles p ON p.user_id = r.user_id
+      : `SELECT p.username, p.board_ref AS ref, p.aquilifer, p.rank_name, p.avatar, ROUND(r.rating) AS value, r.games, r.opponents FROM ratings r JOIN profiles p ON p.user_id = r.user_id
          WHERE p.global = 1 AND r.games >= ?3 AND r.opponents >= ?2 ORDER BY r.rating DESC, p.username_lc LIMIT 50`;
   const stmt = board === "week" ? env.DB.prepare(sql).bind(week, r.minOppWeek) : env.DB.prepare(sql).bind(week, r.minOppAll, r.minGames);
   // the titles are public here only because every listed player opted in (p.global = 1)
-  const rows = (await stmt.all<Omit<Row, "aquilifer" | "rank"> & { aquilifer: number; rank_name: string | null }>()).results.map(({ aquilifer, rank_name, ...r }) => ({
+  const rows = (await stmt.all<Omit<Row, "aquilifer" | "rank" | "avatar"> & { aquilifer: number; rank_name: string | null; avatar: string | null }>()).results.map(({ aquilifer, rank_name, avatar, ...r }) => ({
     ...r,
-    ...pubTitles({ aquilifer, rank_name }),
+    ...pubTitles({ aquilifer, rank_name, avatar }),
   }));
   if (cache) await cache.put(key, new Response(JSON.stringify(rows), { headers: { "content-type": "application/json", "cache-control": `max-age=${CACHE_S}` } })).catch(() => undefined);
   return rows;

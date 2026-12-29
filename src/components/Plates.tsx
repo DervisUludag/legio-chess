@@ -4,6 +4,7 @@
 // (A turn glow on the frame edge was tried and dropped: right next to the glowing plate it only doubled it.)
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { SideFlag } from "./Ui";
+import { Avatar } from "./Avatar";
 import { DifficultyMark } from "./Difficulty";
 import { difficultyWords } from "../lib/ladder";
 import { pieceSet, pieceUrl, usePieceSet } from "../lib/pieces";
@@ -23,13 +24,15 @@ export type PlateInfo = {
   mark?: number;
   /** The pieces this side has taken and its material lead (src/lib/captures.ts). */
   caps?: PlateCaps;
+  /** The player's avatar (in the side's ring colour) in place of the flag; undefined = the flag (bots, armies). */
+  avatar?: string | null;
 };
 
-export function PlayerPlate({ a, name, sub, active, tag, mark, caps, pos }: PlateInfo & { pos: "top" | "bottom" }) {
+export function PlayerPlate({ a, name, sub, active, tag, mark, caps, avatar, pos }: PlateInfo & { pos: "top" | "bottom" }) {
   return (
     <div className={`plate plate--${a ? "a" : "b"} plate--${pos}${active ? " plate--on" : ""}`}>
       <div className="plate__body">
-        <SideFlag a={a} />
+        {avatar !== undefined ? <Avatar id={avatar} size={30} ring={a ? "a" : "b"} className="plate__avatar" /> : <SideFlag a={a} />}
         <b className="plate__name">{name}</b>
         {sub ? <span className="plate__sub">{sub}</span> : null}
         {caps && (caps.pieces.length || caps.lead) ? <Captures caps={caps} /> : <span className="plate__fill" />}

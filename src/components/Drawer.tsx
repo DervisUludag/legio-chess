@@ -1,5 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { Logo } from "./Ui";
+import { Avatar, AvatarPicker } from "./Avatar";
+import { useNewAvatars } from "../lib/useNewAvatars";
+import { avatarName, useMyAvatar } from "../lib/avatars";
 import { Icon, IconBtn } from "./Icon";
 import type { IconId } from "../lib/icons";
 import { CHANNEL } from "../lib/links";
@@ -38,6 +42,9 @@ export function Drawer({ open, current, learnSec, onClose, onNav, onSettings }: 
   const panel = useRef<HTMLDivElement>(null);
   const { connected } = useSocial();
   const [toast, setToast] = useState("");
+  const [picking, setPicking] = useState(false);
+  const av = useMyAvatar();
+  const fresh = useNewAvatars();
   useEffect(() => {
     if (!toast) return;
     const t = setTimeout(() => setToast(""), 3500);
@@ -130,14 +137,22 @@ export function Drawer({ open, current, learnSec, onClose, onNav, onSettings }: 
           {cloud.status === "signed-in" ? (
             <div className="drawer__account">
               <p className="drawer__acct-name">
-                <Icon id="drawer-account" />
-                <span className={`dot${connected ? " dot--on" : ""}`} aria-hidden="true" />
+                <button type="button" className="drawer__avatar" onClick={() => setPicking(true)} tabIndex={open ? 0 : -1} aria-label={`Change avatar (now ${avatarName(av)})${fresh ? ". New avatars unlocked" : ""}`}>
+                  <span className="avatar-dot">
+                    <Avatar id={av} size={36} />
+                    <span className={`dot${connected ? " dot--on" : ""}`} />
+                  </span>
+                  {fresh ? <span className="new-dot drawer__new" aria-hidden="true" /> : null}
+                </button>
                 <span>
                   Signed in as <b>{shownName}</b>
                   {connected ? <span className="sr-only"> (online)</span> : null}
                 </span>
               </p>
               <span className="drawer__acct-acts">
+                <button type="button" className="link link--inline" onClick={() => setPicking(true)} tabIndex={open ? 0 : -1}>
+                  Change avatar{fresh ? " · new" : ""}
+                </button>
                 {!p?.username ? (
                   <button type="button" className="link link--inline" onClick={() => onNav("friends")} tabIndex={open ? 0 : -1}>
                     Choose a username
@@ -168,6 +183,7 @@ export function Drawer({ open, current, learnSec, onClose, onNav, onSettings }: 
             </button>
           )}
         </footer>
+        {picking ? createPortal(<AvatarPicker onClose={() => setPicking(false)} />, document.body) : null}
       </div>
     </div>
   );

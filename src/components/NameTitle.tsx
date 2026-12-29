@@ -1,7 +1,10 @@
 // The titles next to a player's name (Derviş, 28 Dec 2026): a small gold eagle for an Aquilifer (all 50 stops of
 // Signifer's March) and the Roman rank as a quiet line where there is room. The server sends them only for friends,
 // and on the global board only for players who opted in (worker/src/titles.ts).
-export type Titled = { aquilifer?: boolean; rank?: string | null };
+import { Avatar } from "./Avatar";
+import { RANKS, rankImg } from "../lib/xp";
+
+export type Titled = { aquilifer?: boolean; rank?: string | null; avatar?: string | null };
 
 /** The gold eagle mark (a Roman aquila on its bar), with an "Aquilifer" tooltip and label. */
 export function EagleMark({ t }: { t: Titled }) {
@@ -19,13 +22,25 @@ export function EagleMark({ t }: { t: Titled }) {
 /** The rank as a quiet second line (nothing when the server sent none). */
 export function RankLine({ t }: { t: Titled }) {
   if (!t.rank) return null;
-  return <span className="name-rank">{t.aquilifer ? `${t.rank} · Aquilifer` : t.rank}</span>;
+  return (
+    <span className="name-rank">
+      <RankCoin rank={t.rank} />
+      {t.aquilifer ? `${t.rank} · Aquilifer` : t.rank}
+    </span>
+  );
+}
+
+/** The small rank coin kept next to the name (the avatar is the portrait). */
+export function RankCoin({ rank }: { rank?: string | null }) {
+  const i = RANKS.findIndex((r) => r.name === rank);
+  return i < 0 ? null : <img className="name-coin" src={rankImg(i)} alt="" />;
 }
 
 /** A name that may be cut short with "…", with the eagle kept whole after it. */
-export function TitledName({ name, t, strong = false, you = false }: { name: string; t?: Titled; strong?: boolean; you?: boolean }) {
+export function TitledName({ name, t, strong = false, you = false, av = false }: { name: string; t?: Titled; strong?: boolean; you?: boolean; av?: boolean }) {
   return (
     <span className="name-line">
+      {av ? <Avatar id={t?.avatar} size={24} /> : null}
       {strong ? <b className="name-txt">{name}</b> : <span className="name-txt">{name}</span>}
       {t ? <EagleMark t={t} /> : null}
       {you ? <span className="dim name-you">(you)</span> : null}

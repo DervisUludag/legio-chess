@@ -218,7 +218,7 @@ export async function account(req: Request, env: AccountEnv, path: string[]): Pr
     // the titles next to the name (titles.ts): only what the saved progress backs is stored
     const t = judge(body.data, body.titles);
     await storeTitles(env, id, t);
-    return json({ version: row!.version, titles: { aquilifer: t.aquilifer, rank: t.rank, refused: t.refused } });
+    return json({ version: row!.version, titles: { aquilifer: t.aquilifer, rank: t.rank, avatar: t.avatar, refused: t.refused } });
   }
   return json({ error: "method" }, 405);
 }

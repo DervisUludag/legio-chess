@@ -14,8 +14,8 @@ import { MoveList } from "./Play";
 import { fromFen } from "../lib/position";
 import { pieceUrl, usePieceSet } from "../lib/pieces";
 import { plateCaps } from "../lib/captures";
-import { rankImg } from "../lib/xp";
-import { RANKS } from "../lib/xp";
+import { Avatar } from "./Avatar";
+import { myAvatar } from "../lib/avatars";
 import { useOnline } from "../lib/net";
 import { useCloud } from "../lib/cloud";
 import { pushAsked, pushState, turnOffPush, turnOnPush, markPushAsked, type PushState } from "../lib/push";
@@ -45,10 +45,9 @@ import { remember } from "../lib/online";
 
 const COLOR = { w: "White", b: "Black" } as const;
 
-/** The player's rank coin (an avatar comes later). */
+/** The player's avatar in a list row. */
 export function Coin({ who }: { who: Who }) {
-  const i = Math.max(0, RANKS.findIndex((r) => r.name === who.rank));
-  return <img className="drow__coin" src={rankImg(i)} alt="" />;
+  return <Avatar id={who.avatar} size={36} className="drow__coin" />;
 }
 
 /** A static mini board (no buttons: it sits inside a row button). */
@@ -86,7 +85,7 @@ export function DailyRow({ g, compact, onOpen }: { g: DailyGame; compact?: boole
         {compact ? <Coin who={g.opp} /> : <Mini fen={g.fen} you={g.you} />}
         <span className="drow__main">
           <span className="drow__name">
-            <TitledName name={g.opp.username} t={g.opp} strong />
+            <TitledName name={g.opp.username} t={g.opp} strong av={!compact} />
           </span>
           <span className="drow__sub">
             {over ? null : <SideFlag a={mine} />} {what}
@@ -626,6 +625,7 @@ export function DailyGameView({ id, onBack }: { id: string; onBack: () => void }
     return {
       a: isYou,
       name: isYou ? "You" : g.opp.username,
+      avatar: isYou ? myAvatar() : (g.opp.avatar ?? null),
       sub: COLOR[c],
       active: toMove,
       tag: won ? "Winner" : toMove ? (isYou && late ? `${clock} left` : clock) : undefined,

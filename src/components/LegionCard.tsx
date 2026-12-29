@@ -5,6 +5,7 @@
 // you are hidden. Or the first-friend step with your code, or a sign-in prompt. Fetched after Home has painted (a
 // skeleton meanwhile), quietly hidden on an error. Usernames only; the only friend code shown is your own.
 import { TitledName, type Titled } from "./NameTitle";
+import { Avatar } from "./Avatar";
 import { useEffect, useState, type ReactNode } from "react";
 import { IconBtn } from "./Icon";
 import { useCloud } from "../lib/cloud";
@@ -236,7 +237,7 @@ export function LegionCard({ onFriends, onAccount, onRoom, onDaily, onDailyList,
     <tr key={r.key} className={r.me ? "legion-table__me" : undefined}>
       <td className="legion-table__rank">#{r.rank}</td>
       <th scope="row" className="legion-table__name">
-        <TitledName name={r.name} t={r.t} />
+        <TitledName name={r.name} t={r.t} av />
       </th>
       <td className="legion-table__val">{r.value}</td>
     </tr>
@@ -266,7 +267,10 @@ export function LegionCard({ onFriends, onAccount, onRoom, onDaily, onDailyList,
                 aria-label={`${f.username}${f.aquilifer ? " (Aquilifer)" : ""}, ${on ? "online" : "offline"}. Invite to a game`}
                 onClick={() => setInviting(f)}
               >
-                <span className={`dot${on ? " dot--on" : ""}`} aria-hidden="true" />
+                <span className="avatar-dot" aria-hidden="true">
+                  <Avatar id={f.avatar} size={26} />
+                  <span className={`dot${on ? " dot--on" : ""}`} />
+                </span>
                 <span className="legion-friend__name">
                   <TitledName name={f.username} t={f} />
                 </span>

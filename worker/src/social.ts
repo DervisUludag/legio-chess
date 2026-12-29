@@ -72,9 +72,9 @@ export async function social(req: Request, env: SocialEnv, path: string[], makeR
     }
   }
   const profile = await db
-    .prepare("SELECT username, friend_code, name_at, aquilifer, rank_name FROM profiles WHERE user_id = ?")
+    .prepare("SELECT username, friend_code, name_at, aquilifer, rank_name, avatar FROM profiles WHERE user_id = ?")
     .bind(id)
-    .first<{ username: string; friend_code: string; name_at: number; aquilifer: number; rank_name: string | null }>();
+    .first<{ username: string; friend_code: string; name_at: number; aquilifer: number; rank_name: string | null; avatar: string | null }>();
 
   if (route === "username" && req.method === "POST") {
     const name = String(body.name ?? "").trim();
@@ -111,9 +111,9 @@ export async function social(req: Request, env: SocialEnv, path: string[], makeR
     const friends = ids.length
       ? (
           await db
-            .prepare(`SELECT user_id AS id, username, friend_code AS code, aquilifer, rank_name FROM profiles WHERE user_id IN (${ids.map(() => "?").join(",")})`)
+            .prepare(`SELECT user_id AS id, username, friend_code AS code, aquilifer, rank_name, avatar FROM profiles WHERE user_id IN (${ids.map(() => "?").join(",")})`)
             .bind(...ids)
-            .all<{ id: string; username: string; code: string; aquilifer: number; rank_name: string | null }>()
+            .all<{ id: string; username: string; code: string; aquilifer: number; rank_name: string | null; avatar: string | null }>()
         ).results
       : [];
     const incoming = await rows("SELECT p.user_id AS id, p.username, p.friend_code AS code FROM friend_requests r JOIN profiles p ON p.user_id = r.from_id WHERE r.to_id = ? ORDER BY r.at DESC");
@@ -136,9 +136,9 @@ export async function social(req: Request, env: SocialEnv, path: string[], makeR
     const q = ids.map(() => "?").join(",");
     const names = (
       await db
-        .prepare(`SELECT user_id AS id, username, friend_code AS code, aquilifer, rank_name FROM profiles WHERE user_id IN (${q})`)
+        .prepare(`SELECT user_id AS id, username, friend_code AS code, aquilifer, rank_name, avatar FROM profiles WHERE user_id IN (${q})`)
         .bind(...ids)
-        .all<{ id: string; username: string; code: string; aquilifer: number; rank_name: string | null }>()
+        .all<{ id: string; username: string; code: string; aquilifer: number; rank_name: string | null; avatar: string | null }>()
     ).results;
     const weekly = (await db.prepare(`SELECT user_id AS id, xp, puzzles FROM weekly WHERE week = ? AND user_id IN (${q})`).bind(week, ...ids).all<{ id: string; xp: number; puzzles: number }>()).results;
     // online wins from the server: never against the same account, at most 3 against one opponent a week

@@ -1,3 +1,7 @@
+import { createPortal } from "react-dom";
+import { Avatar, AvatarPicker } from "./Avatar";
+import { useNewAvatars } from "../lib/useNewAvatars";
+import { avatarName, useMyAvatar } from "../lib/avatars";
 import { useEffect, useRef, useState } from "react";
 import { IconBtn } from "./Icon";
 import { clearPromotion, RANKS, rankImg, rankProgress, useXp, xpLog } from "../lib/xp";
@@ -64,6 +68,7 @@ function RankSheet({ onClose }: { onClose: () => void }) {
           <span className="lab">Your rank</span>
           <IconBtn icon="close" label="Close" onClick={onClose} className="ibtn--plain" autoFocus />
         </div>
+        <ProfileAvatar />
         <img className="rank-sheet__img" src={rankImg(i)} alt="" />
         <span className="lab rank-sheet__num">Rank {ROMAN[i]}</span>
         <h2 id="rank-title" className="rank-sheet__name">
@@ -139,5 +144,22 @@ export function RankUp() {
         <span>Continue</span>
       </button>
     </dialog>
+  );
+}
+
+/** The profile's portrait (96 px) and "Change avatar" (with the one-time dot for new unlocks). */
+function ProfileAvatar() {
+  const av = useMyAvatar();
+  const fresh = useNewAvatars();
+  const [picking, setPicking] = useState(false);
+  return (
+    <div className="rank-sheet__avatar">
+      <Avatar id={av} size={96} label={`Your avatar: ${avatarName(av)}`} />
+      <button type="button" className="btn btn--sm" onClick={() => setPicking(true)} aria-label={`Change avatar${fresh ? ". New avatars unlocked" : ""}`}>
+        <span>Change avatar</span>
+        {fresh ? <span className="new-dot" aria-hidden="true" /> : null}
+      </button>
+      {picking ? createPortal(<AvatarPicker onClose={() => setPicking(false)} />, document.body) : null}
+    </div>
   );
 }
