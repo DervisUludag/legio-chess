@@ -163,7 +163,13 @@ async function playPool(p, end = null) {
   await p.waitForSelector('.screen-head:has-text("The Shore Road")');
   expect(/Checkmate within 12 moves/.test(await p.locator(".boss .status").textContent()), "Shore Road: no goal line before the start");
   await p.getByRole("button", { name: /^Start/ }).click();
-  const road = await playBot(".boss");
+  // Tiro defends at random, so a fixed-depth helper may need a second go at the 12-move ladder mate: Replay
+  let road = await playBot(".boss");
+  for (let t = 0; t < 2 && /no mate yet/.test(road); t++) {
+    await p.getByRole("button", { name: /^Replay/ }).click();
+    if (await p.getByRole("button", { name: /^Start/ }).count()) await p.getByRole("button", { name: /^Start/ }).click();
+    road = await playBot(".boss");
+  }
   expect(/Checkmate in \d+ moves\. The road is swept\./.test(road), `Shore Road: ${road}`);
   await p.screenshot({ path: `${OUT}dark-390-the-shore-road.png`, fullPage: true });
   await calm(p);
