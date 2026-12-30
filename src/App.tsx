@@ -75,7 +75,7 @@ export default function App() {
   // Play starts from the standard position unless the player asked for an army in Play ("Play this army", or a
   // ?fen=…&view=play link). The army in the editor (also in the address bar while editing) is the Battle's own:
   // it used to leak into Play vs the computer (and kept the ladder still), Derviş 28 Dec 2026.
-  const [playFrom, setPlayFrom] = useState<"standard" | "battle">(initial.battle && initial.view === "play" ? "battle" : "standard");
+  const [playFrom, setPlayFrom] = useState<"standard" | "battle">(initial.battle && initial.view === "play" && initial.army ? "battle" : "standard");
   const [playKey, setPlayKey] = useState(0);
   // A fresh key on every open, so Learn starts on the map and Puzzles on today's puzzle.
   const [viewKey, setViewKey] = useState(0);
@@ -120,8 +120,8 @@ export default function App() {
     const push = lastTab.current !== tab && !fromPop.current;
     lastTab.current = tab;
     fromPop.current = false;
-    writeUrl(tab === "sim" ? sim.battle : battle, tab as View, room ?? undefined, dailyId ?? undefined, learnSec, push);
-  }, [battle, sim.battle, tab, room, dailyId, learnSec]);
+    writeUrl(tab === "sim" ? sim.battle : battle, tab as View, room ?? undefined, dailyId ?? undefined, learnSec, push, playFrom === "battle");
+  }, [battle, sim.battle, tab, room, dailyId, learnSec, playFrom]);
   // Back / Forward: show the screen the address now names
   useEffect(() => {
     const on = () => {
