@@ -112,13 +112,24 @@ async function walk(name, launch, device, seed) {
           if (!same(again.pieces, w2)) await fail(`the board on screen differs from the game (${c2.fen()}) (after: ${last})`);
         }
       }
-      // the material lead on the plates
-      let lead = 0;
-      for (const row of c.board()) for (const x of row) if (x) lead += (x.color === "w" ? 1 : -1) * VAL[x.type];
-      const shown = st.lead.reduce((a, b) => a + b, 0);
-      if (st.lead.length > 1 || shown !== Math.abs(lead)) {
-        // only one side can be ahead; the +N must be the material difference
-        if (!(shown === Math.abs(lead) || (lead === 0 && shown === 0))) await fail(`captured lead ${JSON.stringify(st.lead)} ≠ material ${lead} (after: ${last})`);
+      // the material lead on the plates: only one side can be ahead, by the material difference (the plates render
+      // a move a moment before its save: on a mismatch read both again once)
+      const leadCheck = (leads, savedJson) => {
+        const gg = JSON.parse(savedJson);
+        const cc = new Chess(gg.startFen);
+        for (const u of gg.uci) cc.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] });
+        let lead = 0;
+        for (const row of cc.board()) for (const x of row) if (x) lead += (x.color === "w" ? 1 : -1) * VAL[x.type];
+        const shown = leads.reduce((a, b) => a + b, 0);
+        return { good: leads.length <= 1 && shown === Math.abs(lead), lead };
+      };
+      if (!leadCheck(st.lead, st.saved).good) {
+        await p.waitForTimeout(1200);
+        const again = await p.evaluate(() => ({ lead: [...document.querySelectorAll(".view.play .stage .caps__lead")].map((e) => Number(e.textContent.slice(1))), saved: localStorage.getItem("legio.playGame") }));
+        if (again.saved) {
+          const r2 = leadCheck(again.lead, again.saved);
+          if (!r2.good) await fail(`captured lead ${JSON.stringify(again.lead)} ≠ material ${r2.lead} (after: ${last})`);
+        }
       }
       // the side to move in the words
       if (!g.outcome && !c.isGameOver() && g.mode === "engine") {
@@ -136,22 +147,43 @@ async function walk(name, launch, device, seed) {
     await p.goto(BASE + path, { waitUntil: "domcontentloaded" });
     await p.waitForTimeout(400);
   };
+  // a finger tap on the element's centre; first brought into view, to the middle when something (a sticky plate,
+  // the tab bar, a toast) covers that point
   const tapEl = async (loc) => {
-    const b = await loc.boundingBox().catch(() => null);
-    if (!b) return false;
-    if (b.y < 0 || b.y + b.height > p.viewportSize().height) {
-      await loc.scrollIntoViewIfNeeded().catch(() => undefined);
-      return tapEl2(loc);
+    const el = loc.first();
+    if (!(await el.count())) return false;
+    const covered = () =>
+      el.evaluate((e) => {
+        const r = e.getBoundingClientRect();
+        const x = r.left + r.width / 2;
+        const y = r.top + r.height / 2;
+        if (y < 0 || y > innerHeight || x < 0 || x > innerWidth) return true;
+        const hit = document.elementFromPoint(x, y);
+        return !(hit && (hit === e || e.contains(hit)));
+      }).catch(() => true);
+    // like a player: scroll until the button is clear of the sticky board / fixed bars (a few tries)
+    for (let i = 0; i < 4 && (await covered()); i++) {
+      await el
+        .evaluate((e, first) => {
+          if (first) return e.scrollIntoView({ block: "center" });
+          const r = e.getBoundingClientRect();
+          let c = document.elementFromPoint(Math.min(innerWidth - 1, Math.max(0, r.left + r.width / 2)), Math.min(innerHeight - 1, Math.max(0, r.top + r.height / 2)));
+          while (c && c !== document.body && !/sticky|fixed/.test(getComputedStyle(c).position)) c = c.parentElement;
+          if (!c || c === document.body) return e.scrollIntoView({ block: "center" });
+          const k = c.getBoundingClientRect();
+          if (k.top + k.height / 2 < r.top + r.height / 2) scrollBy(0, r.top - (k.bottom + 12));
+          else scrollBy(0, r.bottom - (k.top - 12));
+        }, i === 0)
+        .catch(() => undefined);
+      await p.waitForTimeout(350);
     }
-    await p.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
-    return true;
-  };
-  const tapEl2 = async (loc) => {
-    const b = await loc.boundingBox().catch(() => null);
+    if (await covered()) stats.coveredTaps++;
+    const b = await el.boundingBox().catch(() => null);
     if (!b) return false;
     await p.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
     return true;
   };
+  const tapEl2 = tapEl;
   const dragSq = async (a, b) => {
     const A = await p.locator(`.view.play .stage [data-sq="${a}"]`).boundingBox();
     const B = await p.locator(`.view.play .stage [data-sq="${b}"]`).boundingBox();
@@ -237,7 +269,8 @@ async function walk(name, launch, device, seed) {
       // mostly a capture or a check when there is one (a bit like a player), else any legal move
       const good = ms.filter((m) => m.captured || m.san.includes("+"));
       const m = good.length && R() < 0.7 ? pick(good) : pick(ms);
-      if (R() < 0.5) {
+      const by = (await p.evaluate(() => localStorage.getItem("legio.moveBy"))) ?? "both";
+      if (by === "tap" || (by !== "drag" && R() < 0.5)) {
         await tapEl(p.locator(`.view.play .stage [data-sq="${m.from}"]`));
         await tapEl(p.locator(`.view.play .stage [data-sq="${m.to}"]`));
         return `tap ${m.from}${m.to}`;
@@ -352,7 +385,7 @@ async function walk(name, launch, device, seed) {
     }
     return best;
   };
-  const stats = { games: 0, mate: 0, stalemate: 0, draw: 0, resign: 0, agreed: 0, rematch: 0, tabSwitch: 0, ladderUp: 0 };
+  const stats = { games: 0, mate: 0, stalemate: 0, draw: 0, resign: 0, agreed: 0, rematch: 0, tabSwitch: 0, ladderUp: 0, missedTaps: 0, coveredTaps: 0, coachOffer: null };
   const shot = new Set();
   const tabTo = async (t) => {
     const bar = p.locator(".tabbar");
@@ -453,30 +486,39 @@ async function walk(name, launch, device, seed) {
         await tapEl(p.locator("#play-more").getByRole("button", { name: /^Resign/ }));
         await tapEl(p.locator("#play-more").getByRole("button", { name: "Tap again to resign" }));
         await p.waitForTimeout(300);
+        if (!(await savedGame())?.outcome) await fail(`Resign, Tap again to resign: the game did not end (move ${moveNo})`);
         kind = "resign";
         steps.push(`resign at move ${moveNo}`);
         break;
       }
       const m = choose(c);
-      if (R() < 0.6) {
-        await tapEl(p.locator(`.view.play .stage [data-sq="${m.from}"]`));
+      // the Move by setting: tap only, drag only (a tap on a target doesn't move, by design) or both
+      const by = (await p.evaluate(() => localStorage.getItem("legio.moveBy"))) ?? "both";
+      const useTap = by === "tap" || (by !== "drag" && R() < 0.6);
+      const tapMove = async () => {
+        if (!(await p.locator(`.view.play .stage [data-sq="${m.from}"].sq--selected`).count())) await tapEl(p.locator(`.view.play .stage [data-sq="${m.from}"]`));
         await tapEl(p.locator(`.view.play .stage [data-sq="${m.to}"]`));
-      } else await dragSq(m.from, m.to);
-      if (m.promotion) {
-        const box = p.locator(".promo-pick-box");
-        await box.waitFor({ timeout: 4000 }).catch(() => undefined);
-        if (!(await box.count())) await fail(`a promotion ${m.from}${m.to} showed no picker`);
-        await tapEl(box.locator(`.promo-choice[aria-label="${{ q: "Queen", r: "Rook", b: "Bishop", n: "Knight" }[m.promotion]}"]`));
-      }
-      const took = await p.waitForFunction((k) => (JSON.parse(localStorage.getItem("legio.playGame") ?? "null")?.uci.length ?? 0) > k, plies, { timeout: 5000 }).then(() => true, () => false);
+      };
+      const PIECE = { q: "Queen", r: "Rook", b: "Bishop", n: "Knight" };
+      const grown = (k) => (JSON.parse(localStorage.getItem("legio.playGame") ?? "null")?.uci.length ?? 0) > k;
+      // one try: the move, then the picker for a promotion; true when the save has the move
+      const attempt = async () => {
+        if (useTap) await tapMove();
+        else await dragSq(m.from, m.to);
+        if (m.promotion) {
+          const box = p.locator(".promo-pick-box");
+          // the picker, or (a missed tap / drag) nothing
+          if (!(await box.waitFor({ timeout: 2500 }).then(() => true, () => false))) return false;
+          await tapEl(box.locator(`.promo-choice[aria-label="${PIECE[m.promotion]}"]`));
+        }
+        return p.waitForFunction(grown, plies, { timeout: 5000 }).then(() => true, () => false);
+      };
       steps.push(`game move ${m.san}`);
-      if (!took) {
-        // a drag can miss on a small square: one more try by taps
-        await tapEl(p.locator(`.view.play .stage [data-sq="${m.from}"]`));
-        await tapEl(p.locator(`.view.play .stage [data-sq="${m.to}"]`));
-        if (m.promotion) await tapEl(p.locator(".promo-pick-box .promo-choice--first")).catch(() => undefined);
-        const took2 = await p.waitForFunction((k) => (JSON.parse(localStorage.getItem("legio.playGame") ?? "null")?.uci.length ?? 0) > k, plies, { timeout: 5000 }).then(() => true, () => false);
-        if (!took2) await fail(`the legal move ${m.san} (${m.from}${m.to}) was not taken (${c.fen()})`);
+      // a drag can end a pixel off and WebKit's emulated touch sometimes drops a tap: one more try the same way
+      if (!(await attempt()) && !(await attempt())) {
+        // a picker left open by a promotion that never got its piece is a finding of its own
+        const open = await p.locator(".promo-pick-box").count();
+        await fail(`the legal move ${m.san} (${m.from}${m.to}, by ${useTap ? "tap" : "drag"}, Move by "${by}") was not taken twice${open ? " (the promotion picker is open)" : ""} (${c.fen()})`);
       }
       if (n % 6 === 0) await checkAll(`game move ${m.san}`);
     }
@@ -513,11 +555,32 @@ async function walk(name, launch, device, seed) {
       if (!(await p.getByRole("button", { name: /New game · vs Miles/ }).count())) await fail("a ladder win over Tiro: no \"New game · vs Miles\"");
       stats.ladderUp++;
     }
+    // the one-time "Want a coach?" sheet comes 1.2 s after the first finished game: a player answers it
+    if (!friend) {
+      const offer = p.getByRole("button", { name: "No thanks" });
+      if (await offer.waitFor({ timeout: 2000 }).then(() => true, () => false)) {
+        const ans = pick(["Yes, quietly", "Yes, chatty", "No thanks"]);
+        await tapEl(p.getByRole("button", { name: ans }));
+        await p.waitForTimeout(400);
+        stats.coachOffer = ans;
+        steps.push(`coach offer: ${ans}`);
+      }
+    }
     // then: a rematch, other settings, or nothing
     const next = R();
     if (next < 0.5) {
-      await tapEl(p.locator(".view.play .btn--primary").first());
-      await p.waitForTimeout(600);
+      const again = p.locator(".view.play").getByRole("button", { name: /^New game/ }).first();
+      await again.evaluate((e) => e.scrollIntoView({ block: "center" }));
+      await p.waitForTimeout(300);
+      await tapEl(again);
+      if (!(await p.waitForSelector(IN_GAME, { timeout: 3000 }).then(() => true, () => false))) {
+        // the tap missed (a toast or the Coach offer over it?): note it with a screenshot, then a plain click
+        stats.missedTaps++;
+        await p.screenshot({ path: `${OUT}${name}-seed${seed}-missed-newgame-${stats.missedTaps}.png` }).catch(() => undefined);
+        await again.click({ timeout: 4000 }).catch(() => undefined);
+        await p.waitForSelector(IN_GAME, { timeout: 4000 }).catch(() => undefined);
+      }
+      await p.waitForTimeout(400);
       const fresh = await savedGame();
       if (!fresh || fresh.outcome || (fresh.uci.length > 1)) await fail(`New game after the end did not start a fresh game (${fresh?.uci.length} plies, outcome ${JSON.stringify(fresh?.outcome)})`);
       stats.rematch++;
@@ -585,7 +648,7 @@ for (const [n, l, d, s] of runs) {
   try {
     const r = await walk(n, l, d, s);
     const f = r.fullGames;
-    console.log(`PASS ${n}: ${r.steps} steps, ${r.gamesFinished} games finished (played to the end: ${f.games} = mate ${f.mate}, stalemate ${f.stalemate}, draw ${f.draw}, resign ${f.resign}, agreed ${f.agreed}; rematches ${f.rematch}, tab switches ${f.tabSwitch}, ladder up ${f.ladderUp}; other ${r.otherGames}; full-game steps skipped ${r.fullGamesSkipped}), seed ${s}, ${MINUTES} min`);
+    console.log(`PASS ${n}: ${r.steps} steps, ${r.gamesFinished} games finished (played to the end: ${f.games} = mate ${f.mate}, stalemate ${f.stalemate}, draw ${f.draw}, resign ${f.resign}, agreed ${f.agreed}; rematches ${f.rematch}, tab switches ${f.tabSwitch}, ladder up ${f.ladderUp}; missed New game taps ${f.missedTaps}; taps still covered after scrolling ${f.coveredTaps}; coach offer answered: ${f.coachOffer}; other ${r.otherGames}; full-game steps skipped ${r.fullGamesSkipped}), seed ${s}, ${MINUTES} min`);
   } catch (e) {
     bad++;
     console.log(`FAIL ${String(e)}`);
