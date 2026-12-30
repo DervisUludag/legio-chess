@@ -310,6 +310,7 @@ async function walk(name, launch, device, seed) {
       // the Battle screen itself (the address carries the army on Play too)
       if (!(await p.locator(".view.builder").count())) await go(`/?battle=${pick(["queen-vs-2-rooks", "8-pawns-vs-queen", "knight-vs-bishop"])}`);
       if (!(await p.locator(".view.builder .board--interactive").count())) return "battle (no editor)";
+      if (await p.locator(".modal").count()) return "battle (a sheet is open)";
       await p.locator(".edit-hint").evaluate((e) => e.scrollIntoView({ block: "start" })).catch(() => undefined);
       await p.waitForTimeout(250);
       const y0 = await p.evaluate(() => scrollY);
@@ -332,6 +333,15 @@ async function walk(name, launch, device, seed) {
         if ((await play.count()) && (await play.isEnabled())) {
           await play.click();
           askedArmy = true;
+          // a game in Play: the app asks "Start a new game?" (test:all, 30 Dec 2026: left open, the next Battle edit
+          // was measured under the sheet); answer it like a player would
+          const ask = p.getByRole("alertdialog", { name: "Start a new game?" });
+          if (await ask.isVisible({ timeout: 800 }).catch(() => false)) {
+            const fresh = R() < 0.5;
+            await tapEl(ask.getByRole("button", { name: fresh ? "Start a new game" : "Keep my game" }));
+            if (!fresh) askedArmy = false;
+            return `battle edits, then Play it yourself (${fresh ? "a new game" : "kept the game"})`;
+          }
           return "battle edits, then Play it yourself";
         }
       }

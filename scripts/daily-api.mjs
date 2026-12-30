@@ -22,21 +22,40 @@ const ok = (c, m) => {
   console.log("ok ", m);
 };
 
+// Sturdy set-up (test:all failed once with no profile row): a name that never repeats across runs (the old
+// tag_<ms % 100000> came back every ~28 h and could be "taken"), each step retried on a transient answer, a clear error
+// otherwise; the profile row read from D1 with a retry.
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+async function retry(what, f, good) {
+  let last;
+  for (let i = 0; i < 6; i++) {
+    last = await f().catch((e) => ({ error: String(e) }));
+    if (good(last)) return last;
+    await wait(500 * (i + 1));
+  }
+  throw new Error(`set-up: ${what} failed: ${JSON.stringify(last).slice(0, 200)}`);
+}
+const uniq = () => (Date.now().toString(36) + Math.random().toString(36).slice(2, 5)).slice(-7);
 async function user(tag) {
-  const r = await fetch(`${EMU}/identitytoolkit.googleapis.com/v1/accounts:signUp?key=fake`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ email: `${tag}${stamp}@example.com`, password: "Legio-test-2026", returnSecureToken: true }),
-  }).then((x) => x.json());
+  const r = await retry(`sign-up ${tag}`, () =>
+    fetch(`${EMU}/identitytoolkit.googleapis.com/v1/accounts:signUp?key=fake`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email: `${tag}${stamp}${uniq()}@example.com`, password: "Legio-test-2026", returnSecureToken: true }),
+    }).then((x) => x.json()), (x) => Boolean(x?.idToken && x?.localId));
   const u = { tag, token: r.idToken, name: `${tag}_${stamp}` };
   u.call = async (path, method = "GET", body) => {
     const res = await fetch(`${API}/${path}`, { method, headers: { authorization: `Bearer ${u.token}`, ...(body ? { "content-type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined });
     return res.json();
   };
-  await u.call("me/register", "POST", { age: "13+", terms: TERMS });
-  const n = await u.call("social/username", "POST", { name: u.name });
+  await retry(`register ${tag}`, () => u.call("me/register", "POST", { age: "13+", terms: TERMS }), (x) => x && !x.error);
+  const n = await retry(`username ${tag}`, () => {
+    u.name = `${tag}_${uniq()}`.slice(0, 20);
+    return u.call("social/username", "POST", { name: u.name });
+  }, (x) => Boolean(x?.friendCode));
   u.code = n.friendCode;
-  u.id = d1(`SELECT user_id FROM profiles WHERE friend_code = '${u.code}'`)[0].user_id;
+  const row = await retry(`profile row ${tag}`, async () => d1(`SELECT user_id FROM profiles WHERE friend_code = '${u.code}'`), (x) => Boolean(x?.[0]?.user_id));
+  u.id = row[0].user_id;
   return u;
 }
 const befriend = async (a, b) => {

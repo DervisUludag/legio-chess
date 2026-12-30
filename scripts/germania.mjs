@@ -51,7 +51,7 @@ function sf() {
   });
   p.stdin.write("uci\n");
   return {
-    best: (fen) => new Promise((res) => { on = (l) => l.startsWith("bestmove") && ((on = null), res(l.split(" ")[1])); p.stdin.write(`position fen ${fen}\ngo depth 12\n`); }),
+    best: (fen, depth = 12) => new Promise((res) => { on = (l) => l.startsWith("bestmove") && ((on = null), res(l.split(" ")[1])); p.stdin.write(`position fen ${fen}\ngo depth ${depth}\n`); }),
     quit: () => p.kill(),
   };
 }
@@ -78,9 +78,23 @@ const calm = async (p) => {
   if (await u.count()) await u.click();
 };
 const sq = (p, root, s) => p.locator(`${root} .board [data-label="${s}"], ${root} .board [data-label^="${s} "]`).first();
+// Sturdy moves (test:all, 30 Dec 2026: a tap that missed left a piece selected, and the next "from" tap, a legal target
+// of that piece, moved the wrong piece: "A piece fell" in Philidor). A stale selection is cleared first, and the
+// second tap waits until the piece is really selected.
+const selected = (p, root) => p.evaluate((r) => document.querySelector(`${r} .board .sq--selected`)?.getAttribute("data-sq") ?? null, root);
 const move = async (p, root, u) => {
   await calm(p);
-  await sq(p, root, u.slice(0, 2)).click();
+  const from = u.slice(0, 2);
+  for (let i = 0; i < 3; i++) {
+    const s = await selected(p, root);
+    if (!s || s === from) break;
+    await sq(p, root, s).click();
+    await p.waitForTimeout(120);
+  }
+  for (let i = 0; i < 3 && (await selected(p, root)) !== from; i++) {
+    await sq(p, root, from).click();
+    await p.waitForFunction(([r, f]) => document.querySelector(`${r} .board .sq--selected`)?.getAttribute("data-sq") === f, [root, from], { timeout: 1500 }).catch(() => {});
+  }
   await sq(p, root, u.slice(2, 4)).click();
 };
 const xp = (p) => p.evaluate(() => Number(localStorage.getItem("legio.xp")) || 0);
@@ -127,9 +141,14 @@ async function playPool(p, end = null) {
     if (!(await p.$(".chapters"))) await p.locator(".iconbtn--back").first().click();
     await p.waitForSelector(".chapters");
   };
-  const playBot = async (root, re) => {
+  // depth: our side's search; the Eagles (Lucena vs full-strength Stockfish, 30 moves) needs a deeper one: at depth
+  // 12 our side sometimes missed the bridge and ran out of moves (flaky on main too, 30 Dec 2026)
+  const playBot = async (root, re, depth = 12) => {
     const eng = sf();
-    for (let n = 0; n < 200; n++) {
+    // a time budget, not a count of polls: full-strength Stockfish on a busy machine used up the 200 polls (each
+    // 250 ms while it thinks) before the boss ended ("Eagles: no march-complete button")
+    const until = Date.now() + 8 * 60_000;
+    for (let n = 0; n < 2000 && Date.now() < until; n++) {
       const st = await p.locator(`${root} .status`).textContent();
       if (re.test(st)) break;
       if (!/Your move/.test(st)) {
@@ -137,7 +156,7 @@ async function playPool(p, end = null) {
         continue;
       }
       const fen = await p.locator(root).getAttribute("data-fen");
-      await move(p, root, await eng.best(fen));
+      await move(p, root, await eng.best(fen, depth));
       await p.waitForFunction(([r, f]) => document.querySelector(r)?.getAttribute("data-fen") !== f, [root, fen], { timeout: 15000 }).catch(() => {});
     }
     eng.quit();
@@ -194,7 +213,7 @@ async function playPool(p, end = null) {
   await enter("The Eagles");
   expect(/3 of 3 tries left today/.test(await p.locator(".boss .status").textContent()), "Eagles: tries line");
   await p.getByRole("button", { name: /Start the boss/ }).click();
-  const st = await playBot(".boss", END);
+  const st = await playBot(".boss", END, 20);
   // (a safe queen, or a mate on the way: both win)
   expect(/(Promoted|Checkmate) in \d+ moves\. The eagle is home\./.test(st), `Eagles: ${st}`);
   await p.waitForTimeout(400);
