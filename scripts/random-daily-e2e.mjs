@@ -99,7 +99,9 @@ async function run(name, launch, device, w) {
   // Settings: the guest line and the account form
   await A.p.goto(`${BASE}/?view=about`);
   await A.p.waitForSelector("#guest-account");
-  ok(/Playing as a guest: Legionary_/.test(await A.p.locator("#guest-account").innerText()), `${tag} A: Settings says "Playing as a guest: Legionary_…"`);
+  // the profile (the guest name) may arrive just after the panel
+  const said = await A.p.waitForFunction(() => /Playing as a guest: Legionary_/.test(document.querySelector("#guest-account")?.textContent ?? ""), null, { timeout: 10000 }).then(() => true, () => false);
+  ok(said, `${tag} A: Settings says "Playing as a guest: Legionary_…"`);
   await A.p.locator("#guest-account").scrollIntoViewIfNeeded();
   await A.p.shot("7-settings-guest");
   for (const p of [A.p, B.p]) ok(!(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)), `${tag}: no horizontal overflow`);

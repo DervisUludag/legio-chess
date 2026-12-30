@@ -247,7 +247,8 @@ for (const p of [A, B]) {
   await p.shot("global-position", ".gboard__me");
 }
 const rates = d1(`SELECT p.username, ROUND(r.rating) AS r FROM ratings r JOIN profiles p ON p.user_id = r.user_id WHERE p.username IN ('${NAME_A}', '${NAME_B}')`);
-ok(rates.find((x) => x.username === winnerName)?.r === 1220 && rates.find((x) => x.username === loserName)?.r === 1180, `all time: Elo 1220 / 1180 (${JSON.stringify(rates)})`);
+// Glicko-2 since design pack 1 (two new players, 1500 / RD 350, one win): 1662 / 1338 (Elo gave 1220 / 1180)
+ok(rates.find((x) => x.username === winnerName)?.r === 1662 && rates.find((x) => x.username === loserName)?.r === 1338, `all time: Glicko-2 1662 / 1338 (${JSON.stringify(rates)})`);
 // a report from a board row (opaque ref, no friend code on the board)
 const loserPage = a2White ? B : A;
 await loserPage.getByRole("button", { name: `Report ${winnerName}` }).click();

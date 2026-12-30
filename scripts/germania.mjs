@@ -201,7 +201,8 @@ async function playPool(p, end = null) {
   res.vetera = await playout("Castra Vetera", /Checkmate in \d+ moves\. The box is closed\./);
   await puzzles("The Square", ["f3e4", "b5b6"], true);
   await puzzles("The Clearing", ["e4e5", "c5c6"], true);
-  res.ems = await playout("The Ford of the Ems", /Promoted in \d+ moves\. Across the ford\./, true);
+  // a mate on the way to the queen wins too ("Checkmate in 10 moves. Across the ford.")
+  res.ems = await playout("The Ford of the Ems", /(Promoted|Checkmate) in \d+ moves\. Across the ford\./, true);
   await pool("The Watchtower");
   // an early draw (repetition, stalemate) before move 20 is held too: the app says "Held for 17 moves. …"
   res.philidor = await playout("Philidor's Line", /Held for \d+ moves\. Philidor's line holds\./, true);
