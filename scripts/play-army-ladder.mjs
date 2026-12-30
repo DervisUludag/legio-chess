@@ -61,6 +61,26 @@ const at = (p, s) => p.locator(`.board [data-sq="${s}"]`).getAttribute("data-lab
   await p.waitForTimeout(300);
   ok((await pieces(p)) === 32 && (await at(p, "e2")) === "wP" && (await at(p, "d8")) === "bQ", "Play vs the computer starts from normal chess, not the edited army");
   await p.screenshot({ path: `${OUT}1-play-standard-after-edit.png` });
+  // a reload on Play's setup (the Battle army is still in the address): normal chess again (monkey, 29 Dec 2026)
+  await p.evaluate(() => localStorage.removeItem("legio.playGame"));
+  await p.goto(`${BASE}/?battle=queen-vs-2-rooks`);
+  await p.waitForSelector(".board--interactive");
+  await p.locator(`.board [data-sq="${w[0]}"]`).click();
+  await p.locator(".edit-acts .ibtn").first().click();
+  await p.locator(".tabbar").getByRole("button", { name: "Play" }).click();
+  await p.getByRole("button", { name: /Start the game/ }).waitFor();
+  const playUrl = p.url();
+  ok(/[?&]fen=/.test(playUrl) && /army=0/.test(playUrl), `Play's address keeps the Battle army but says army=0 (${playUrl.replace(BASE, "")})`);
+  await p.reload();
+  await p.getByRole("button", { name: /Start the game/ }).click();
+  await p.waitForSelector(".stage .board");
+  await p.waitForTimeout(300);
+  ok((await pieces(p)) === 32 && (await at(p, "d8")) === "bQ", "a reload on Play's setup, then Start: normal chess, not the Battle army");
+  ok(JSON.parse(await p.evaluate(() => localStorage.getItem("legio.playGame"))).startFrom === "standard", "the saved game says startFrom standard");
+  await p.locator(".tabbar").getByRole("button", { name: "Battle" }).click();
+  await p.waitForSelector(".board--interactive");
+  ok((await pieces(p)) === armyPieces - 1, "and Battle still has the edited army after that reload");
+  await p.screenshot({ path: `${OUT}1b-reload-on-play-standard.png` });
   // Home's Play now: normal chess too
   await p.evaluate(() => localStorage.removeItem("legio.playGame"));
   await p.goto(`${BASE}/`);
@@ -78,6 +98,14 @@ const at = (p, s) => p.locator(`.board [data-sq="${s}"]`).getAttribute("data-lab
   await p.waitForSelector(".stage .board");
   await p.waitForTimeout(300);
   ok((await pieces(p)) === n, `"Play this army" starts from the army (${n} pieces)`);
+  // the army game's address has no army=0: a reload (no saved game yet to resume) starts from the army again
+  ok(!/army=0/.test(p.url()), `the army game's address has no army=0 (${p.url().replace(BASE, "")})`);
+  await p.evaluate(() => localStorage.removeItem("legio.playGame"));
+  await p.reload();
+  if (await p.getByRole("button", { name: /Start the game/ }).count()) await p.getByRole("button", { name: /Start the game/ }).click();
+  await p.waitForSelector(".stage .board");
+  await p.waitForTimeout(300);
+  ok((await pieces(p)) === n, `a reload of the army game's Play: the army again (${n} pieces)`);
   // a ?fen=…&view=play link: the army
   await p.evaluate(() => localStorage.removeItem("legio.playGame"));
   await p.goto(`${BASE}/?fen=${encodeURIComponent("4k3/8/2n1p3/8/3Q4/8/8/4K3")}&view=play`);
