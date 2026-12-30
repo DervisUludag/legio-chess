@@ -51,7 +51,7 @@ const saved = (p) => p.evaluate(() => JSON.parse(localStorage.getItem("legio.pla
   const p = await open();
   await p.goto(`${BASE}/`);
   await p.getByRole("button", { name: /Play now/ }).click();
-  await p.waitForSelector(".board--interactive");
+  await p.waitForSelector(".view.play .toolbar--icons");
   await mv(p, "d2", "d4");
   await p.waitForFunction(() => (JSON.parse(localStorage.getItem("legio.playGame") ?? "null")?.uci.length ?? 0) >= 2, null, { timeout: 20000 });
   await p.locator(".menu-btn").click();
@@ -73,7 +73,7 @@ const saved = (p) => p.evaluate(() => JSON.parse(localStorage.getItem("legio.pla
   const p = await open({ seed: { "legio.playMode": "friend" } });
   await p.goto(`${BASE}/?view=play`);
   await p.getByRole("button", { name: /Play a friend · same phone/ }).click();
-  await p.waitForSelector(".board--interactive");
+  await p.waitForSelector(".view.play .toolbar--icons");
   await mv(p, "e2", "e4");
   const b = await p.ctx.newPage();
   await b.goto(`${BASE}/?view=play`);
@@ -121,7 +121,7 @@ const saved = (p) => p.evaluate(() => JSON.parse(localStorage.getItem("legio.pla
   const p = await open({ seed: { "legio.playMode": "friend" } });
   await p.goto(`${BASE}/?fen=${encodeURIComponent("8/k1P5/8/1K6/8/8/8/8")}&view=play`);
   await p.getByRole("button", { name: /Play a friend · same phone/ }).click();
-  await p.waitForSelector(".board--interactive");
+  await p.waitForSelector(".view.play .toolbar--icons");
   await mv(p, "c7", "c8");
   await p.waitForSelector(".promo-pick-box");
   ok((await p.locator(".promo-choice--first").getAttribute("aria-label")) === "Queen", "L06: the choice opens with the queen first");
@@ -159,7 +159,7 @@ const saved = (p) => p.evaluate(() => JSON.parse(localStorage.getItem("legio.pla
   const p = await open({ seed: { "legio.playMode": "friend" } });
   await p.goto(`${BASE}/?view=play`);
   await p.getByRole("button", { name: /Play a friend · same phone/ }).click();
-  await p.waitForSelector(".board--interactive");
+  await p.waitForSelector(".view.play .toolbar--icons");
   for (const [a, b] of [["e2", "e4"], ["a7", "a6"], ["e4", "e5"], ["d7", "d5"]]) await mv(p, a, b);
   await sq(p, "e5").click();
   ok((await sq(p, "d6").locator(".target--capture").count()) === 1 && (await sq(p, "e6").locator(".target--capture").count()) === 0, "L09: d6 (en passant) is drawn as a capture, e6 as a move");
@@ -171,7 +171,7 @@ const saved = (p) => p.evaluate(() => JSON.parse(localStorage.getItem("legio.pla
   const p = await open({ seed: { "legio.playMode": "friend" } });
   await p.goto(`${BASE}/?view=play`);
   await p.getByRole("button", { name: /Play a friend · same phone/ }).click();
-  await p.waitForSelector(".board--interactive");
+  await p.waitForSelector(".view.play .toolbar--icons");
   ok((await sq(p, "e2").getAttribute("aria-label")) === "e2, white pawn", "L16: a piece's square reads \"e2, white pawn\"");
   await sq(p, "e2").focus();
   await p.keyboard.press("Enter");
@@ -188,7 +188,7 @@ const saved = (p) => p.evaluate(() => JSON.parse(localStorage.getItem("legio.pla
   const p = await open({ w: 844, h: 390, seed: { "legio.playMode": "friend" } });
   await p.goto(`${BASE}/?view=play`);
   await p.getByRole("button", { name: /Play a friend · same phone/ }).click();
-  await p.waitForSelector(".board--interactive");
+  await p.waitForSelector(".view.play .toolbar--icons");
   const b = await p.locator(".stage .board").boundingBox();
   ok(b.height <= 390 - 70, `L10: landscape 844×390: the board is ${Math.round(b.height)} px tall (fits above the tab bar)`);
   await p.screenshot({ path: `${OUT}L10-landscape.png` });

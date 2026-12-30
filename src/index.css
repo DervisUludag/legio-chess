@@ -588,6 +588,8 @@ html[data-metal] .btn--primary:active::after { animation: legio-sweep-once 0.5s 
 .march__foot { position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; padding: 0 20px 12px; display: flex; flex-direction: column; gap: 10px; background: linear-gradient(180deg, transparent, rgba(16, 14, 16, 0.85) 30%, #100e10); padding-top: 26px; }
 .march__foot .banner-bar { margin-top: 0; }
 .sheet--more > summary { display: none; }
+/* More's actions first (draw, resign, new game), kept clear of the fixed tab bar when scrolled to */
+.sheet--more .more-acts { display: flex; flex-direction: column; gap: 10px; scroll-margin-bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 12px); }
 .masthead .scutum, .masthead .logo { right: 48px; }
 /* Light themes: the streak number and label in dark ink with a gold outline (like the wordmark), ≥ 4.5:1 */
 :is([data-theme="light"], [data-theme="ice"], [data-theme="blossom"], [data-theme="mint"], [data-theme="lilac"]) .lamps__streak { background: none; color: var(--word-chess); -webkit-text-stroke: 1px #c9a24a; paint-order: stroke fill; text-shadow: 0 1px 0 rgba(255, 248, 214, 0.8); }

@@ -29,6 +29,7 @@ const TESTS = [
   ["en-passant", "ui", false],
   ["bot-thinking", "ui", false],
   ["promo-tap", "ui", false],
+  ["more-actions", "ui", false],
   ["codex-qa", "ui", false],
   ["coach-e2e", "ui", false],
   ["drag-moves", "ui", false],
