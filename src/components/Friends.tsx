@@ -554,7 +554,7 @@ function GlobalView() {
       >
         <span className="toggle__text">
           <b>Show me on the global board</b>
-          <span className="dim">Your username and online results, nothing else. Off: you're hidden.</span>
+          <span className="dim">Your username, rating and counted games, nothing else. Off: you're hidden.</span>
         </span>
         <span className="toggle__knob" aria-hidden="true" />
       </button>
