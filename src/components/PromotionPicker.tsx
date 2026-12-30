@@ -14,6 +14,9 @@ export type PromoKind = (typeof KINDS)[number]["k"];
 export function PromotionPicker({ color, onPick, onCancel }: { color: "w" | "b"; onPick: (k: PromoKind) => void; onCancel: () => void }) {
   usePieceSet();
   const first = useRef<HTMLButtonElement>(null);
+  // a tap outside the box cancels only when the press started there too: on a phone the click that follows the tap
+  // on the promotion square lands on this backdrop (it opens under the finger) and used to cancel at once
+  const downHere = useRef(false);
   useEffect(() => {
     first.current?.focus({ preventScroll: true });
     const k = (e: KeyboardEvent) => e.key === "Escape" && onCancel();
@@ -21,7 +24,14 @@ export function PromotionPicker({ color, onPick, onCancel }: { color: "w" | "b";
     return () => window.removeEventListener("keydown", k);
   }, [onCancel]);
   return (
-    <div className="promo-pick-over" onClick={(e) => e.target === e.currentTarget && onCancel()}>
+    <div
+      className="promo-pick-over"
+      onPointerDown={(e) => (downHere.current = e.target === e.currentTarget)}
+      onClick={(e) => {
+        if (e.target === e.currentTarget && downHere.current) onCancel();
+        downHere.current = false;
+      }}
+    >
       <div className="promo-pick-box" role="dialog" aria-modal="true" aria-label="Promote the pawn to">
         <p className="promo-pick-box__h">Promote to</p>
         <div className="promo-pick-box__row">
