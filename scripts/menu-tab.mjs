@@ -10,7 +10,8 @@
 //     tab again, another tab (that tab opens)
 //   - the Daily badge (signed in on the emulators, the list's yourMove count set in the response): "2" on Menu and on
 //     the Friends tile, read as "Menu, 2 Daily games waiting for your move"; "9+" from 10
-// Needs the emulator build on 4173; the badge part also needs the auth emulator (9099) and npm run rooms:auth (8787).
+// Needs the emulator build on 4173; the badge part also needs the auth emulator (9099) and npm run rooms:auth (8787),
+// and runs only against localhost (it signs up): BASE=https://legiochess.com runs the rest, read-only.
 //   BASE=… OUT=… node scripts/menu-tab.mjs
 import { mkdirSync } from "node:fs";
 import { chromium, devices, webkit } from "playwright-core";
@@ -18,6 +19,7 @@ import { chromium, devices, webkit } from "playwright-core";
 const BASE = (process.env.BASE ?? "http://localhost:4173").replace(/\/$/, "");
 const OUT = process.env.OUT ?? new URL("../screenshots/menu-tab/", import.meta.url).pathname;
 const TAG = process.env.TAG ?? "";
+const LOCAL = /^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(BASE);
 mkdirSync(OUT, { recursive: true });
 let passed = 0;
 const failures = [];
@@ -30,11 +32,18 @@ const stamp = Date.now() % 100000;
 
 async function ctxFor(browser, device, w) {
   const ctx = await browser.newContext({ ...device, viewport: { width: w, height: w === 390 ? 844 : 740 }, serviceWorkers: "block" });
+  // the top page only, and never throwing: it also runs in the Firebase iframe (aborted by the route below), where
+  // storage is denied ("Failed to read the 'sessionStorage' property … Access is denied" on prod, CC 30 Dec 2026)
   await ctx.addInitScript(() => {
-    if (sessionStorage.getItem("seeded")) return;
-    sessionStorage.setItem("seeded", "1");
-    localStorage.setItem("legio.iconTip", "1");
-    localStorage.setItem("legio.coachOffered", "1");
+    if (window !== window.top) return;
+    try {
+      if (sessionStorage.getItem("seeded")) return;
+      sessionStorage.setItem("seeded", "1");
+      localStorage.setItem("legio.iconTip", "1");
+      localStorage.setItem("legio.coachOffered", "1");
+    } catch {
+      /* storage blocked: the test still runs, with the first-run tips */
+    }
   });
   await ctx.route((u) => /(^|\.)(googleapis|firebaseapp)\.com$/.test(u.hostname), (r) => r.abort());
   return ctx;
@@ -193,7 +202,13 @@ async function run(name, launch, device) {
     await ctx.close();
   }
 
-  // the Daily badge: a signed-in player with a username; the list's count comes from the real response, set to N
+  // the Daily badge: a signed-in player with a username; the list's count comes from the real response, set to N.
+  // It makes an account, so only on the local emulators (never against the live site).
+  if (!LOCAL) {
+    console.log(`skip ${name}: the badge part (it signs up; local emulators only)`);
+    await browser.close();
+    return;
+  }
   const ctx = await ctxFor(browser, device, 360);
   let n = 2;
   await ctx.route(`${BASE}/api/daily`, async (r) => {
