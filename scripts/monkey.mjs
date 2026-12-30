@@ -57,12 +57,13 @@ async function walk(name, launch, device, seed) {
   p.on("pageerror", (e) => problems.push(`page error: ${e.message}`));
   p.on("console", (m) => m.type() === "error" && !NOISE.test(m.text()) && problems.push(`console error: ${m.text().slice(0, 200)}`));
   const steps = [];
+  const overflows = [];
   let askedArmy = false; // the walker chose "Play it yourself" (a custom army in Play is then allowed)
   const fail = async (why) => {
     const fen = await p.evaluate(() => localStorage.getItem("legio.playGame")).catch(() => null);
     const file = `${OUT}${name}-seed${seed}`;
     await p.screenshot({ path: `${file}.png` }).catch(() => undefined);
-    writeFileSync(`${file}.json`, JSON.stringify({ browser: name, seed, base: BASE, why, url: p.url(), steps, savedGame: fen ? JSON.parse(fen) : null }, null, 1));
+    writeFileSync(`${file}.json`, JSON.stringify({ browser: name, seed, base: BASE, why, url: p.url(), overflows, steps, savedGame: fen ? JSON.parse(fen) : null }, null, 1));
     throw new Error(`${name} (seed ${seed}) step ${steps.length}: ${why}\n  → ${file}.json / .png`);
   };
 
@@ -70,7 +71,28 @@ async function walk(name, launch, device, seed) {
   async function checkAll(last) {
     await p.waitForTimeout(250);
     if (problems.length) await fail(`${problems[0]} (after: ${last})`);
-    if (!(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1).catch(() => true))) await fail(`horizontal overflow (after: ${last})`);
+    // horizontal overflow: name the elements past the right edge; one that lasts (not a sliding toast) fails
+    const overflow = () =>
+      p
+        .evaluate(() => {
+          if (document.documentElement.scrollWidth <= innerWidth + 1) return null;
+          const bad = [...document.querySelectorAll("body *")].filter((e) => {
+            const r = e.getBoundingClientRect();
+            return r.width > 0 && r.right > innerWidth + 1;
+          });
+          // the outermost ones only
+          const top = bad.filter((e) => !bad.includes(e.parentElement)).slice(0, 5);
+          return { sw: document.documentElement.scrollWidth, w: innerWidth, els: top.map((e) => `${e.tagName.toLowerCase()}.${String(e.className).trim().replace(/\s+/g, ".").slice(0, 60)} (right ${Math.round(e.getBoundingClientRect().right)})`) };
+        })
+        .catch(() => null);
+    const o1 = await overflow();
+    if (o1) {
+      await p.screenshot({ path: `${OUT}${name}-seed${seed}-overflow-${steps.length}.png` }).catch(() => undefined);
+      await p.waitForTimeout(900);
+      const o2 = await overflow();
+      overflows.push({ step: steps.length, after: last, url: p.url(), first: o1, later: o2 });
+      if (o2) await fail(`horizontal overflow ${o2.sw} > ${o2.w}: ${o2.els.join(", ")} (after: ${last})`);
+    }
     // Play: the board on screen is the saved game
     const st = await p
       .evaluate(() => {
@@ -422,6 +444,15 @@ async function walk(name, launch, device, seed) {
     const change = p.getByRole("button", { name: "Change settings" });
     if (await change.count()) await tapEl(change);
     await p.waitForSelector(".pm-start", { timeout: 6000 });
+    // after a "Play it yourself" game the setup keeps "Start from: This battle": a full game is normal chess
+    const normal = p.getByRole("radiogroup", { name: "Start from" }).getByRole("radio", { name: "Normal chess" });
+    if ((await normal.count()) && (await normal.getAttribute("aria-checked")) !== "true") {
+      await normal.evaluate((e) => {
+        for (let d = e.closest("details"); d; d = d.parentElement?.closest("details")) d.open = true;
+      });
+      await tapEl(normal);
+      steps.push("start from: Normal chess");
+    }
     if (friend) await tapEl(p.getByRole("button", { name: /Play a friend · same phone/ }));
     else {
       const opp = (await p.locator(".opp-row").textContent()) ?? "";
@@ -550,6 +581,7 @@ async function walk(name, launch, device, seed) {
     await checkAll(`game over: ${kind}`);
     // the ladder after a win at Tiro
     const won = kind === "mate" && mover !== g.side;
+    if (ladder && won && g.startFrom !== "standard") await fail(`a "ladder" full game was not normal chess (startFrom ${g.startFrom})`);
     if (ladder && won) {
       const L = JSON.parse((await p.evaluate(() => localStorage.getItem("legio.ladder"))) ?? "null");
       if (L?.step !== 1) await fail(`a ladder win over Tiro: the ladder is at step ${L?.step}, not 1 (Miles)`);
@@ -635,7 +667,7 @@ async function walk(name, launch, device, seed) {
   }
   await browser.close();
   const skipped = steps.filter((x) => x.startsWith("full game (skipped")).length;
-  const sum = { browser: name, seed, minutes: MINUTES, base: BASE, steps: steps.length, gamesFinished: games + stats.games, otherGames: games, fullGames: stats, fullGamesSkipped: skipped };
+  const sum = { browser: name, seed, minutes: MINUTES, base: BASE, steps: steps.length, gamesFinished: games + stats.games, otherGames: games, fullGames: stats, fullGamesSkipped: skipped, transientOverflows: overflows };
   writeFileSync(`${OUT}${name}-seed${seed}-summary.json`, JSON.stringify({ ...sum, log: steps }, null, 1));
   return sum;
 }
@@ -649,7 +681,7 @@ for (const [n, l, d, s] of runs) {
   try {
     const r = await walk(n, l, d, s);
     const f = r.fullGames;
-    console.log(`PASS ${n}: ${r.steps} steps, ${r.gamesFinished} games finished (played to the end: ${f.games} = mate ${f.mate}, stalemate ${f.stalemate}, draw ${f.draw}, resign ${f.resign}, agreed ${f.agreed}; rematches ${f.rematch}, tab switches ${f.tabSwitch}, ladder up ${f.ladderUp}; missed New game taps ${f.missedTaps}; taps still covered after scrolling ${f.coveredTaps}; coach offer answered: ${f.coachOffer}; other ${r.otherGames}; full-game steps skipped ${r.fullGamesSkipped}), seed ${s}, ${MINUTES} min`);
+    console.log(`PASS ${n}: ${r.steps} steps, ${r.gamesFinished} games finished (played to the end: ${f.games} = mate ${f.mate}, stalemate ${f.stalemate}, draw ${f.draw}, resign ${f.resign}, agreed ${f.agreed}; rematches ${f.rematch}, tab switches ${f.tabSwitch}, ladder up ${f.ladderUp}; missed New game taps ${f.missedTaps}; taps still covered after scrolling ${f.coveredTaps}; coach offer answered: ${f.coachOffer}; other ${r.otherGames}; brief overflows ${r.transientOverflows.length}; full-game steps skipped ${r.fullGamesSkipped}), seed ${s}, ${MINUTES} min`);
   } catch (e) {
     bad++;
     console.log(`FAIL ${String(e)}`);
