@@ -885,7 +885,9 @@ export function Play({ battle, startFrom: initialStart, resume = false, autostar
                 const d = moreOpen.current;
                 if (!d) return;
                 d.open = !d.open;
-                if (d.open) d.scrollIntoView({ block: "nearest", behavior: "smooth" });
+                // the actions (draw, resign, new game) come first in the panel; bring them clear of the tab bar
+                // (scroll-margin), under the sticky board they sit right below the toolbar (monkey, 29 Dec 2026)
+                if (d.open) (d.querySelector(".more-acts") ?? d).scrollIntoView({ block: "nearest", behavior: "smooth" });
               }}
               aria-controls="play-more"
             />
@@ -896,6 +898,26 @@ export function Play({ battle, startFrom: initialStart, resume = false, autostar
               <Icon id="more" /> More: moves, draw, resign ▾
             </summary>
             <div className="panel">
+              <div className="more-acts">
+                <div className="actions">
+                  <IconBtn icon="offer-draw" onClick={offerDraw} disabled={thinking || Boolean(drawOffer)}>
+                    {friend ? `Offer a draw (${turnName})` : "Offer a draw"}
+                  </IconBtn>
+                  <IconBtn icon="resign" className="btn--danger" onClick={resign}>
+                    {confirm === "resign" ? "Tap again to resign" : friend ? `Resign (${turnName})` : "Resign"}
+                  </IconBtn>
+                </div>
+                <div className="actions">
+                  <button type="button" className="btn btn--ghost" onClick={restart}>
+                    {confirm === "restart" ? "Tap again: end this game" : "New game"}
+                  </button>
+                  {onBack && startFrom === "battle" ? (
+                    <IconBtn icon="back" className="btn--ghost" onClick={onBack}>
+                      Back to the battle
+                    </IconBtn>
+                  ) : null}
+                </div>
+              </div>
               {friend ? flipToggle : null}
               {evalText ? (
                 <p className="dim">
@@ -903,24 +925,6 @@ export function Play({ battle, startFrom: initialStart, resume = false, autostar
                 </p>
               ) : null}
               {sanList.length ? <MoveList san={sanList} /> : <p className="dim">No moves yet.</p>}
-              <div className="actions">
-                <IconBtn icon="offer-draw" onClick={offerDraw} disabled={thinking || Boolean(drawOffer)}>
-                  {friend ? `Offer a draw (${turnName})` : "Offer a draw"}
-                </IconBtn>
-                <IconBtn icon="resign" className="btn--danger" onClick={resign}>
-                  {confirm === "resign" ? "Tap again to resign" : friend ? `Resign (${turnName})` : "Resign"}
-                </IconBtn>
-              </div>
-              <div className="actions">
-                <button type="button" className="btn btn--ghost" onClick={restart}>
-                  {confirm === "restart" ? "Tap again: end this game" : "New game"}
-                </button>
-                {onBack && startFrom === "battle" ? (
-                  <IconBtn icon="back" className="btn--ghost" onClick={onBack}>
-                    Back to the battle
-                  </IconBtn>
-                ) : null}
-              </div>
               <div className="dim summary-line">
                 <span>{summary}</span>
                 {friend ? null : <EngineInfo label="About the engine" />}

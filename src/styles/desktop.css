@@ -141,3 +141,6 @@
   .app--desk .view.learn--lessons > .explained-h { grid-row: 3; margin: 0; }
   .app--desk .view.learn--lessons > .explained { grid-row: 4; }
 }
+/* the desktop side panel keeps the move list first (the actions come first only on a phone, under the sticky board) */
+.app--desk .sheet--more .more-acts { order: 1; }
+.app--desk .sheet--more .summary-line { order: 2; }
