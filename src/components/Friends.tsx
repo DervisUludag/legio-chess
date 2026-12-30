@@ -45,8 +45,6 @@ export function Friends({ initialCode, onAccount, onRoom, onLinkGame, onDaily, o
   else if (cloud.status === "off" || cloud.status === "loading") body = <p className="dim">{cloud.status === "loading" ? "Loading…" : "Friends need the online save, which is not available right now."}</p>;
   else if (cloud.status !== "signed-in")
     body = (
-      <>
-      <RandomDaily onOpen={onDaily} onBot={onBot} onAccount={onAccount} />
       <div className="panel">
         <p>Sign in to add friends, see who's online, invite them to a game and compare your week.</p>
         <p className="dim">Playing never needs an account. You can still send anyone a game link from Play.</p>
@@ -54,15 +52,18 @@ export function Friends({ initialCode, onAccount, onRoom, onLinkGame, onDaily, o
           <span>Sign in</span> <span aria-hidden="true">→</span>
         </button>
       </div>
-      </>
     );
   else if (!p) body = <p className="dim">Loading…</p>;
   else if (p.needsTerms) body = <TermsStep />;
   else if (!p.username) body = <UsernamePick />;
   else body = <FriendsMain initialCode={initialCode} onRoom={onRoom} onLinkGame={onLinkGame} onDaily={onDaily} onBot={onBot} />;
+  // Random Daily stays in one place through every sign-in state, so its sheet and message survive a guest sign-in
+  // (or a refused one) instead of being rebuilt; hidden only while a member still has the terms or name step
+  const rdOn = online && (cloud.status === "signed-out" || (cloud.status === "signed-in" && (cloud.guest || !p || (!p.needsTerms && Boolean(p.username)))));
   return (
     <section className="view friends">
       <ScreenHead title="Friends" />
+      {rdOn ? <RandomDaily onOpen={onDaily} onBot={onBot} onAccount={onAccount} /> : null}
       {body}
     </section>
   );
@@ -190,7 +191,6 @@ function FriendsMain({ initialCode, onRoom, onLinkGame, onDaily, onBot }: { init
           {social.note}
         </p>
       ) : null}
-      <RandomDaily onOpen={onDaily} onBot={onBot} />
       <DailySection onOpen={onDaily} />
       {inviting ? (
         <InviteSheet

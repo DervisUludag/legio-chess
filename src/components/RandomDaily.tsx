@@ -32,9 +32,12 @@ export function RandomDaily({ onOpen, onBot, onAccount }: { onOpen: (id: string)
   const go = async () => {
     setBusy(true);
     setMsg("");
-    if (!ready && !(await playAsGuest())) {
-      setBusy(false);
-      return setMsg(cloud.error || "Couldn't start a guest game. Try again.");
+    if (!ready) {
+      const why = await playAsGuest();
+      if (why) {
+        setBusy(false);
+        return setMsg(why);
+      }
     }
     const r = await seekDaily(days, rated, needNotice && notice);
     setBusy(false);
@@ -57,7 +60,7 @@ export function RandomDaily({ onOpen, onBot, onAccount }: { onOpen: (id: string)
               {long ? "Still looking" : "Looking for your opponent"}
             </h2>
             <p className="dim">
-              {long ? "No one free yet. We keep looking for two more days." : "We'll tell you when someone joins: usually within a day. Nothing to wait for here."}{" "}
+              {long ? "No one yet. We keep looking." : "We'll tell you as soon as someone is matched. Nothing to wait for here."} If nobody is found in 3 days, the search ends and we tell you.{" "}
               {seek.days} {seek.days === 1 ? "day" : "days"} a move · {seek.rated ? "rated" : "casual"}.
             </p>
           </div>
@@ -91,7 +94,25 @@ export function RandomDaily({ onOpen, onBot, onAccount }: { onOpen: (id: string)
         <h2 className="display-h rdaily__h" id="rd-h">
           Random Daily opponent
         </h2>
-        <p className="dim">A Legio player near your level, one move a day. Usually matched within a day.</p>
+        {ready && data?.seekEnded ? (
+          <div className="limit-note" role="status">
+            <Icon id="drawer-soon" />
+            <p>
+              <b>Your last search ended: nobody was found in 3 days.</b>{" "}
+              <button
+                type="button"
+                className="link link--inline"
+                onClick={async () => {
+                  await cancelSeek();
+                  void refreshDaily();
+                }}
+              >
+                Dismiss
+              </button>
+            </p>
+          </div>
+        ) : null}
+        <p className="dim">A Legio player near your level, one move a day. We'll tell you as soon as someone is matched.</p>
         <button type="button" className="btn btn--primary" onClick={() => setOpen(true)}>
           <span>Find a Daily opponent</span> <span aria-hidden="true">→</span>
         </button>

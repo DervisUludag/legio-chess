@@ -39,18 +39,20 @@ async function emu(path, body) {
   }
   throw new Error(`set-up: emulator ${path} failed`);
 }
-function client(token) {
-  const u = { token };
+// each test guest comes from its own made-up address (the Worker allows 5 new guests a day per address)
+const fakeIp = () => `198.51.100.${Math.floor(Math.random() * 250) + 1}-${Math.random().toString(36).slice(2, 8)}`;
+function client(token, ip = fakeIp()) {
+  const u = { token, ip };
   u.call = async (path, method = "GET", body) => {
-    const res = await fetch(`${API}/${path}`, { method, headers: { authorization: `Bearer ${u.token}`, ...(body ? { "content-type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined });
+    const res = await fetch(`${API}/${path}`, { method, headers: { authorization: `Bearer ${u.token}`, "CF-Connecting-IP": u.ip, ...(body ? { "content-type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined });
     return res.json();
   };
   return u;
 }
 const idOf = (u) => d1(`SELECT u.id FROM users u JOIN profiles p ON p.user_id = u.id WHERE p.friend_code = '${u.code}'`)[0].id;
-async function guest(tag) {
+async function guest(tag, ip) {
   const r = await emu("accounts:signUp", { returnSecureToken: true });
-  const u = client(r.idToken);
+  const u = client(r.idToken, ip);
   u.tag = tag;
   const reg = await u.call("me/register", "POST", { age: "13+", terms: TERMS });
   const prof = await u.call("me/profile");
@@ -205,6 +207,22 @@ ok((await E.call("daily")).seek && (await F.call("daily")).seek, "blocked player
 await E.call("daily/seek/cancel", "POST", {});
 await F.call("daily/seek/cancel", "POST", {});
 
+// ——— guests' reports: stored, but count toward the three only after a finished game with that player
+const V = await member("V");
+const gs = [await guest("R1"), await guest("R2"), await guest("R3")];
+for (const g of gs) ok((await g.call("social/report", "POST", { code: V.code, reason: "offensive name" })).reported, `guest ${g.name} reports V's name: stored`);
+ok(d1(`SELECT hidden FROM profiles WHERE user_id = '${V.id}'`)[0].hidden === 0, "three guests with no game against V: V's name is not hidden (3 reports stored)");
+ok(d1(`SELECT COUNT(*) AS n FROM reports WHERE reported = '${V.id}'`)[0].n === 3, "all three guest reports are kept");
+// one of them plays V to the end (a paired game that is still running doesn't count)
+await gs[0].call("daily/seek", "POST", { days: 1, rated: false, accept: true });
+const gv = (await V.call("daily/seek", "POST", { days: 1, rated: false, accept: true })).game;
+await C.call("social/report", "POST", { code: V.code, reason: "offensive name" });
+await gs[0].call("social/report", "POST", { code: V.code, reason: "offensive name" });
+ok(d1(`SELECT hidden FROM profiles WHERE user_id = '${V.id}'`)[0].hidden === 0, "a guest paired with V but the game still running: still not counted");
+await V.call(`daily/${gv}/resign`, "POST", {});
+await D.call("social/report", "POST", { code: V.code, reason: "offensive name" });
+ok(d1(`SELECT hidden FROM profiles WHERE user_id = '${V.id}'`)[0].hidden === 1, "the guest's game with V finished + two members: V's name is hidden");
+
 // ——— reports: three players report a name → hidden as Legionary_XXXX
 const G = await member("G");
 d1(`UPDATE ratings SET rating = 1500 WHERE user_id = '${F.id}'`);
@@ -217,6 +235,28 @@ ok(seenG === `Legionary_${G.code.slice(-4)}`, `the opponent sees G as ${seenG}`)
 const rep = await F.call(`daily/${gF}/report`, "POST", { reason: "cheating", note: "engine?" });
 ok(rep.reported && d1(`SELECT reason FROM reports WHERE reported = '${G.id}' AND reporter = '${F.id}'`)[0]?.reason === "cheating", "the game's Report: cheating, stored for review");
 ok((await F.call(`daily/${gF}/report`, "POST", { reason: "rude" })).error === "Pick a reason.", "a report needs one of name / cheating / other");
+
+// ——— the review script (scripts/reports.mjs, --local here; CC runs it --remote)
+const cli = (...a) => execFileSync("node", [new URL("./reports.mjs", import.meta.url).pathname, ...a, "--local"], { encoding: "utf8" });
+const listed = cli("list");
+ok(listed.includes(G.name) && listed.includes("[hidden]") && /guest, no finished game: not counted/.test(listed), "reports.mjs list: the open reports, the hidden name, guests marked as not counted");
+const repV = d1(`SELECT id FROM reports WHERE reported = '${V.id}' AND reason = 'offensive name' ORDER BY id LIMIT 1`)[0].id;
+ok(/Cleared/.test(cli("review", String(repV), "clear")) && d1(`SELECT hidden FROM profiles WHERE user_id = '${V.id}'`)[0].hidden === 0 && d1(`SELECT COUNT(*) AS n FROM reports WHERE reported = '${V.id}' AND reviewed = 0`)[0].n === 0, "review … clear: V's name shows again, its name reports are reviewed");
+const repG = d1(`SELECT id FROM reports WHERE reported = '${G.id}' AND reason = 'offensive name' ORDER BY id LIMIT 1`)[0].id;
+ok(/Kept/.test(cli("review", String(repG), "keep")), "review … keep");
+const gp = d1(`SELECT username, hidden FROM profiles WHERE user_id = '${G.id}'`)[0];
+ok(gp.username === `Legionary_${G.code.slice(-4)}` && gp.hidden === 0 && (await F.call(`daily/${gF}`)).opp.username === gp.username, `keep: G's name is now ${gp.username} for good (shown that way, nothing hidden)`);
+const repCheat = d1(`SELECT id FROM reports WHERE reported = '${G.id}' AND reason = 'cheating' LIMIT 1`)[0].id;
+ok(/marked reviewed/.test(cli("review", String(repCheat), "keep")), "a cheating report: review only marks it reviewed");
+
+// ——— new guests: 5 a day per address (hashed, never stored raw)
+const ip = `203.0.113.${Math.floor(Math.random() * 250) + 1}-${stamp}`;
+for (let i = 0; i < 5; i++) await guest(`L${i}`, ip);
+const r6 = await emu("accounts:signUp", { returnSecureToken: true });
+const sixth = await client(r6.idToken, ip).call("me/register", "POST", { age: "13+", terms: TERMS });
+ok(sixth.guestLimit === true && /Too many guest games/.test(sixth.error), "the 6th new guest from one address today is refused (guestLimit)");
+ok((await guest("L6")).name.startsWith("Legionary_"), "another address still gets a guest");
+ok(d1(`SELECT COUNT(*) AS n FROM rate_limits WHERE key LIKE 'guestip:%' AND key LIKE '%${ip.split("-")[0]}%'`)[0].n === 0 && d1("SELECT COUNT(*) AS n FROM rate_limits WHERE key LIKE 'guestip:%'")[0].n >= 1, "the address is stored only as a hash (guestip:<sha-256>), never raw");
 
 // ——— the global board: guests are never listed; a member is, with rating + delta
 await mw.call("social/global/optin", "POST", { on: true });
@@ -252,7 +292,10 @@ ok(d1(`SELECT COUNT(*) AS n FROM users WHERE id = '${A.id}'`)[0].n === 1, "an ac
 await A.call("daily/seek", "POST", { days: 1, rated: false, accept: true });
 d1(`UPDATE daily_seeks SET at = ${Date.now() - 73 * 3600_000} WHERE user_id = '${A.id}'`);
 await CRON("41 * * * *");
-ok((await A.call("daily")).seek === null && d1(`SELECT COUNT(*) AS n FROM daily_seeks WHERE user_id = '${A.id}'`)[0].n === 0, "a search ends after 72 h with nothing left behind");
+const ended = await A.call("daily");
+ok(ended.seek === null && ended.seekEnded === true, "after 72 h the search ends, and the list says so once (seekEnded)");
+await A.call("daily/seek/cancel", "POST", {});
+ok((await A.call("daily")).seekEnded === false && d1(`SELECT COUNT(*) AS n FROM daily_seeks WHERE user_id = '${A.id}'`)[0].n === 0, "Dismiss removes it: nothing left behind");
 
 d1("DELETE FROM daily_seeks");
 console.log(`Random Daily API: all ${passed} checks passed`);

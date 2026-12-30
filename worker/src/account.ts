@@ -4,7 +4,7 @@
 import { guestName } from "./names";
 import { judge, storeTitles } from "./titles";
 
-export type AccountEnv = { DB: D1Database; FIREBASE_PROJECT_ID: string; AUTH_EMULATOR?: string };
+export type AccountEnv = { DB: D1Database; FIREBASE_PROJECT_ID: string; AUTH_EMULATOR?: string; /** new guests per IP per day (default 5) */ GUESTS_PER_IP_DAY?: string };
 
 /** The current Terms of Use / Privacy Policy version the app asks players to accept. */
 export const TERMS_VERSION = "2026-12-27";
@@ -92,6 +92,28 @@ export async function caller(req: Request, env: AccountEnv) {
     }
   }
   return { ...who, user };
+}
+
+/**
+ * New guests per IP address: at most GUESTS_PER_IP_DAY (5) a day. The address is never stored: only a one-way
+ * SHA-256 of the day, the address and the project id, as a rate_limits key that the hourly cron removes once its
+ * day is over (CC, 30 Dec 2026). On top of Firebase's own limit (100 new accounts an hour per IP).
+ */
+async function guestAllowed(env: AccountEnv, req: Request): Promise<boolean> {
+  const max = Number(env.GUESTS_PER_IP_DAY ?? 5) || 5;
+  const ip = req.headers.get("CF-Connecting-IP") ?? "no-ip";
+  const day = new Date().toISOString().slice(0, 10);
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${day}|${ip}|${env.FIREBASE_PROJECT_ID}`));
+  const key = "guestip:" + [...new Uint8Array(digest)].slice(0, 16).map((b) => b.toString(16).padStart(2, "0")).join("");
+  const now = Date.now();
+  const end = Date.parse(day + "T00:00:00Z") + 86400_000;
+  const row = await env.DB.prepare(
+    `INSERT INTO rate_limits (key, n, reset) VALUES (?1, 1, ?2) ON CONFLICT(key) DO UPDATE SET
+     n = CASE WHEN reset < ?3 THEN 1 ELSE n + 1 END, reset = CASE WHEN reset < ?3 THEN ?2 ELSE reset END RETURNING n`,
+  )
+    .bind(key, end, now)
+    .first<{ n: number }>();
+  return (row?.n ?? 0) <= max;
 }
 
 /** A guest's profile: the automatic name and a friend code (kept private: random opponents never see it). */
@@ -216,6 +238,9 @@ export async function account(req: Request, env: AccountEnv, path: string[]): Pr
     }
     if (body.age !== "13+") return json({ error: "age" }, 400);
     if (body.terms !== TERMS_VERSION) return json({ error: "terms", termsVersion: TERMS_VERSION }, 400);
+    // a new guest (never one that already exists): a few a day per network
+    if (me.provider === "anonymous" && !me.user && !(await guestAllowed(env, req)))
+      return json({ error: "Too many guest games were started from this network today. Sign in, or try again tomorrow.", code: 429, guestLimit: true });
     if (me.user) await env.DB.prepare("UPDATE users SET terms_at = ?, terms_version = ? WHERE id = ?").bind(Date.now(), TERMS_VERSION, me.user.id).run();
     else await userFor(env, uid, true, true);
     // a guest (Firebase anonymous sign-in, Random Daily): marked, and an automatic name so it can play at once

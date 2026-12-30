@@ -246,9 +246,11 @@ export async function daily(req: Request, env: DailyEnv, path: string[]): Promis
     const card = await cards(db, games.filter((g) => g.status === "active").map((g) => (g.white_id === id ? g.black_id : g.white_id)));
     const out = games.map((g) => gameOut(g, id, names, card));
     // the open search: only your own (never how many others are looking)
-    const seek = await db.prepare("SELECT days, rated, at FROM daily_seeks WHERE user_id = ?").bind(id).first<{ days: number; rated: number; at: number }>();
+    const seek = await db.prepare("SELECT days, rated, at, ended FROM daily_seeks WHERE user_id = ?").bind(id).first<{ days: number; rated: number; at: number; ended: number }>();
     return json({
-      seek: seek ? { days: seek.days, rated: seek.rated === 1, at: seek.at } : null,
+      seek: seek && !seek.ended ? { days: seek.days, rated: seek.rated === 1, at: seek.at } : null,
+      // the search ran 3 days with nobody: the app says so once (Dismiss = seek/cancel)
+      seekEnded: Boolean(seek?.ended),
       randomOk: Boolean(me.user.random_at),
       guest: Boolean(me.user.guest),
       games: out,
@@ -301,12 +303,15 @@ export async function daily(req: Request, env: DailyEnv, path: string[]): Promis
     if ((await activeCount(db, id)) >= DAILY.maxActive) return no(`You have ${DAILY.maxActive} games going. Finish one to start another.`, 429, { limit: "games" });
     const r = await ratingOf(db, id);
     await db
-      .prepare("INSERT INTO daily_seeks (user_id, rating, days, rated, at) VALUES (?1, ?2, ?3, ?4, ?5) ON CONFLICT(user_id) DO UPDATE SET days = ?3, rated = ?4")
+      .prepare(
+        `INSERT INTO daily_seeks (user_id, rating, days, rated, at) VALUES (?1, ?2, ?3, ?4, ?5) ON CONFLICT(user_id) DO UPDATE SET days = ?3, rated = ?4,
+         rating = CASE WHEN ended = 1 THEN ?2 ELSE rating END, at = CASE WHEN ended = 1 THEN ?5 ELSE at END, nudged = CASE WHEN ended = 1 THEN 0 ELSE nudged END, ended = 0`,
+      )
       .bind(id, r.rating, days, rated ? 1 : 0, now)
       .run();
     const game = await matchSeeks(env, id);
     if (game) return json({ game });
-    const seek = await db.prepare("SELECT days, rated, at FROM daily_seeks WHERE user_id = ?").bind(id).first<{ days: number; rated: number; at: number }>();
+    const seek = await db.prepare("SELECT days, rated, at FROM daily_seeks WHERE user_id = ? AND ended = 0").bind(id).first<{ days: number; rated: number; at: number }>();
     return json({ seek: seek ? { days: seek.days, rated: seek.rated === 1, at: seek.at } : null });
   }
   if (route === "seek/cancel") {
@@ -504,10 +509,20 @@ export async function daily(req: Request, env: DailyEnv, path: string[]): Promis
   return no("not found", 404);
 }
 
-/** Three different players reporting a name hide it ("Legionary_XXXX") until it is reviewed (reports.reviewed). */
+/**
+ * Three different players reporting a name hide it ("Legionary_XXXX") until it is reviewed (reports.reviewed;
+ * scripts/reports.mjs). A guest's report is stored either way, but counts toward the three only when that guest
+ * finished a game against the reported player (CC, 30 Dec 2026: one person could make three guests and hide
+ * anyone's name).
+ */
 export async function afterReport(db: D1Database, reported: string) {
   const n = await db
-    .prepare("SELECT COUNT(DISTINCT reporter) AS n FROM reports WHERE reported = ? AND reason = 'offensive name' AND reviewed = 0")
+    .prepare(
+      `SELECT COUNT(DISTINCT r.reporter) AS n FROM reports r JOIN users u ON u.id = r.reporter
+       WHERE r.reported = ?1 AND r.reason = 'offensive name' AND r.reviewed = 0
+         AND (u.guest = 0 OR EXISTS (SELECT 1 FROM daily_games g WHERE g.status = 'over'
+               AND ((g.white_id = r.reporter AND g.black_id = ?1) OR (g.black_id = r.reporter AND g.white_id = ?1))))`,
+    )
     .bind(reported)
     .first<{ n: number }>();
   if ((n?.n ?? 0) >= 3) await db.prepare("UPDATE profiles SET hidden = 1 WHERE user_id = ?").bind(reported).run();
@@ -526,7 +541,7 @@ export const windowFor = (at: number, now = Date.now()) => DAILY.window + DAILY.
 export async function matchSeeks(env: DailyEnv, only?: string): Promise<string | null> {
   const db = env.DB;
   const now = Date.now();
-  const all = (await db.prepare("SELECT * FROM daily_seeks ORDER BY at").all<Seek>()).results;
+  const all = (await db.prepare("SELECT * FROM daily_seeks WHERE ended = 0 ORDER BY at").all<Seek>()).results;
   let made: string | null = null;
   const used = new Set<string>();
   for (const s of only ? all.filter((x) => x.user_id === only) : all) {
@@ -583,14 +598,16 @@ export async function dailyCron(env: DailyEnv) {
   const now = Date.now();
   // Random Daily: pair what can be paired; a note at 24 h ("still looking"); a search ends quietly after 72 h
   await matchSeeks(env);
-  const waiting = (await db.prepare("SELECT * FROM daily_seeks WHERE nudged = 0 AND at < ?").bind(now - DAILY.nudgeHours * 3600_000).all<Seek>()).results;
+  const waiting = (await db.prepare("SELECT * FROM daily_seeks WHERE ended = 0 AND nudged = 0 AND at < ?").bind(now - DAILY.nudgeHours * 3600_000).all<Seek>()).results;
   for (const w of waiting) {
     await db.prepare("UPDATE daily_seeks SET nudged = 1 WHERE user_id = ?").bind(w.user_id).run();
     await pushTo(env, w.user_id, { title: "Still looking", body: "We're still finding you a Daily opponent. Want a ladder bot game meanwhile?", url: "/?view=friends", tag: "daily-seek" });
   }
-  const old = (await db.prepare("DELETE FROM daily_seeks WHERE at < ? RETURNING user_id").bind(now - DAILY.seekHours * 3600_000).all<{ user_id: string }>()).results;
+  const old = (await db.prepare("UPDATE daily_seeks SET ended = 1 WHERE ended = 0 AND at < ? RETURNING user_id").bind(now - DAILY.seekHours * 3600_000).all<{ user_id: string }>()).results;
+  await db.prepare("DELETE FROM daily_seeks WHERE ended = 1 AND at < ?").bind(now - (DAILY.seekHours * 3600_000 + 7 * DAY)).run();
   for (const o of old) {
-    await pushTo(env, o.user_id, { title: "No one free this time", body: "No Daily opponent came up. Try again any time.", url: "/?view=friends", tag: "daily-seek" });
+    // the promise on the Looking card: "If nobody is found in 3 days, the search ends and we tell you"
+    await pushTo(env, o.user_id, { title: "Search ended", body: "Nobody was found in 3 days, so your Random Daily search ended. Try again any time.", url: "/?view=friends", tag: "daily-seek" });
     await hub(env).deliver(o.user_id, { t: "daily" });
   }
   const late = (await db.prepare("SELECT * FROM daily_games WHERE status = 'active' AND move_deadline < ? LIMIT 200").bind(now).all<GameRow>()).results;

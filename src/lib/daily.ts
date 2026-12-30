@@ -38,6 +38,8 @@ export type DailyData = {
   yourMove: number;
   /** your own open search for a random opponent (never a count of others) */
   seek?: DailySeek | null;
+  /** your last search ran 3 days with nobody: said once on Friends, then dismissed */
+  seekEnded?: boolean;
   guest?: boolean;
   /** the Random Daily notice was accepted once (members: on the first search; guests: with the terms) */
   randomOk?: boolean;

@@ -204,18 +204,24 @@ export async function signUpPassword(email: string, password: string): Promise<b
  * Random Daily as a guest: the 13+ / terms box was ticked on this screen. A Firebase anonymous sign-in, then the
  * server registers it as a guest with an automatic name (Legionary_7KQ2). Nothing is saved to the cloud.
  */
-export async function playAsGuest(): Promise<boolean> {
+/** null when the guest is ready, else the reason to show. */
+export async function playAsGuest(): Promise<string | null> {
   set({ error: "" });
   try {
     const a = await load();
-    localStorage.setItem(PENDING_TERMS, TERMS_VERSION);
     const cred = await fb!.signInAnonymously(a);
-    // onAuthStateChanged registers it (PENDING_TERMS); wait for the profile so the caller can seek at once
-    for (let i = 0; i < 40 && !(state.profile?.username && !state.profile.needsTerms); i++) await new Promise((r) => setTimeout(r, 150));
-    return Boolean(cred.user && state.profile?.username);
+    // registered here (not through PENDING_TERMS), so a refusal (a few new guests a day per network) is seen: the
+    // anonymous sign-in is then deleted again, nothing is left behind
+    const r = await apiCall<{ guest?: boolean; guestLimit?: boolean }>("me/register", "POST", { age: "13+", terms: TERMS_VERSION });
+    if (!r.ok) {
+      await fb!.deleteUser(cred.user).catch(() => fb!.signOut(a));
+      return (r.data as { error?: string }).error ?? "Couldn't start a guest game. Try again.";
+    }
+    await refreshProfile();
+    for (let i = 0; i < 40 && !(state.profile?.username && !state.profile.needsTerms); i++) await new Promise((r2) => setTimeout(r2, 150));
+    return state.profile?.username ? null : "Couldn't start a guest game. Try again.";
   } catch (e) {
-    set({ error: message(e) });
-    return false;
+    return message(e);
   }
 }
 

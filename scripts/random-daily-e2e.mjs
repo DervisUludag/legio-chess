@@ -32,6 +32,9 @@ async function phone(browser, device, w, tag) {
     localStorage.setItem("legio.pushAsked", "1");
   });
   await ctx.route((u) => /(^|\.)(googleapis|firebaseapp)\.com$/.test(u.hostname), (r) => (errors.push(`${tag}: real Firebase request`), r.abort()));
+  // each phone is its own network (the Worker allows 5 new guests a day per address; dev passes this header through)
+  const ip = `198.51.100.${Math.floor(Math.random() * 250) + 1}-${Math.random().toString(36).slice(2, 8)}`;
+  await ctx.route("**/api/**", (r) => r.continue({ headers: { ...r.request().headers(), "cf-connecting-ip": ip } }));
   const p = await ctx.newPage();
   p.on("pageerror", (e) => errors.push(`${tag}: ${e.message}`));
   p.on("console", (m) => m.type() === "error" && !/WebSocket|Failed to fetch|net::|ERR_/.test(m.text()) && errors.push(`${tag}: ${m.text()}`));
@@ -112,6 +115,28 @@ async function run(name, launch, device, w) {
 
 await run("chrome", () => chromium.launch({ executablePath: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" }), devices["Pixel 7"], 360);
 await run("webkit", () => webkit.launch(), devices["iPhone 13"], 390);
+// the per-network guest limit, as the player sees it: the message, and no guest left signed in
+{
+  const browser = await chromium.launch({ executablePath: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" });
+  const C = await phone(browser, devices["Pixel 7"], 360, "chrome-360-C");
+  const ip = `203.0.113.${Math.floor(Math.random() * 250) + 1}-${Date.now().toString(36)}`;
+  await C.ctx.route("**/api/**", (r) => r.continue({ headers: { ...r.request().headers(), "cf-connecting-ip": ip } }));
+  const EMU = "http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signUp?key=fake";
+  for (let i = 0; i < 5; i++) {
+    const t = (await (await fetch(EMU, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ returnSecureToken: true }) })).json()).idToken;
+    await fetch("http://127.0.0.1:8787/api/me/register", { method: "POST", headers: { authorization: `Bearer ${t}`, "CF-Connecting-IP": ip, "content-type": "application/json" }, body: JSON.stringify({ age: "13+", terms: "2026-12-27" }) });
+  }
+  await guestSeek(C.p, "chrome 360 C", 1);
+  await C.p.getByText(/Too many guest games were started from this network today/).waitFor({ timeout: 15000 }).catch(async (e) => {
+    await C.p.shot("8-guest-limit-FAIL");
+    console.log("sheet text:", (await C.p.locator(".modal").innerText().catch(() => "")).slice(-300));
+    throw e;
+  });
+  const still = await C.p.evaluate(() => Object.keys(localStorage).some((k) => k.startsWith("firebase:authUser")));
+  ok(!still, "the 6th guest from one network: the sheet says so, and no guest sign-in is left behind");
+  await C.p.shot("8-guest-limit");
+  await browser.close();
+}
 d1("DELETE FROM daily_seeks");
 if (errors.length) {
   console.log(`FAIL page errors: ${errors.join("; ")}`);

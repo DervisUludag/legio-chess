@@ -18,7 +18,8 @@ CREATE TABLE daily_seeks (
   days      INTEGER NOT NULL,           -- time per move: 1, 2 or 3 days
   rated     INTEGER NOT NULL,
   at        INTEGER NOT NULL,
-  nudged    INTEGER NOT NULL DEFAULT 0  -- the "still looking" note (24 h) was sent
+  nudged    INTEGER NOT NULL DEFAULT 0, -- the "still looking" note (24 h) was sent
+  ended     INTEGER NOT NULL DEFAULT 0  -- nobody in 3 days: kept so the app can say so once, then removed
 );
 CREATE INDEX daily_seeks_at ON daily_seeks (at);
 
