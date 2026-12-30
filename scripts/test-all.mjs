@@ -1,6 +1,6 @@
 // npm run test:all — every test against the local stack, one after another, with a summary table and a non-zero exit
 // on any failure. The stack: the Firebase Auth emulator (9099), the Worker + D1 (npm run rooms:auth, 8787) and the
-// emulator build served on 4173; whatever is not running is started here (and stopped at the end). Tests never touch
+// emulator build served on 4173 (after tsc -b, which always runs first); whatever is not running is started here (and stopped at the end). Tests never touch
 // real Firebase or the live site (npm run test:prod does the read-only live smoke test).
 //   node scripts/test-all.mjs [--no-build] [--only a,b] [--skip a,b] [--full] [--no-retry]
 //   A UI test that fails gets one more try (engine timing); the table says "PASS (retry)" for those.
@@ -116,6 +116,11 @@ const background = (name, cmd, a) => {
 // the build and the stack
 const needUi = tests.some(([, k]) => k === "ui");
 const needApi = tests.some(([, k]) => k !== "unit");
+// the type check first, always (also with --no-build or --only): the deploy runs tsc -b, the emulator build does not
+process.stdout.write("type check (tsc -b) … ");
+const tc = await run("npx", ["tsc", "-b"]);
+console.log(tc.code === 0 ? "done" : "FAILED");
+if (tc.code) (console.log(tc.out.slice(-4000)), process.exit(1));
 if (needUi && !flag("--no-build")) {
   process.stdout.write("building the emulator app … ");
   const b = await run("npm", ["run", "build:emulator"]);

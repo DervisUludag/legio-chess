@@ -56,7 +56,7 @@ export function Friends({ initialCode, onAccount, onRoom, onLinkGame, onDaily, o
   else if (!p) body = <p className="dim">Loading…</p>;
   else if (p.needsTerms) body = <TermsStep />;
   else if (!p.username) body = <UsernamePick />;
-  else body = <FriendsMain initialCode={initialCode} onRoom={onRoom} onLinkGame={onLinkGame} onDaily={onDaily} onBot={onBot} />;
+  else body = <FriendsMain initialCode={initialCode} onRoom={onRoom} onLinkGame={onLinkGame} onDaily={onDaily} />;
   // Random Daily stays in one place through every sign-in state, so its sheet and message survive a guest sign-in
   // (or a refused one) instead of being rebuilt; hidden only while a member still has the terms or name step
   const rdOn = online && (cloud.status === "signed-out" || (cloud.status === "signed-in" && (cloud.guest || !p || (!p.needsTerms && Boolean(p.username)))));
@@ -130,7 +130,7 @@ function UsernamePick({ current, onDone }: { current?: string; onDone?: () => vo
   );
 }
 
-function FriendsMain({ initialCode, onRoom, onLinkGame, onDaily, onBot }: { initialCode?: string; onRoom: (code: string) => void; onLinkGame: () => void; onDaily: (id: string) => void; onBot?: () => void }) {
+function FriendsMain({ initialCode, onRoom, onLinkGame, onDaily }: { initialCode?: string; onRoom: (code: string) => void; onLinkGame: () => void; onDaily: (id: string) => void }) {
   const cloud = useCloud();
   const social = useSocial();
   const [data, setData] = useState<FriendsData | null>(null);
