@@ -27,6 +27,7 @@ const TESTS = [
   // the app
   ["play-army-ladder", "ui", true],
   ["en-passant", "ui", false],
+  ["bot-thinking", "ui", false],
   ["codex-qa", "ui", false],
   ["coach-e2e", "ui", false],
   ["drag-moves", "ui", false],

@@ -215,6 +215,9 @@ export function Play({ battle, startFrom: initialStart, resume = false, autostar
       .finally(() => !cancelled && setThinking(false));
     return () => {
       cancelled = true;
+      // the game moved on (New game, resign, undo, a new position) before the reply: nobody is thinking now. A next
+      // run of this effect sets it again when it is the bot's turn.
+      setThinking(false);
     };
   }, [started, friend, over, turn, side, startFen, fen, uci, step, exactDepth]);
 
