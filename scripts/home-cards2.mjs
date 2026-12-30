@@ -31,7 +31,13 @@ async function account(tag, name) {
   };
   await api("me/register", { age: "13+", terms: "2026-12-27" });
   let code = null;
-  if (name) code = (await api("social/username", { name })).friendCode;
+  // a name from an earlier run may be taken (Aurelianus_Maximus + 2 digits has 100 values; test:all, 30 Dec 2026:
+  // a friend went missing): keep the length, draw new last characters until the server takes it
+  for (let i = 0; name && !code && i < 8; i++) {
+    if (i) name = name.slice(0, name.length - 3) + Math.random().toString(36).slice(2, 5).padEnd(3, "x");
+    code = (await api("social/username", { name })).friendCode ?? null;
+  }
+  if (name && !code) throw new Error(`set-up: no username for ${tag}`);
   return { email, token, api, code, name };
 }
 async function open(theme, w, h) {

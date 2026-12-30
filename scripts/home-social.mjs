@@ -89,7 +89,7 @@ const shot = async (p, path) => {
 // accounts: me + 4 friends (two of them online); a lonely account for the no-friends state
 const me = await account("me", `Me_${stamp % 10000}`);
 const friends = [];
-for (const [i, n] of ["Marcus", "Livia", "Tiberius", "Aurelia"].entries()) friends.push(await account(`f${i}`, `${n}_${stamp % 1000}`));
+for (const [i, n] of ["Marcus", "Livia", "Tiberius", "Aurelia"].entries()) friends.push(await account(`f${i}`, `${n}_${Date.now().toString(36).slice(-4)}`));
 for (const f of friends) {
   await f.api("social/request", { code: me.code });
   await me.api("social/respond", { code: f.code, accept: true });

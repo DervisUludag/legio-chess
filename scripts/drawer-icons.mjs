@@ -117,7 +117,7 @@ for (const t of ["dark", "light", "walnut"]) {
   await p.waitForSelector("text=Saved to your account", { timeout: 20000 });
   await p.getByRole("button", { name: /Choose a username|Friends/ }).first().waitFor().catch(() => {});
   await p.goto(`${BASE}/?view=friends`);
-  await p.fill("#username", `Icons_${stamp % 1000}_${t}`.slice(0, 20)).catch(() => errors.push(`${t}: no username field`));
+  await p.fill("#username", `Icons_${Date.now().toString(36).slice(-4)}_${t}`.slice(0, 20)).catch(() => errors.push(`${t}: no username field`));
   await p.getByRole("button", { name: "Save my username" }).click().catch(() => {});
   await p.waitForSelector(".fcode__code").catch(() => {});
   await p.waitForTimeout(1200);

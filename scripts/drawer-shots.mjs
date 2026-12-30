@@ -89,7 +89,7 @@ for (const [theme, width, height] of [["dark", 360, 800], ["light", 360, 800], [
   expect(/Choose a username/.test(await p.locator(".drawer__account").textContent()), `${tag}: no username yet → link`);
   await shot("signed-in-no-username");
   await p.getByRole("button", { name: "Choose a username" }).click();
-  await p.fill("#username", `Drawer_${stamp % 1000}_${tag.replace(/-/g, "")}`.slice(0, 20));
+  await p.fill("#username", `Drawer_${Date.now().toString(36).slice(-4)}_${tag.replace(/-/g, "")}`.slice(0, 20));
   await p.getByRole("button", { name: "Save my username" }).click();
   await p.waitForSelector(".fcode__code");
   await p.waitForTimeout(1200); // the presence hub connects
