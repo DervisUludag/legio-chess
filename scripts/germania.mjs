@@ -203,7 +203,8 @@ async function playPool(p, end = null) {
   await puzzles("The Clearing", ["e4e5", "c5c6"], true);
   res.ems = await playout("The Ford of the Ems", /Promoted in \d+ moves\. Across the ford\./, true);
   await pool("The Watchtower");
-  res.philidor = await playout("Philidor's Line", /Held for 20 moves\. Philidor's line holds\./, true);
+  // an early draw (repetition, stalemate) before move 20 is held too: the app says "Held for 17 moves. …"
+  res.philidor = await playout("Philidor's Line", /Held for \d+ moves\. Philidor's line holds\./, true);
   await pool("The Breakthrough");
   res.weser = await playout("The Weser", /Checkmate in \d+ moves\. The extra piece did the work\./, true);
   const x1 = await xp(p);
