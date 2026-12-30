@@ -8,7 +8,7 @@ export const NAME_RE = /^[A-Za-z0-9_]{3,20}$/;
 const RESERVED = [
   "legio", "legiochess", "admin", "administrator", "moderator", "mod", "support", "help", "stockfish", "decidein3",
   "decide", "official", "staff", "system", "root", "owner", "team", "tiro", "miles", "decurio", "centurio",
-  "anonymous", "guest", "null", "undefined", "friend", "you",
+  "anonymous", "guest", "null", "undefined", "friend", "you", "legionary",
 ];
 
 // Strong words: rejected anywhere inside the folded name.
@@ -52,7 +52,15 @@ export function nameProblem(name: string): string | null {
   const parts = fold(name).split("_").filter(Boolean);
   const joined = parts.join("");
   if (RESERVED_F.includes(joined) || RESERVED_F.some((r) => r.length >= 5 && joined.startsWith(r))) return "That name is reserved.";
+  // guests' automatic names (Legionary_7KQ2) are the server's own: nobody picks one
+  if (/^legionar/.test(joined)) return "That name is reserved.";
   if (ANY_F.some((w) => joined.includes(w))) return "Please choose another name.";
   if (WHOLE_F.some((w) => joined === w || parts.includes(w))) return "Please choose another name.";
   return null;
+}
+
+/** A guest's automatic name: "Legionary_" + 4 characters without look-alikes (no 0/O, 1/I/L), e.g. Legionary_7KQ2. */
+export function guestName(): string {
+  const A = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  return "Legionary_" + Array.from(crypto.getRandomValues(new Uint8Array(4)), (x) => A[x % A.length]).join("");
 }

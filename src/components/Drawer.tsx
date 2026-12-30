@@ -209,7 +209,7 @@ export function Drawer({ open, current, learnSec, sheet = false, yourMove = 0, o
                   {fresh ? <span className="new-dot drawer__new" aria-hidden="true" /> : null}
                 </button>
                 <span>
-                  Signed in as <b>{shownName}</b>
+                  {cloud.guest ? "Guest" : "Signed in as"} <b>{cloud.guest ? (p?.username ?? "Legionary") : shownName}</b>
                   {connected ? <span className="sr-only"> (online)</span> : null}
                 </span>
               </p>

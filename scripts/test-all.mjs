@@ -21,10 +21,12 @@ const TESTS = [
   // rules and units
   ["coach-test", "unit", true],
   ["daily-test", "unit", true],
+  ["glicko-test", "unit", true],
   // the server
   ["chess-rules", "api", true],
   ["daily-api", "api", false],
   ["clock-api", "api", false],
+  ["random-daily-api", "api", false],
   // the app
   ["play-army-ladder", "ui", true],
   ["en-passant", "ui", false],
@@ -67,6 +69,7 @@ const TESTS = [
   ["daily-e2e", "ui", false],
   ["clock-e2e", "ui", false],
   ["declines-e2e", "ui", false],
+  ["random-daily-e2e", "ui", false],
   // the seeded random user: 3 minutes per browser here (Chrome Pixel 7 + WebKit iPhone 13, seed 303); --full: 10
   ["monkey", "ui", false],
 ];

@@ -4,8 +4,8 @@
 // dropped phone reconnects to its own seat. WebSocket hibernation: an idle room costs nothing.
 import { DurableObject } from "cloudflare:workers";
 import { Chess } from "chess.js";
-import { account, verifyToken } from "./account";
-import { recordGame, type BoardEnv } from "./global";
+import { account, cleanGuests, verifyToken } from "./account";
+import { recordGame, seedGlicko, type BoardEnv } from "./global";
 import { social, type SocialEnv } from "./social";
 import { daily, dailyCron, type DailyEnv } from "./daily";
 export { Hub } from "./hub";
@@ -140,10 +140,13 @@ export default {
    * Once a day as well (privacy.html retention): invites 1 day, weekly totals 12 weeks, results and reports 1 year.
    */
   async scheduled(ev, env) {
+    // once after the Glicko-2 release: ratings replayed from the history (a no-op after that)
+    await seedGlicko(env);
     await dailyCron(env);
     if (ev.cron !== "17 3 * * *") return;
     const now = Date.now();
     const day = 86400_000;
+    await cleanGuests(env, now - 30 * day);
     await env.DB.batch([
       env.DB.prepare("DELETE FROM invites WHERE at < ?").bind(now - day),
       // a declined friend request is shown to the sender for 7 days

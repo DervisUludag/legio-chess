@@ -1,6 +1,7 @@
 // Optional sign-in, cloud save (docs/AUTH_PLAN.md). Firebase Auth proves who the user is; we keep the
 // progress in our own D1. Every request carries a Firebase ID token (RS256 JWT), which is checked here
 // against Google's public keys: no server secret.
+import { guestName } from "./names";
 import { judge, storeTitles } from "./titles";
 
 export type AccountEnv = { DB: D1Database; FIREBASE_PROJECT_ID: string; AUTH_EMULATOR?: string };
@@ -76,10 +77,37 @@ export async function caller(req: Request, env: AccountEnv) {
   const auth = req.headers.get("authorization") ?? "";
   const who = auth.startsWith("Bearer ") ? await verifyToken(auth.slice(7), env) : null;
   if (!who) return null;
-  const user = await env.DB.prepare("SELECT u.id, u.terms_version FROM logins l JOIN users u ON u.id = l.user_id WHERE l.provider = 'firebase' AND l.subject = ?")
+  const user = await env.DB.prepare("SELECT u.id, u.terms_version, u.guest, u.last_seen, u.random_at FROM logins l JOIN users u ON u.id = l.user_id WHERE l.provider = 'firebase' AND l.subject = ?")
     .bind(who.uid)
-    .first<{ id: string; terms_version: string | null }>();
+    .first<{ id: string; terms_version: string | null; guest: number; last_seen: number | null; random_at: number | null }>();
+  if (user) {
+    const now = Date.now();
+    // a guest who linked an email (same Firebase uid, another provider) is a full account from now on; last_seen
+    // (the 30-day guest clean-up) is written for guests only, at most once an hour: nothing new for members
+    const upgrade = user.guest === 1 && who.provider !== "anonymous";
+    if (upgrade || (user.guest === 1 && (!user.last_seen || now - user.last_seen > 3600_000))) {
+      await env.DB.prepare(`UPDATE users SET last_seen = ?${upgrade ? ", guest = 0" : ""} WHERE id = ?`).bind(now, user.id).run();
+      if (upgrade) user.guest = 0;
+      user.last_seen = now;
+    }
+  }
   return { ...who, user };
+}
+
+/** A guest's profile: the automatic name and a friend code (kept private: random opponents never see it). */
+export async function guestProfile(env: AccountEnv, id: string): Promise<void> {
+  const CODE = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  for (let i = 0; i < 8; i++) {
+    const name = guestName();
+    const code = "LEGIO-" + Array.from(crypto.getRandomValues(new Uint8Array(4)), (x) => CODE[x % CODE.length]).join("");
+    try {
+      // name_at 0: a guest may pick its own name at once (no 30-day wait for the automatic one)
+      await env.DB.prepare("INSERT INTO profiles (user_id, username, username_lc, friend_code, name_at) VALUES (?, ?, ?, ?, 0)").bind(id, name, name.toLowerCase(), code).run();
+      return;
+    } catch {
+      /* a name or code clash: draw again */
+    }
+  }
 }
 
 /** Deletes a user and every row that belongs to them (progress, social rows, links in results). */
@@ -94,6 +122,7 @@ export async function deleteUser(env: AccountEnv, id: string) {
     d.prepare("DELETE FROM invites WHERE from_id = ?1 OR to_id = ?1").bind(id),
     d.prepare("DELETE FROM daily_games WHERE white_id = ?1 OR black_id = ?1").bind(id),
     d.prepare("DELETE FROM daily_invites WHERE from_id = ?1 OR to_id = ?1").bind(id),
+    d.prepare("DELETE FROM daily_seeks WHERE user_id = ?").bind(id),
     d.prepare("DELETE FROM push_subs WHERE user_id = ?").bind(id),
     d.prepare("DELETE FROM rate_limits WHERE key LIKE '%:' || ?").bind(id),
     d.prepare("DELETE FROM reports WHERE reporter = ?1 OR reported = ?1").bind(id),
@@ -105,6 +134,28 @@ export async function deleteUser(env: AccountEnv, id: string) {
     d.prepare("DELETE FROM logins WHERE user_id = ?").bind(id),
     d.prepare("DELETE FROM users WHERE id = ?").bind(id),
   ]);
+}
+
+/**
+ * The nightly guest clean-up: a guest (anonymous account) not seen for 30 days is deleted with its games. A game
+ * still running against it ends as an unrated draw ("abandoned"); the other player keeps it on their list.
+ */
+export async function cleanGuests(env: AccountEnv, before: number): Promise<number> {
+  const db = env.DB;
+  const gone = (await db.prepare("SELECT id FROM users WHERE guest = 1 AND COALESCE(last_seen, created_at) < ? LIMIT 200").bind(before).all<{ id: string }>()).results;
+  for (const g of gone) {
+    await db
+      .prepare("UPDATE daily_games SET status = 'over', winner = NULL, reason = 'abandoned', rated = 0, draw_offer = NULL, ended_at = ?2, updated_at = ?2 WHERE status = 'active' AND (white_id = ?1 OR black_id = ?1)")
+      .bind(g.id, Date.now())
+      .run();
+    // the other player keeps the game on their list ("A former player"); the guest's side points nowhere
+    await db.batch([
+      db.prepare("UPDATE daily_games SET white_id = 'gone' WHERE white_id = ?").bind(g.id),
+      db.prepare("UPDATE daily_games SET black_id = 'gone' WHERE black_id = ?").bind(g.id),
+    ]);
+    await deleteUser(env, g.id);
+  }
+  return gone.length;
 }
 
 export async function userFor(env: AccountEnv, uid: string, create: boolean, terms = false): Promise<string | null> {
@@ -149,6 +200,7 @@ export async function account(req: Request, env: AccountEnv, path: string[]): Pr
       needsTerms: !me.user || me.user.terms_version !== TERMS_VERSION,
       termsVersion: TERMS_VERSION,
       username: p?.username ?? null,
+      guest: Boolean(me.user?.guest),
       friendCode: p?.friend_code ?? null,
       nameChangeAt: p ? p.name_at + 30 * 86400_000 : null,
     });
@@ -156,7 +208,7 @@ export async function account(req: Request, env: AccountEnv, path: string[]): Pr
 
   // POST /api/me/register {age: "13+", terms}: the one checkbox "I am 13 or older and I agree to the Terms…"
   if (path[1] === "register" && path.length === 2 && req.method === "POST") {
-    let body: { age?: string; terms?: string } = {};
+    let body: { age?: string; terms?: string; guest?: boolean } = {};
     try {
       body = await req.json();
     } catch {
@@ -166,7 +218,14 @@ export async function account(req: Request, env: AccountEnv, path: string[]): Pr
     if (body.terms !== TERMS_VERSION) return json({ error: "terms", termsVersion: TERMS_VERSION }, 400);
     if (me.user) await env.DB.prepare("UPDATE users SET terms_at = ?, terms_version = ? WHERE id = ?").bind(Date.now(), TERMS_VERSION, me.user.id).run();
     else await userFor(env, uid, true, true);
-    return json({ ok: true });
+    // a guest (Firebase anonymous sign-in, Random Daily): marked, and an automatic name so it can play at once
+    if (me.provider === "anonymous") {
+      const id = (await userFor(env, uid, false))!;
+      // the guest's terms box covered the Random Daily notice too
+      await env.DB.prepare("UPDATE users SET guest = 1, last_seen = ?1, random_at = COALESCE(random_at, ?1) WHERE id = ?2").bind(Date.now(), id).run();
+      if (!(await env.DB.prepare("SELECT 1 FROM profiles WHERE user_id = ?").bind(id).first())) await guestProfile(env, id);
+    }
+    return json({ ok: true, guest: me.provider === "anonymous" });
   }
 
   if (path[1] !== "progress" || path.length !== 2) return json({ error: "not found" }, 404);

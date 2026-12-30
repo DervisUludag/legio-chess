@@ -23,6 +23,9 @@ import { useCloud } from "../lib/cloud";
 import { pushAsked, pushState, turnOffPush, turnOnPush, markPushAsked, type PushState } from "../lib/push";
 import {
   answerDaily,
+  blockDaily,
+  ratingText,
+  reportDaily,
   askForPush,
   cancelDaily,
   dismissDeclined,
@@ -692,7 +695,9 @@ export function DailyGameView({ id, onBack }: { id: string; onBack: () => void }
       {head}
       <p className="dim online-meta">
         vs <b className="ink-b">{g.opp.username}</b> · {g.days} {g.days === 1 ? "day" : "days"} a move · <SideFlag a /> <b className="ink-a">you: {COLOR[g.you]}</b>
+        {g.random ? <> · {g.rated ? "rated" : "casual"}</> : null}
       </p>
+      {g.random ? <OppCardPanel g={g} onGame={setG} /> : null}
       {late && !over ? (
         <div className="late-note" role="alert">
           <Icon id="drawer-soon" />
@@ -793,6 +798,7 @@ export function DailyGameView({ id, onBack }: { id: string; onBack: () => void }
             </p>
           ) : null}
           <div className="actions">
+            {g.random ? null : (
             <button
               type="button"
               className="btn btn--primary"
@@ -807,6 +813,7 @@ export function DailyGameView({ id, onBack }: { id: string; onBack: () => void }
             >
               <span>{rematch?.ok ? "Rematch sent" : "Rematch"}</span> <span aria-hidden="true">↻</span>
             </button>
+            )}
             <button type="button" className="btn" onClick={onBack}>
               Back to Daily games
             </button>
@@ -814,8 +821,90 @@ export function DailyGameView({ id, onBack }: { id: string; onBack: () => void }
         </>
       ) : null}
       {g.moves.length ? <MoveList san={game.history()} /> : null}
-      <p className="dim">Daily games are checked by our server and kept until 30 days after they end. They give no XP; wins count on the boards.</p>
+      <p className="dim">Daily games are checked by our server and kept until 30 days after they end. They give no XP; {g.rated === false ? "this casual game doesn't count on the boards." : "wins count on the boards."}</p>
     </section>
+  );
+}
+
+/** A random opponent: their card (rating, "?" while provisional, games, joined, guest), Block and Report. */
+function OppCardPanel({ g, onGame }: { g: DailyGame; onGame: (g: DailyGame) => void }) {
+  const [ask, setAsk] = useState<"block" | "report" | null>(null);
+  const [reason, setReason] = useState<"name" | "cheating" | "other">("name");
+  const [note, setNote] = useState("");
+  const c = g.card;
+  const joined = c?.joined ? new Date(c.joined).toLocaleDateString("en-GB", { month: "short", year: "numeric" }) : "";
+  return (
+    <div className="panel oppcard" aria-label={`Your opponent: ${g.opp.username}`}>
+      <span className="field-label">Your opponent</span>
+      <div className="oppcard__top">
+        <Avatar id={g.opp.avatar ?? null} size={56} />
+        <span className="oppcard__t">
+          <b className="oppcard__n">{g.opp.username}</b>
+          <span className="dim">{c?.guest ? "Guest · no account yet" : g.opp.rank ? `${g.opp.rank}` : "Legio player"}</span>
+          {c ? <span className="oppcard__r">Rating {ratingText(c)}{c.provisional ? " · still settling" : ""}</span> : null}
+        </span>
+      </div>
+      {c ? (
+        <div className="oppcard__stats">
+          <span>
+            <b>{c.games}</b> rated games
+          </span>
+          {joined ? (
+            <span>
+              joined <b>{joined}</b>
+            </span>
+          ) : null}
+          <span>
+            <b>{g.days}</b> {g.days === 1 ? "day" : "days"} a move
+          </span>
+        </div>
+      ) : null}
+      {c?.provisional ? <p className="dim">“?” means the rating is still settling: it moves faster for the first ~10 rated games.</p> : null}
+      <div className="oppcard__acts">
+        <button type="button" className="btn btn--sm" onClick={() => setAsk("block")}>
+          Block
+        </button>
+        <button type="button" className="btn btn--sm" onClick={() => setAsk("report")}>
+          Report
+        </button>
+      </div>
+      {ask ? (
+        <div className="modal modal--sheet" onClick={(e) => e.target === e.currentTarget && setAsk(null)}>
+          <div className="modal__body" role="dialog" aria-modal="true" aria-labelledby="oc-h">
+            <h2 id="oc-h">{ask === "block" ? `Block ${g.opp.username}?` : `Report ${g.opp.username}`}</h2>
+            {ask === "block" ? (
+              <p className="dim">You'll never be matched again. {g.status === "active" ? "This game ends now and doesn't count." : ""} They are not told.</p>
+            ) : (
+              <>
+                <span className="field-label">Why?</span>
+                <Seg label="Why?" value={reason} onChange={setReason} options={[{ id: "name", label: "Name" }, { id: "cheating", label: "Cheating" }, { id: "other", label: "Other" }]} />
+                <textarea className="oppcard__note" maxLength={300} placeholder="A few words (optional)" value={note} onChange={(e) => setNote(e.target.value)} aria-label="A few words (optional)" />
+                <p className="dim">Reports go to the Legio team; {g.opp.username} is not told who sent it. Reports of a name from three players hide it until it's reviewed.</p>
+              </>
+            )}
+            <div className="actions">
+              <button
+                type="button"
+                className="btn btn--primary"
+                onClick={async () => {
+                  if (ask === "block") {
+                    const r = await blockDaily(g.id);
+                    if (r.data.game) onGame(r.data.game);
+                  } else await reportDaily(g.id, reason, note);
+                  setAsk(null);
+                  void refreshDaily();
+                }}
+              >
+                <span>{ask === "block" ? "Block" : "Send report"}</span>
+              </button>
+              <button type="button" className="btn" onClick={() => setAsk(null)}>
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </div>
   );
 }
 

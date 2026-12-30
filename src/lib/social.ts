@@ -142,14 +142,14 @@ export const invite = (code: string, clock?: string) =>
   }>;
 export const answerInvite = (id: string, accept: boolean) => apiCall<{ room?: string }>("social/invite/answer", "POST", { id, accept }) as R<{ room?: string }>;
 
-export type GlobalRow = { username: string; ref: string; value: number; games: number; opponents: number } & Titled;
+export type GlobalRow = { username: string; ref: string; value: number; games: number; opponents: number; rating?: number; provisional?: boolean; delta?: number } & Titled;
 export type GlobalBoard = {
   board: "week" | "all";
   week: string;
   ends: string;
   rules: { minOpponents: number; minGames?: number; minPlies: number };
   rows: GlobalRow[];
-  me: { shown: boolean; ref: string | null; value: number; games: number; opponents: number; eligible: boolean; rank: number | null };
+  me: { shown: boolean; ref: string | null; value: number; games: number; opponents: number; eligible: boolean; rank: number | null; guest?: boolean; rating?: number; provisional?: boolean };
 };
 export const getGlobal = (board: "week" | "all") => apiCall<GlobalBoard>(`social/global?board=${board}`) as R<GlobalBoard>;
 export const setGlobalShown = (on: boolean) => apiCall<{ shown: boolean }>("social/global/optin", "POST", { on }) as R<{ shown: boolean }>;

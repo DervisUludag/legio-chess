@@ -8,6 +8,7 @@ import { ScreenHead } from "./ScreenHead";
 import { IconBtn } from "./Icon";
 import { TermsSummary } from "./TermsSummary";
 import { DailySection, InviteSheet, NeedNet } from "./Daily";
+import { RandomDaily } from "./RandomDaily";
 import { useOnline } from "../lib/net";
 import { Seg } from "./Ui";
 import { refreshProfile, register, useCloud } from "../lib/cloud";
@@ -44,6 +45,8 @@ export function Friends({ initialCode, onAccount, onRoom, onLinkGame, onDaily, o
   else if (cloud.status === "off" || cloud.status === "loading") body = <p className="dim">{cloud.status === "loading" ? "Loading…" : "Friends need the online save, which is not available right now."}</p>;
   else if (cloud.status !== "signed-in")
     body = (
+      <>
+      <RandomDaily onOpen={onDaily} onBot={onBot} onAccount={onAccount} />
       <div className="panel">
         <p>Sign in to add friends, see who's online, invite them to a game and compare your week.</p>
         <p className="dim">Playing never needs an account. You can still send anyone a game link from Play.</p>
@@ -51,11 +54,12 @@ export function Friends({ initialCode, onAccount, onRoom, onLinkGame, onDaily, o
           <span>Sign in</span> <span aria-hidden="true">→</span>
         </button>
       </div>
+      </>
     );
   else if (!p) body = <p className="dim">Loading…</p>;
   else if (p.needsTerms) body = <TermsStep />;
   else if (!p.username) body = <UsernamePick />;
-  else body = <FriendsMain initialCode={initialCode} onRoom={onRoom} onLinkGame={onLinkGame} onDaily={onDaily} />;
+  else body = <FriendsMain initialCode={initialCode} onRoom={onRoom} onLinkGame={onLinkGame} onDaily={onDaily} onBot={onBot} />;
   return (
     <section className="view friends">
       <ScreenHead title="Friends" />
@@ -125,7 +129,7 @@ function UsernamePick({ current, onDone }: { current?: string; onDone?: () => vo
   );
 }
 
-function FriendsMain({ initialCode, onRoom, onLinkGame, onDaily }: { initialCode?: string; onRoom: (code: string) => void; onLinkGame: () => void; onDaily: (id: string) => void }) {
+function FriendsMain({ initialCode, onRoom, onLinkGame, onDaily, onBot }: { initialCode?: string; onRoom: (code: string) => void; onLinkGame: () => void; onDaily: (id: string) => void; onBot?: () => void }) {
   const cloud = useCloud();
   const social = useSocial();
   const [data, setData] = useState<FriendsData | null>(null);
@@ -186,6 +190,7 @@ function FriendsMain({ initialCode, onRoom, onLinkGame, onDaily }: { initialCode
           {social.note}
         </p>
       ) : null}
+      <RandomDaily onOpen={onDaily} onBot={onBot} />
       <DailySection onOpen={onDaily} />
       {inviting ? (
         <InviteSheet
@@ -283,7 +288,8 @@ function FriendsMain({ initialCode, onRoom, onLinkGame, onDaily }: { initialCode
 
       <section className="panel" aria-labelledby="f-list">
         <h2 className="display-h" id="f-list">
-          Friends {data ? <span className="dim">· {data.friends.filter((f) => online.has(f.code)).length} online</span> : null}
+          {/* never a "0 online" line (design pack 1): the count shows only when a friend is online */}
+          Friends {data && data.friends.some((f) => online.has(f.code)) ? <span className="dim">· {data.friends.filter((f) => online.has(f.code)).length} online</span> : null}
         </h2>
         {!data ? (
           <p className="dim">Loading…</p>
@@ -590,6 +596,13 @@ function GlobalView() {
                         <th scope="row">
                           <TitledName name={r.username} t={r} you={mine} av />
                           <RankLine t={r} />
+                          {board === "week" && r.rating ? (
+                            <span className="name-rank gboard__rt">
+                              rating {r.rating}
+                              {r.provisional ? "?" : ""}
+                              {r.delta ? ` (${r.delta > 0 ? "+" : "−"}${Math.abs(r.delta)})` : ""}
+                            </span>
+                          ) : null}
                         </th>
                         <td>{r.value}</td>
                         <td>{r.games}</td>
@@ -624,7 +637,9 @@ function GlobalView() {
           ) : null}
           <p className="gboard__me" aria-live="polite">
             <b>Your position:</b>{" "}
-            {!me ? null : !me.shown ? (
+            {!me ? null : me.guest ? (
+              <>guests aren't listed. Create an account in Settings to appear (your games and rating come with you).</>
+            ) : !me.shown ? (
               <>hidden. Turn on "Show me on the global board" to appear.</>
             ) : !me.eligible ? (
               board === "week" && me.value === 0 ? (
@@ -647,7 +662,7 @@ function GlobalView() {
       )}
       <p className="dim small">
         Only online games between two signed-in players count, checked by our game server: at least {data?.rules.minPlies ? data.rules.minPlies / 2 : 10} moves each, at most 3 games against the same player a week, never against your own
-        account. {board === "all" ? "All time uses an Elo rating (everyone starts at 1200)." : "This week runs Monday to Sunday (UTC)."} Nothing reported by the app is used.
+        account. Rated Daily games count too; casual ones don't. {board === "all" ? "All time uses a Glicko-2 rating (everyone starts at 1500); a player appears once the rating has settled (“?” until then, about 10 rated games)." : "This week runs Monday to Sunday (UTC)."} Nothing reported by the app is used.
       </p>
     </div>
   );

@@ -1671,3 +1671,22 @@ html[data-hidden] .vs-die *, .vs-die[data-off] * { animation-play-state: paused 
   .view.play .stage, .view.daily-game .stage { width: min(100%, calc(100dvh - 96px)); margin-inline: auto; }
   .board-wrap--sticky { position: static; }
 }
+
+/* Random Daily opponent (design pack 1): the Friends panel, the waiting state, the opponent card */
+.rdaily__h { font-size: 19px; }
+.rdaily__wait { display: flex; gap: 14px; align-items: center; }
+.rdaily__pulse { flex: none; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%; color: var(--accent-text); box-shadow: 0 0 0 2px var(--accent), 0 0 0 8px color-mix(in srgb, var(--accent) 25%, transparent), 0 0 0 16px color-mix(in srgb, var(--accent) 10%, transparent); margin: 0 8px; }
+@media (prefers-reduced-motion: no-preference) { .rdaily__pulse { animation: rdaily-pulse 2.4s ease-in-out infinite; } }
+@keyframes rdaily-pulse { 50% { box-shadow: 0 0 0 2px var(--accent), 0 0 0 10px color-mix(in srgb, var(--accent) 18%, transparent), 0 0 0 20px color-mix(in srgb, var(--accent) 5%, transparent); } }
+.oppcard__top { display: flex; gap: 12px; align-items: center; }
+.oppcard__t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.oppcard__n { font-family: var(--display); font-size: 19px; color: var(--accent-text); overflow-wrap: anywhere; }
+.oppcard__r { font-weight: 600; }
+.oppcard__stats { display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--muted); }
+.oppcard__stats b { color: var(--text); }
+.oppcard__acts { display: flex; justify-content: space-between; gap: 10px; }
+.oppcard__note { width: 100%; min-height: 64px; padding: 8px 10px; font: inherit; color: var(--text); background: var(--panel); border: 0; box-shadow: inset 0 0 0 1px var(--accent); }
+.rdaily__ok { display: flex; gap: 10px; align-items: center; min-height: 44px; font-weight: 600; cursor: pointer; }
+.rdaily__ok input { width: 22px; height: 22px; flex: none; }
+.rdaily-sheet .toggle { height: auto; flex: none; text-align: left; }
+.rdaily-sheet .toggle__text { flex: 1; min-width: 0; }

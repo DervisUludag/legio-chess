@@ -46,7 +46,7 @@ export function TopBar({ nav, isOn, onTab, drawerOpen, onMenu, onAccount }: Prop
             <button type="button" className="topbar__acct" onClick={onAccount} title="Your account">
               <Icon id="drawer-account" />
               <span>
-                Signed in as <b>{name || "your account"}</b>
+                {cloud.guest ? "Guest" : "Signed in as"} <b>{name || "your account"}</b>
               </span>
             </button>
           ) : cloud.status !== "off" && cloud.status !== "loading" ? (

@@ -381,6 +381,27 @@ function Account() {
         </div>
       </div>
     );
+  // a guest (Random Daily): no email, nothing saved to the cloud; an account made here keeps the guest's games
+  if (cloud.status === "signed-in" && cloud.guest)
+    return (
+      <>
+        <div className="panel account" id="guest-account">
+          <p>
+            Playing as a guest: <b>{cloud.profile?.username ?? "Legionary"}</b>.
+          </p>
+          <p className="dim">
+            Your Daily games and rating are on our server; a guest with no move for 30 days is removed with its games. Create an account below to keep them, with the same name until you change it.
+          </p>
+          <div className="actions">
+            <button type="button" className="btn" onClick={() => void signOutCloud()}>
+              Leave guest play
+            </button>
+            {deleteButton}
+          </div>
+        </div>
+        <SignIn done={done} privacy={privacy} />
+      </>
+    );
   if (cloud.status === "signed-in")
     return (
       <div className="panel account">

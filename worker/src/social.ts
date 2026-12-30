@@ -3,6 +3,7 @@
 import { caller, weekOf, type AccountEnv } from "./account";
 import { nameProblem } from "./names";
 import { dropBoardCache, globalBoard, type BoardEnv } from "./global";
+import { afterReport } from "./daily";
 import type { Hub } from "./hub";
 import { pubTitles, storeTitles, titlesFromSave } from "./titles";
 
@@ -195,6 +196,8 @@ export async function social(req: Request, env: SocialEnv, path: string[], makeR
     const recent = await db.prepare("SELECT COUNT(*) AS n FROM reports WHERE reporter = ? AND at > ?").bind(id, Date.now() - 86400_000).first<{ n: number }>();
     if ((recent?.n ?? 0) >= 10) return no("Too many reports today.", 429);
     await db.prepare("INSERT INTO reports (reporter, reported, reason, note, at) VALUES (?, ?, ?, ?, ?)").bind(id, target.user_id, reason, `[global board] ${String(body.note ?? "")}`.slice(0, 300), Date.now()).run();
+    await afterReport(db, target.user_id);
+    await dropBoardCache();
     return json({ reported: true });
   }
 
@@ -269,6 +272,7 @@ export async function social(req: Request, env: SocialEnv, path: string[], makeR
     const recent = await db.prepare("SELECT COUNT(*) AS n FROM reports WHERE reporter = ? AND at > ?").bind(id, Date.now() - 86400_000).first<{ n: number }>();
     if ((recent?.n ?? 0) >= 10) return no("Too many reports today.", 429);
     await db.prepare("INSERT INTO reports (reporter, reported, reason, note, at) VALUES (?, ?, ?, ?, ?)").bind(id, other.id, reason, String(body.note ?? "").slice(0, 300) || null, Date.now()).run();
+    await afterReport(db, other.id);
     return json({ reported: true });
   }
   if (route === "invite") {

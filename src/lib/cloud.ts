@@ -30,6 +30,8 @@ export type Profile = {
   username: string | null;
   friendCode: string | null;
   nameChangeAt: number | null;
+  /** an anonymous guest account (Random Daily); signing up with an email keeps it, as a full account */
+  guest?: boolean;
 };
 
 export type CloudState = {
@@ -38,8 +40,10 @@ export type CloudState = {
   synced: number | null;
   error: string;
   profile: Profile | null;
+  /** signed in as a guest (Firebase anonymous sign-in): no email, no cloud save, Daily games only */
+  guest: boolean;
 };
-let state: CloudState = { status: CLOUD_ON ? "loading" : "off", email: null, synced: null, error: "", profile: null };
+let state: CloudState = { status: CLOUD_ON ? "loading" : "off", email: null, synced: null, error: "", profile: null, guest: false };
 const listeners = new Set<() => void>();
 const set = (s: Partial<CloudState>) => {
   state = { ...state, ...s };
@@ -76,6 +80,9 @@ const MESSAGES: Record<string, string> = {
   "auth/user-disabled": "Wrong email or password.",
   "auth/missing-password": "Type your password.",
   "auth/weak-password": "Use at least 8 characters.",
+  // Anonymous sign-in switched off in the Firebase console: guest play fails softly
+  "auth/operation-not-allowed": "Guest play isn't available right now. Sign in to play a random opponent.",
+  "auth/admin-restricted-operation": "Guest play isn't available right now. Sign in to play a random opponent.",
   "auth/email-already-in-use":
     "This email already has an account. Sign in with your password, or tap “Email me a sign-in link instead” once and then set a password in Settings.",
 };
@@ -118,12 +125,12 @@ export function initCloud() {
     }
     fb!.onAuthStateChanged(a, (u) => {
       if (u) {
-        set({ status: "signed-in", email: u.email, error: "" });
+        set({ status: "signed-in", email: u.email, error: "", guest: u.isAnonymous });
         void afterSignIn(u);
       } else {
         stopSync();
         if (state.status !== "need-email" && state.status !== "link-sent" && state.status !== "signing-in")
-          set({ status: "signed-out", email: null, synced: null, profile: null });
+          set({ status: "signed-out", email: null, synced: null, profile: null, guest: false });
       }
     });
   })().catch(() => set({ status: "signed-out", error: "Sign-in is not available right now." }));
@@ -163,7 +170,7 @@ export async function signOutCloud() {
   await pushNow().catch(() => undefined);
   const a = await load();
   await fb!.signOut(a);
-  set({ status: "signed-out", email: null, synced: null, profile: null });
+  set({ status: "signed-out", email: null, synced: null, profile: null, guest: false });
 }
 
 /** Creates an account with email + password. `agreed`: the 13+ / terms checkbox was ticked on this screen. */
@@ -176,8 +183,36 @@ export async function signUpPassword(email: string, password: string): Promise<b
   try {
     const a = await load();
     localStorage.setItem(PENDING_TERMS, TERMS_VERSION);
+    // a guest keeps their games and rating: the email is linked to the same account (same Firebase uid)
+    if (a.currentUser?.isAnonymous) {
+      const u = a.currentUser;
+      await fb!.linkWithCredential(u, fb!.EmailAuthProvider.credential(email.trim(), password));
+      await u.getIdToken(true);
+      set({ email: u.email, guest: false });
+      await afterSignIn(u);
+      return true;
+    }
     await fb!.createUserWithEmailAndPassword(a, email.trim(), password);
     return true;
+  } catch (e) {
+    set({ error: message(e) });
+    return false;
+  }
+}
+
+/**
+ * Random Daily as a guest: the 13+ / terms box was ticked on this screen. A Firebase anonymous sign-in, then the
+ * server registers it as a guest with an automatic name (Legionary_7KQ2). Nothing is saved to the cloud.
+ */
+export async function playAsGuest(): Promise<boolean> {
+  set({ error: "" });
+  try {
+    const a = await load();
+    localStorage.setItem(PENDING_TERMS, TERMS_VERSION);
+    const cred = await fb!.signInAnonymously(a);
+    // onAuthStateChanged registers it (PENDING_TERMS); wait for the profile so the caller can seek at once
+    for (let i = 0; i < 40 && !(state.profile?.username && !state.profile.needsTerms); i++) await new Promise((r) => setTimeout(r, 150));
+    return Boolean(cred.user && state.profile?.username);
   } catch (e) {
     set({ error: message(e) });
     return false;
@@ -269,8 +304,8 @@ async function afterSignIn(u: User) {
       p = await refreshProfile();
     }
   }
-  // accounts made before the age step keep saving; a brand-new one saves once it is registered
-  if (p?.registered) void startSync(u);
+  // accounts made before the age step keep saving; a brand-new one saves once it is registered; a guest saves nothing
+  if (p?.registered && !u.isAnonymous) void startSync(u);
 }
 
 /** The terms step (13+ and the terms) for a signed-in player who has not ticked it yet. */
@@ -297,7 +332,7 @@ export async function deleteAccount(): Promise<boolean> {
     if (!res.ok) throw new Error("server");
     stopSync();
     await fb!.deleteUser(u);
-    set({ status: "signed-out", email: null, synced: null, profile: null });
+    set({ status: "signed-out", email: null, synced: null, profile: null, guest: false });
     return true;
   } catch (e) {
     if ((e as { code?: string })?.code === "auth/requires-recent-login" && auth?.currentUser?.email) await sendLink(auth.currentUser.email);
