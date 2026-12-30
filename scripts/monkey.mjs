@@ -285,8 +285,9 @@ async function walk(name, launch, device, seed) {
       return "undo";
     }],
     [6, "battle", async () => {
-      if (!p.url().includes("battle=") && !p.url().includes("fen=")) await go(`/?battle=${pick(["queen-vs-2-rooks", "8-pawns-vs-queen", "knight-vs-bishop"])}`);
-      if (!(await p.locator(".board--interactive").count())) return "battle (no editor)";
+      // the Battle screen itself (the address carries the army on Play too)
+      if (!(await p.locator(".view.builder").count())) await go(`/?battle=${pick(["queen-vs-2-rooks", "8-pawns-vs-queen", "knight-vs-bishop"])}`);
+      if (!(await p.locator(".view.builder .board--interactive").count())) return "battle (no editor)";
       await p.locator(".edit-hint").evaluate((e) => e.scrollIntoView({ block: "start" })).catch(() => undefined);
       await p.waitForTimeout(250);
       const y0 = await p.evaluate(() => scrollY);
