@@ -97,6 +97,8 @@ export function leftText(deadline: number, now = Date.now()): string {
 }
 /** Under 12 hours on your own move: the red state. */
 export const isLate = (g: DailyGame, now = Date.now()) => g.status === "active" && g.turn === g.you && g.deadline - now < 12 * 3600_000;
+/** "2 Daily games waiting for your move" (the badges' spoken text). */
+export const yourMoveText = (n: number) => `${n} Daily game${n === 1 ? "" : "s"} waiting for your move`;
 export const myTurn = (g: DailyGame) => g.status === "active" && g.turn === g.you;
 /** Your move first (least time left first), then theirs, then ended games (newest first). */
 export function sortGames(list: DailyGame[]): DailyGame[] {

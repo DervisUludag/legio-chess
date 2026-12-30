@@ -30,7 +30,7 @@ import { battleFromPreset, readUrl, writeUrl, type Battle, type View } from "./s
 import { clearGame, gameInProgress, loadGame } from "./lib/playGame";
 import { XpGuide } from "./components/XpGuide";
 import { DailyGameView, DailyIncoming, OfflineStrip, PushSheet, SocialToast } from "./components/Daily";
-import { clearDaily, refreshDaily } from "./lib/daily";
+import { clearDaily, refreshDaily, useDaily, yourMoveText } from "./lib/daily";
 import { XpToast } from "./components/XpToast";
 import { NAV_EVENT } from "./lib/nav";
 
@@ -83,6 +83,28 @@ export default function App() {
   const [dailyId, setDailyId] = useState<string | null>(initial.game ?? null);
   const cloud = useCloud();
   const desktop = useDesktop();
+  // the Daily "your move" count: the badge on the Menu tab and on the Friends tile
+  const yourMove = useDaily().data?.yourMove ?? 0;
+  // Phones: the Menu sheet is one history entry, so Back closes it and stays on the screen (design pack 1).
+  // skipPop: our own history.back() when the sheet closes by ✕, the scrim, Escape or the Menu tab.
+  const drawerRef = useRef(false);
+  const tabRef = useRef<Tab>(tab);
+  useEffect(() => {
+    drawerRef.current = drawer;
+    tabRef.current = tab;
+  }, [drawer, tab]);
+  const skipPop = useRef(false);
+  const openMenu = () => {
+    if (!desktop && !(history.state as { legioMenu?: number } | null)?.legioMenu) history.pushState({ legioMenu: 1 }, "", location.href);
+    setDrawer(true);
+  };
+  const closeMenu = () => {
+    setDrawer(false);
+    if ((history.state as { legioMenu?: number } | null)?.legioMenu) {
+      skipPop.current = true;
+      history.back();
+    }
+  };
   // presence (the green dot) and invites: signed in, terms ticked, a username chosen
   const social = cloud.status === "signed-in" && Boolean(cloud.profile?.username) && !cloud.profile?.needsTerms;
   useEffect(() => presence(social), [social]);
@@ -125,8 +147,13 @@ export default function App() {
   // Back / Forward: show the screen the address now names
   useEffect(() => {
     const on = () => {
+      // our own step back over the Menu sheet's entry, or Back while the sheet is open: close it, stay here
+      if (skipPop.current || drawerRef.current) {
+        skipPop.current = false;
+        setDrawer(false);
+        return;
+      }
       const u = readUrl();
-      fromPop.current = true;
       if (u.battle) setBattle(u.battle);
       if (u.room) setRoom(u.room);
       if (u.game) setDailyId(u.game);
@@ -134,7 +161,10 @@ export default function App() {
       const sec = q.get("sec") as LearnSec | null;
       if (sec && LEARN_SECS.includes(sec)) setLearnSec(sec);
       setDrawer(false);
-      setTab((u.view as string) === "puzzles" ? "learn" : (u.view as Tab));
+      const next = (u.view as string) === "puzzles" ? "learn" : (u.view as Tab);
+      // only a new screen goes through the address effect (a same-screen step would leave fromPop set)
+      if (next !== tabRef.current) fromPop.current = true;
+      setTab(next);
     };
     window.addEventListener("popstate", on);
     return () => window.removeEventListener("popstate", on);
@@ -203,6 +233,7 @@ export default function App() {
   ];
   const tabOn = (id: (typeof nav)[number]["id"]) => tab === id || (id === "build" && tab === "sim") || (id === "play" && tab === "online");
   const openTab = (id: (typeof nav)[number]["id"]) => {
+    setDrawer(false);
     if (id === "play") resumePlay();
     else if (id === "learn") openLearn();
     else if (id === "build") go(battleView);
@@ -240,11 +271,7 @@ export default function App() {
       <OfflineStrip />
       {desktop ? (
         <TopBar nav={nav} isOn={tabOn} onTab={openTab} drawerOpen={drawer} onMenu={() => setDrawer(true)} onAccount={() => openSettings("account")} />
-      ) : (
-        <button type="button" className="menu-btn" onClick={() => setDrawer(true)} aria-label="Menu" aria-expanded={drawer} aria-controls="drawer">
-          <span aria-hidden="true" />
-        </button>
-      )}
+      ) : null}
       {notice ? (
         <p className="notice" role="status">
           {notice}{" "}
@@ -373,13 +400,14 @@ export default function App() {
       {desktop ? null : (
       <nav className="tabbar" aria-label="Main">
         {nav.map((n) => {
-          const on = tabOn(n.id);
+          // the sheet open: Menu is the lit tab (the page under it keeps aria-current)
+          const on = tabOn(n.id) && !drawer;
           return (
             <button
               key={n.id}
               type="button"
               className={`tabbar__item${on ? " tabbar__item--on" : ""}`}
-              aria-current={on ? "page" : undefined}
+              aria-current={tabOn(n.id) ? "page" : undefined}
               onClick={() => openTab(n.id)}
             >
               {/* the label names the button; the icon is decoration (gold on the active enamel plate when metal is on) */}
@@ -388,6 +416,22 @@ export default function App() {
             </button>
           );
         })}
+        <button
+          type="button"
+          className={`tabbar__item menu-btn${drawer ? " tabbar__item--on" : ""}`}
+          onClick={() => (drawer ? closeMenu() : openMenu())}
+          aria-label={yourMove ? `Menu, ${yourMoveText(yourMove)}` : "Menu"}
+          aria-expanded={drawer}
+          aria-controls="drawer"
+        >
+          <Icon id="menu" gold={drawer} className="tabbar__ico" />
+          <b>Menu</b>
+          {yourMove ? (
+            <span className="tab-badge" aria-hidden="true">
+              {yourMove > 9 ? "9+" : yourMove}
+            </span>
+          ) : null}
+        </button>
       </nav>
       )}
 
@@ -395,7 +439,9 @@ export default function App() {
         open={drawer}
         current={tab === "sim" ? "build" : tab === "online" ? "play" : tab}
         learnSec={learnSec}
-        onClose={() => setDrawer(false)}
+        sheet={!desktop}
+        yourMove={yourMove}
+        onClose={closeMenu}
         onNav={(t) => {
           setDrawer(false);
           if (t === "play") resumePlay();

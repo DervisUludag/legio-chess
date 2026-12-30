@@ -33,7 +33,8 @@ for (const [theme, width, height] of [["dark", 360, 800], ["light", 360, 800], [
     const small = await p.$$eval(".drawer__account button, .drawer__account .btn", (els) => els.filter((e) => e.getBoundingClientRect().height < 44).length);
     if (small) errors.push(`${tag} ${n}: ${small} account targets under 44 px`);
     if (await p.locator(".drawer--open").count()) {
-      const items = await p.$$eval(".drawer__list > button, .drawer__list > a", (els) => els.map((e) => e.textContent.trim()));
+      // phones: the Menu sheet's tiles (name + a dim line) and rows
+      const items = await p.$$eval(".drawer__tiles > button, .drawer__list > button, .drawer__list > a", (els) => els.map((e) => (e.querySelector(":scope > span:not(.ico):not(.tab-badge)")?.textContent ?? e.textContent).trim()));
       for (const gone of ["Themes", "Pieces", "Icon guide"]) expect(!items.some((t) => t.startsWith(gone)), `${tag} ${n}: "${gone}" is still in the drawer`);
       expect(items.includes("Settings"), `${tag} ${n}: no Settings item`);
       // the footer starts below the list's last item (no overlap with the shorts links)

@@ -81,16 +81,16 @@ const layout = (p) =>
   await p.locator(".learn-card .seg-go__b", { hasText: "Puzzles" }).click();
   await p.waitForTimeout(300);
   expect((await secOn(p)) === "Puzzles", `Home Daily Puzzle → ${await secOn(p)}`);
-  // the drawer rows
+  // the Menu sheet's tiles (phones: design pack 1; the side drawer's rows on desktop)
   for (const [row, want] of [["Signifer's March", "March"], ["Puzzles", "Puzzles"]]) {
     await p.locator(".menu-btn").first().click();
     await p.waitForSelector(".drawer--open");
-    await p.locator(".drawer__list > button", { hasText: row }).click();
+    await p.locator("#drawer").getByRole("button", { name: new RegExp(`^${row}`) }).click();
     await p.waitForTimeout(350);
     expect((await secOn(p)) === want, `drawer ${row} → ${await secOn(p)}`);
     await p.locator(".menu-btn").first().click();
     await p.waitForSelector(".drawer--open");
-    const on = await p.$$eval(".drawer__list .drawer__item--on", (els) => els.map((e) => e.textContent.trim()));
+    const on = await p.$$eval("#drawer .drawer__item--on", (els) => els.map((e) => e.textContent.trim()));
     expect(on.length === 1 && on[0].startsWith(row), `drawer highlight after ${row}: ${on.join(" | ")}`);
     await p.keyboard.press("Escape");
     await p.waitForTimeout(200);

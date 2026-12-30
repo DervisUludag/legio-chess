@@ -81,7 +81,9 @@ export const roomLink = (code: string) => `${window.location.origin}/?room=${cod
 export function writeUrl(b: Battle | null, view: View, room?: string, game?: string, learnSec?: string, push = false, playArmy = false) {
   // a new screen is a new history entry (Back / Forward step through screens: Codex QA L12); changes within a screen
   // (the armies while editing) replace the entry
-  const set = (url: string): void => (push && url !== location.pathname + location.search ? window.history.pushState(null, "", url) : window.history.replaceState(null, "", url));
+  // a screen opened from the phone's Menu sheet takes the sheet's own entry, so one Back goes to the screen before it
+  const fromMenu = Boolean((window.history.state as { legioMenu?: number } | null)?.legioMenu);
+  const set = (url: string): void => (push && !fromMenu && url !== location.pathname + location.search ? window.history.pushState(null, "", url) : window.history.replaceState(null, "", url));
   // Learn keeps its section in the address, so a reload stays there (Codex QA L13)
   if ((view as string) === "learn") return set(`/?view=learn${learnSec ? `&sec=${learnSec}` : ""}`);
   if (view === "online" && room) return set(`/?room=${room}`);

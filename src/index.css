@@ -302,17 +302,8 @@ html[data-theme="light"] .badge-row--new .badge span, html[data-theme="ice"] .ba
 .tcard--on { box-shadow: inset 0 0 0 2px var(--gold-line), 0 0 0 1px var(--gold-lo); }
 .tcard__check { position: absolute; top: -6px; right: -6px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--gold-fill); color: var(--gold-ink); font-weight: 900; font-size: 13px; box-shadow: 0 0 0 1px var(--gold-lo); }
 
-/* Side drawer + menu button (Simplify & Fun A). The button sits top left on every screen. */
-.menu-btn { position: absolute; z-index: 7; top: max(8px, env(safe-area-inset-top)); left: max(8px, calc(50% - 260px + 8px)); width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 8px; background: color-mix(in srgb, var(--bg) 70%, transparent); cursor: pointer; }
-.menu-btn span, .menu-btn span::before, .menu-btn span::after { display: block; width: 20px; height: 2px; background: var(--accent-text); border-radius: 1px; }
-.menu-btn span { position: relative; }
-.menu-btn span::before, .menu-btn span::after { content: ""; position: absolute; left: 0; }
-.menu-btn span::before { top: -6px; }
-.menu-btn span::after { top: 6px; }
-.masthead__kicker { padding-left: 48px; display: inline-block; }
-.masthead__title { margin-top: 14px; }
-.screen-head, .result-head { padding-left: 48px; }
-.btn--back { margin-left: 48px; }
+/* Side drawer (desktop) / Menu bottom sheet (phones). On phones the Menu is the 5th tab (Derviş, design pack 1,
+   30 Dec 2026): no floating ☰ button any more, so headers start at the left edge. */
 .drawer { position: fixed; inset: 0; z-index: 30; pointer-events: none; }
 .drawer__scrim { position: absolute; inset: 0; background: var(--scrim); opacity: 0; transition: opacity 0.2s ease; }
 .drawer__panel { position: absolute; top: 0; bottom: 0; left: 0; width: min(300px, 82vw); display: flex; flex-direction: column; gap: 6px; padding: max(12px, env(safe-area-inset-top)) 14px 20px; background: var(--metal-plate, var(--panel)), var(--bg); box-shadow: 4px 0 24px rgba(0, 0, 0, 0.4), inset -1px 0 0 var(--gold-line); transform: translateX(-102%); transition: transform 0.22s ease; overflow-y: auto; }
@@ -327,6 +318,20 @@ html[data-theme="light"] .badge-row--new .badge span, html[data-theme="ice"] .ba
 .drawer__soon em { font-style: normal; font-size: 13px; font-weight: 600; color: var(--accent-text); opacity: 0.85; }
 .drawer__sep { margin-top: 14px; padding: 0 6px 4px; font-family: var(--display); font-weight: 700; font-size: 13px; letter-spacing: 0.06em; color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .drawer__scrim, .drawer__panel { transition: none; } }
+/* phones: the Menu sheet rises from the tab bar, which stays visible (Menu lit) and tappable */
+.drawer--sheet { bottom: calc(var(--tab-h) + env(safe-area-inset-bottom)); overflow: hidden; }
+.drawer--sheet .drawer__panel { top: auto; left: 0; right: 0; width: auto; max-width: 520px; max-height: calc(100% - max(16px, env(safe-area-inset-top))); margin: 0 auto; padding: 8px 14px 14px; border-radius: 16px 16px 0 0; transform: translateY(102%); box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.5), inset 0 1px 0 var(--gold-line); }
+.drawer--sheet.drawer--open .drawer__panel { transform: none; }
+.drawer__grab { flex: none; display: block; width: 44px; height: 5px; margin: 0 auto 2px; border-radius: 3px; background: color-mix(in srgb, var(--accent) 70%, transparent); }
+.drawer--sheet .drawer__head { min-height: 40px; justify-content: flex-end; }
+.drawer--sheet .drawer__head .iconbtn, .drawer--sheet .drawer__head .ibtn { margin-left: 0; }
+.drawer__tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 4px 0 6px; }
+.drawer__tiles > button { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-height: 72px; padding: 10px 12px; border: 0; background: color-mix(in srgb, var(--bg) 55%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent); color: var(--text); font: inherit; font-weight: 700; font-size: 15px; line-height: 19px; text-align: left; cursor: pointer; }
+.drawer__tiles > button em { font-style: normal; font-weight: 500; font-size: 13px; line-height: 16px; color: var(--muted); }
+.drawer__tiles > .drawer__item--on { box-shadow: inset 0 0 0 1px var(--accent), inset 0 -3px 0 var(--accent); }
+.drawer__tiles .tab-badge { position: absolute; top: 8px; right: 8px; left: auto; }
+/* the Daily "your move" count: on the Menu tab and on the Friends tile */
+.tab-badge { position: absolute; z-index: 3; top: 5px; left: calc(50% + 7px); min-width: 19px; height: 19px; padding: 0 5px; border-radius: 10px; background: #d62b3a; color: #fff; font: 700 12px/19px var(--ui); text-align: center; box-shadow: 0 0 0 2px var(--surface, #1a0a0c); pointer-events: none; }
 .notice { margin: 60px 20px 0; padding: 10px 14px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--gold-line); }
 .link--small { align-self: center; min-height: 44px; font-size: 15px; }
 .review > summary { color: var(--accent-text); }
@@ -582,7 +587,7 @@ html[data-metal] .btn--primary:active::after { animation: legio-sweep-once 0.5s 
 /* Settings: backup code */
 .backup { display: flex; flex-direction: column; gap: 8px; }
 .code { width: 100%; font: 13px/1.4 ui-monospace, Menlo, monospace; padding: 8px 10px; background: var(--surface); color: var(--text); border: 0; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 50%, transparent); resize: vertical; word-break: break-all; }
-.screen-head--seg { padding-left: 48px; }
+.screen-head--seg { padding-left: 0; }
 .screen-head--seg .segc, .screen-head--seg > div { flex: 1; }
 .march { aspect-ratio: 390 / 702; }
 .march__foot { position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; padding: 0 20px 12px; display: flex; flex-direction: column; gap: 10px; background: linear-gradient(180deg, transparent, rgba(16, 14, 16, 0.85) 30%, #100e10); padding-top: 26px; }
@@ -715,7 +720,7 @@ html[data-metal] .btn--primary:active::after { animation: legio-sweep-once 0.5s 
 
 /* Home header, one row (Derviş 26 Dec 2026): [☰] LEGIO/CHESS … [rank coin] [logo]. The menu button stays
    fixed at the left; the stacked wordmark is as tall as the logo; the logo sits at the far right. */
-.masthead--row { display: flex; align-items: center; gap: 8px; min-height: 0; padding: max(8px, env(safe-area-inset-top)) 0 0 42px; margin-right: -12px; }
+.masthead--row { display: flex; align-items: center; gap: 8px; min-height: 0; padding: max(8px, env(safe-area-inset-top)) 0 0 0; margin-right: -12px; }
 .masthead--row .masthead__title { flex: 1; min-width: 0; display: flex; flex-direction: column; margin: 0; font-size: 20px; line-height: 21px; letter-spacing: 0.04em; white-space: nowrap; }
 .masthead--row .scutum { position: static; width: 38px; }
 .masthead--row .logo { position: static; }
@@ -1535,7 +1540,6 @@ html[data-hidden] .vs-die *, .vs-die[data-off] * { animation-play-state: paused 
 .offline-strip { position: sticky; top: 0; z-index: 30; margin: 0; padding: 6px 10px; justify-content: center; font-size: 12.5px; white-space: nowrap; line-height: 18px; color: var(--text); background: color-mix(in srgb, var(--panel) 92%, #000); box-shadow: inset 0 -1px 0 var(--gold-line); display: flex; align-items: center; gap: 6px; }
 .offline-strip b { font-weight: 800; }
 .offline-strip__dot { flex: none; width: 9px; height: 9px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--muted); }
-.app:has(.offline-strip) .menu-btn { top: 38px; }
 .app:has(.offline-strip) main { padding-top: 0; }
 .need-net { display: flex; gap: 10px; align-items: flex-start; }
 .need-net p { margin: 0; }
