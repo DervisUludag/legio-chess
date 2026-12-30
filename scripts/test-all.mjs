@@ -4,7 +4,8 @@
 // real Firebase or the live site (npm run test:prod does the read-only live smoke test).
 //   node scripts/test-all.mjs [--no-build] [--only a,b] [--skip a,b] [--full] [--no-retry]
 //   A UI test that fails gets one more try (engine timing); the table says "PASS (retry)" for those.
-//   --full adds the slow ones (the March puzzle re-checks with Stockfish, the puzzle pool).
+//   --full adds the slow ones (the March puzzle re-checks with Stockfish, the puzzle pool) and runs the monkey 10 min
+//   per browser instead of 3 (npm run test:monkey alone: 20 min, any seed).
 import { spawn } from "node:child_process";
 import { cpSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 
@@ -64,6 +65,8 @@ const TESTS = [
   ["daily-e2e", "ui", false],
   ["clock-e2e", "ui", false],
   ["declines-e2e", "ui", false],
+  // the seeded random user: 3 minutes per browser here (Chrome Pixel 7 + WebKit iPhone 13, seed 303); --full: 10
+  ["monkey", "ui", false],
 ];
 const FULL = [
   // a frame-rate budget (≥ 55 fps at 4× CPU throttle): only meaningful on an idle machine
@@ -140,6 +143,7 @@ for (const [name, kind, ts] of tests) {
   const a = ts ? ["--import", "./scripts/ts-register.mjs", `scripts/${name}.mjs`] : [`scripts/${name}.mjs`];
   const env = { BASE: "http://localhost:4173", OUT: `${OUT}${name}/` };
   // the update test edits a copy of the build (its sw.js) and serves it itself
+  if (name === "monkey") Object.assign(env, { MINUTES: flag("--full") ? "10" : "3", SEED: "303" });
   if (name === "update-toast") {
     const dir = `${OUT}update-dist`;
     rmSync(dir, { recursive: true, force: true });

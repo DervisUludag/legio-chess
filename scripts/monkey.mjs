@@ -19,7 +19,7 @@ const OUT = process.env.OUT ?? new URL("../screenshots/monkey/", import.meta.url
 mkdirSync(OUT, { recursive: true });
 const arg = (k, d) => (process.argv.includes(k) ? process.argv[process.argv.indexOf(k) + 1] : d);
 const MINUTES = Number(arg("--minutes", process.env.MINUTES ?? 20));
-const SEED = Number(arg("--seed", Math.floor(Math.random() * 1e9)));
+const SEED = Number(arg("--seed", process.env.SEED ?? Math.floor(Math.random() * 1e9)));
 const WHICH = arg("--browser", "both");
 const NOISE = /cloudflareinsights|beacon\.min\.js|ERR_BLOCKED_BY_CLIENT|favicon|net::ERR_|Failed to load resource|WebSocket|ERR_INTERNET_DISCONNECTED|Failed to fetch|Load failed|NetworkError/;
 const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
