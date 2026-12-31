@@ -20,7 +20,7 @@ export function TermsSummary({ agreed, onAgree, guest }: { agreed: boolean; onAg
             <b>Rules:</b> no insults, no cheating. You can block and report anyone.
           </li>
           <li>
-            <b>Clean-up:</b> a guest with no activity for 30 days is deleted with its games. Add an email in Settings to keep them.
+            <b>Clean-up:</b> a guest with no activity for 30 days is deleted with its games. Add an email or a Google account in Settings to keep them.
           </li>
         </ul>
       ) : (

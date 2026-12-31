@@ -27,7 +27,19 @@ execSync("npm run build", { cwd: root, stdio: "inherit" });
 const stage = mkdtempSync(join(tmpdir(), "legio-deploy-"));
 cpSync(join(root, "dist"), join(stage, "site"), { recursive: true });
 rmSync(join(stage, "site", "wrangler.json"), { force: true });
-writeFileSync(join(stage, "wrangler.jsonc"), JSON.stringify({ name: "legio-chess", pages_build_output_dir: "./site", compatibility_date: "2026-12-17" }, null, 2));
+// Pages Functions: /__/auth/* goes to Firebase's sign-in helper (Google sign-in by redirect
+// on our own domain; functions/__/[[path]].js). Its host comes from the build's Firebase config (.env.production).
+cpSync(join(root, "functions"), join(stage, "functions"), { recursive: true });
+let authHost = "";
+for (const line of readFileSync(join(root, ".env.production"), "utf8").split("\n")) {
+  const m = line.match(/^\s*VITE_FIREBASE_AUTH_DOMAIN\s*=\s*["']?([a-z0-9.-]+\.firebaseapp\.com)["']?\s*$/);
+  if (m) authHost = m[1];
+}
+if (!authHost) throw new Error("VITE_FIREBASE_AUTH_DOMAIN in .env.production must be <project>.firebaseapp.com (the proxy's target)");
+writeFileSync(
+  join(stage, "wrangler.jsonc"),
+  JSON.stringify({ name: "legio-chess", pages_build_output_dir: "./site", compatibility_date: "2026-12-17", vars: { FIREBASE_AUTH_HOST: authHost } }, null, 2),
+);
 
 console.log(`Deploying ${commit} to Cloudflare Pages (legio-chess, main)…`);
 const r = spawnSync("npx", ["--yes", "wrangler@4", "pages", "deploy", "--project-name", "legio-chess", "--branch", "main", "--commit-hash", commit], { cwd: stage, env, stdio: "inherit" });

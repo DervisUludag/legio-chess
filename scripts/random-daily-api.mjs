@@ -44,7 +44,10 @@ const fakeIp = () => `198.51.100.${Math.floor(Math.random() * 250) + 1}-${Math.r
 function client(token, ip = fakeIp()) {
   const u = { token, ip };
   u.call = async (path, method = "GET", body) => {
-    const res = await fetch(`${API}/${path}`, { method, headers: { authorization: `Bearer ${u.token}`, "CF-Connecting-IP": u.ip, ...(body ? { "content-type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined });
+    const go = () => fetch(`${API}/${path}`, { method, headers: { authorization: `Bearer ${u.token}`, "CF-Connecting-IP": u.ip, ...(body ? { "content-type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined });
+    // the slow reports.mjs calls (wrangler, seconds each) leave the kept-alive socket idle and the dev server closes
+    // it; the next request on it fails before reaching the Worker ("other side closed"): send it once more
+    const res = await go().catch((e) => (e?.cause?.code === "UND_ERR_SOCKET" ? go() : Promise.reject(e)));
     return res.json();
   };
   return u;

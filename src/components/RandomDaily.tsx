@@ -8,6 +8,7 @@ import { Seg } from "./Ui";
 import { Icon } from "./Icon";
 import { TermsSummary } from "./TermsSummary";
 import { PushToggle } from "./Daily";
+import { GoogleButton, OrLine } from "./GoogleButton";
 import { playAsGuest, useCloud } from "../lib/cloud";
 import { cancelSeek, refreshDaily, seekDaily, useDaily } from "../lib/daily";
 
@@ -153,7 +154,7 @@ export function RandomDaily({ onOpen, onBot, onAccount }: { onOpen: (id: string)
             {ready ? null : (
               <>
                 <p>
-                  <b>Play as a guest.</b> You get a name like Legionary_7KQ2. Add an email later in Settings to keep your games and rating.
+                  <b>Play as a guest.</b> You get a name like Legionary_7KQ2. Add an email or a Google account later in Settings to keep your games and rating.
                 </p>
                 <TermsSummary agreed={agreed} onAgree={setAgreed} guest />
               </>
@@ -166,6 +167,12 @@ export function RandomDaily({ onOpen, onBot, onAccount }: { onOpen: (id: string)
             <button type="button" className="btn btn--primary" disabled={busy || (!ready && !agreed) || (needNotice && !notice)} onClick={() => void go()}>
               <span>{busy ? "Looking…" : ready ? "Find an opponent" : "Play as a guest · find an opponent"}</span> <span aria-hidden="true">→</span>
             </button>
+            {!ready ? (
+              <>
+                <OrLine />
+                <GoogleButton agreed={agreed} />
+              </>
+            ) : null}
             {!ready && onAccount ? (
               <button type="button" className="btn" onClick={onAccount}>
                 I have an account: sign in

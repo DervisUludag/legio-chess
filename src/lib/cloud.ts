@@ -2,14 +2,21 @@
 // Worker (/api/me/progress). The Firebase SDK loads only when needed, so the app stays light.
 // Without the VITE_FIREBASE_* config (see .env.example) the feature is simply hidden.
 import { useSyncExternalStore } from "react";
-import type { Auth, User } from "firebase/auth";
+import type { Auth, OAuthCredential, User } from "firebase/auth";
 import { merge, readLocal, same, writeLocal, type Progress } from "./merge";
 import { subscribeProgress } from "./xp";
 import { titlesOf } from "./titles";
 
+/**
+ * Hosts that serve Firebase's sign-in helper themselves (/__/auth/*, proxied to <project>.firebaseapp.com by
+ * functions/__/auth/[[path]].js): there the auth domain is the site itself, so Google sign-in by redirect works under
+ * Safari's tracking prevention and in an iPhone home-screen app (Firebase › "Best practices for signInWithRedirect",
+ * option 3). Anywhere else (previews, localhost) the build's authDomain stays.
+ */
+const SELF_AUTH_HOSTS = ["legiochess.com"];
 const CONFIG = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY as string | undefined,
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN as string | undefined,
+  authDomain: typeof location !== "undefined" && SELF_AUTH_HOSTS.includes(location.hostname) ? location.hostname : (import.meta.env.VITE_FIREBASE_AUTH_DOMAIN as string | undefined),
   projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID as string | undefined,
   appId: import.meta.env.VITE_FIREBASE_APP_ID as string | undefined,
 };
@@ -18,6 +25,8 @@ const EMULATOR = import.meta.env.VITE_AUTH_EMULATOR as string | undefined;
 export const CLOUD_ON = Boolean(CONFIG.apiKey && CONFIG.projectId);
 
 const EMAIL_KEY = "legio.signinEmail";
+/** Set just before a Google redirect leaves the app, so the result is read once on the way back. */
+const GOOGLE_PENDING = "legio.googleRedirect";
 /** The terms version the player agreed to (13+ and the terms, one checkbox) before the sign-in link was sent. */
 const PENDING_TERMS = "legio.pendingTerms";
 /** The Terms of Use / Privacy Policy version the app asks for (matches the Worker's TERMS_VERSION). */
@@ -42,8 +51,16 @@ export type CloudState = {
   profile: Profile | null;
   /** signed in as a guest (Firebase anonymous sign-in): no email, no cloud save, Daily games only */
   guest: boolean;
+  /**
+   * A guest chose a Google account that already has a Legio account: the guest's games can't move there. Shown as a
+   * question (GoogleSwitch) before anything changes; never merged silently.
+   */
+  switchOffer: SwitchOffer | null;
+  /** Google sign-in is linked to this account (a member can add it in Settings) */
+  google: boolean;
 };
-let state: CloudState = { status: CLOUD_ON ? "loading" : "off", email: null, synced: null, error: "", profile: null, guest: false };
+export type SwitchOffer = { email: string | null; name: string | null; games: number; active: number };
+let state: CloudState = { status: CLOUD_ON ? "loading" : "off", email: null, synced: null, error: "", profile: null, guest: false, switchOffer: null, google: false };
 const listeners = new Set<() => void>();
 const set = (s: Partial<CloudState>) => {
   state = { ...state, ...s };
@@ -123,10 +140,23 @@ export function initCloud() {
       if (email) await completeSignIn(email);
       else set({ status: "need-email" });
     }
+    // back from a Google redirect: its error is shown after the first auth state below (which clears errors)
+    let redirectError: unknown = null;
+    if (localStorage.getItem(GOOGLE_PENDING)) {
+      localStorage.removeItem(GOOGLE_PENDING);
+      await fb!
+        .getRedirectResult(a)
+        .then((r) => (r?.operationType === "link" ? linked(r.user) : undefined))
+        .catch((e) => (redirectError = e));
+    }
     fb!.onAuthStateChanged(a, (u) => {
       if (u) {
-        set({ status: "signed-in", email: u.email, error: "", guest: u.isAnonymous });
+        set({ status: "signed-in", email: u.email, error: "", guest: u.isAnonymous, google: hasGoogle(u) });
         void afterSignIn(u);
+        if (redirectError) {
+          void googleError(redirectError);
+          redirectError = null;
+        }
       } else {
         stopSync();
         if (state.status !== "need-email" && state.status !== "link-sent" && state.status !== "signing-in")
@@ -170,7 +200,7 @@ export async function signOutCloud() {
   await pushNow().catch(() => undefined);
   const a = await load();
   await fb!.signOut(a);
-  set({ status: "signed-out", email: null, synced: null, profile: null, guest: false });
+  set({ status: "signed-out", email: null, synced: null, profile: null, guest: false, switchOffer: null, google: false });
 }
 
 /** Creates an account with email + password. `agreed`: the 13+ / terms checkbox was ticked on this screen. */
@@ -198,6 +228,140 @@ export async function signUpPassword(email: string, password: string): Promise<b
     set({ error: message(e) });
     return false;
   }
+}
+
+/**
+ * Popups are unreliable in Safari on iPhone and iPad and in a home-screen app (standalone): there Google sign-in
+ * goes by redirect (the page leaves and comes back; the result is read in initCloud). Elsewhere a popup, and a
+ * redirect when the browser blocks it.
+ */
+function redirectOnly() {
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const standalone = matchMedia("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true;
+  return ios || standalone;
+}
+let pendingCred: OAuthCredential | null = null;
+
+const hasGoogle = (u: User) => u.providerData.some((p) => p.providerId === "google.com");
+
+/**
+ * Google was linked to the signed-in account (same Firebase uid): a guest keeps its games, rating and name and is a
+ * member from now on; a member can sign in with Google as well as before.
+ */
+async function linked(u: User) {
+  await u.getIdToken(true);
+  set({ email: u.email, guest: false, status: "signed-in", google: hasGoogle(u) });
+  await afterSignIn(u);
+}
+
+async function googleError(e: unknown): Promise<false> {
+  const code = (e as { code?: string })?.code ?? "";
+  if (["auth/popup-closed-by-user", "auth/cancelled-popup-request", "auth/user-cancelled"].includes(code)) return false;
+  const u = auth?.currentUser;
+  // a member adding Google: that Google account belongs to another Legio account; accounts are never merged
+  if (u && !u.isAnonymous && ["auth/credential-already-in-use", "auth/email-already-in-use", "auth/account-exists-with-different-credential"].includes(code)) {
+    set({ error: "This Google account already has its own Legio account. Accounts can't be merged: sign out and use “Continue with Google” to open that one, or pick another Google account." });
+    return false;
+  }
+  if (code === "auth/provider-already-linked") {
+    set({ error: "Google is already linked to this account." });
+    return false;
+  }
+  // the Google account already has a Legio account (or its email does): ask before anything changes
+  if ((code === "auth/credential-already-in-use" || code === "auth/email-already-in-use") && u?.isAnonymous) {
+    const cred = fb!.GoogleAuthProvider.credentialFromError(e as Parameters<typeof import("firebase/auth").GoogleAuthProvider.credentialFromError>[0]);
+    if (cred) {
+      pendingCred = cred;
+      const g = await apiCall<{ games?: number; active?: number }>("me/guest").catch(() => null);
+      set({
+        switchOffer: {
+          email: (e as { customData?: { email?: string } }).customData?.email ?? null,
+          // after a redirect the profile may not be loaded yet
+          name: state.profile?.username ?? (await refreshProfile())?.username ?? null,
+          games: g?.data.games ?? 0,
+          active: g?.data.active ?? 0,
+        },
+      });
+      return false;
+    }
+  }
+  set({
+    error:
+      code === "auth/operation-not-allowed" || code === "auth/unauthorized-domain"
+        ? "Google sign-in isn't available right now. Use your email instead."
+        : code === "auth/account-exists-with-different-credential"
+          ? "This Google email already has a Legio account with a password. Sign in with your password."
+          : code === "auth/popup-blocked"
+            ? "Your browser blocked the Google window. Allow pop-ups for this site, or try again."
+            : message(e),
+  });
+  return false;
+}
+
+/**
+ * "Continue with Google". Signed out: signs in (a new account gets the terms step, or none when `agreed`, the 13+ /
+ * terms box, was ticked on this screen). A guest: links Google to the same account, so its games, rating and name
+ * stay. A member (Settings › Add Google sign-in): links Google too, so either way opens the same account. Only the Firebase uid reaches our server; Google's email stays with Firebase Auth, the name and photo unused.
+ */
+export async function signInGoogle(agreed = false): Promise<boolean> {
+  set({ error: "" });
+  try {
+    const a = await load();
+    if (agreed) localStorage.setItem(PENDING_TERMS, TERMS_VERSION);
+    const provider = new fb!.GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: "select_account" });
+    const u = a.currentUser;
+    // a guest, or a member adding Google in Settings: linked to the same account
+    const link = Boolean(u);
+    const redirect = async () => {
+      localStorage.setItem(GOOGLE_PENDING, "1");
+      if (link) await fb!.linkWithRedirect(u!, provider);
+      else await fb!.signInWithRedirect(a, provider);
+      return true;
+    };
+    if (redirectOnly()) return await redirect();
+    try {
+      if (link) await linked((await fb!.linkWithPopup(u!, provider)).user);
+      else await fb!.signInWithPopup(a, provider);
+      return true;
+    } catch (e) {
+      if ((e as { code?: string })?.code === "auth/popup-blocked") return await redirect();
+      throw e;
+    }
+  } catch (e) {
+    return googleError(e);
+  }
+}
+
+/**
+ * The guest said yes to signing in to the Google account it already has: the server ends the guest's running games
+ * as unrated draws and removes the guest; then the Google account signs in. No games are moved.
+ */
+export async function acceptSwitch(): Promise<boolean> {
+  const cred = pendingCred;
+  set({ error: "" });
+  try {
+    const a = await load();
+    const u = a.currentUser;
+    if (!cred || !u?.isAnonymous) throw new Error("gone");
+    const r = await apiCall("me/guest/leave", "POST");
+    if (!r.ok) throw new Error("server");
+    await fb!.deleteUser(u).catch(() => fb!.signOut(a));
+    pendingCred = null;
+    set({ switchOffer: null, profile: null });
+    await fb!.signInWithCredential(a, cred);
+    return true;
+  } catch (e) {
+    set({ switchOffer: null, error: (e as Error)?.message === "server" ? "Couldn't do that. Try again." : "Tap “Continue with Google” once more." });
+    pendingCred = null;
+    return false;
+  }
+}
+
+/** The guest said no: nothing changes, it stays a guest. */
+export function declineSwitch() {
+  pendingCred = null;
+  set({ switchOffer: null });
 }
 
 /**

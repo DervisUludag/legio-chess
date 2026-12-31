@@ -7,6 +7,7 @@ import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { ScreenHead } from "./ScreenHead";
 import { IconBtn } from "./Icon";
 import { TermsSummary } from "./TermsSummary";
+import { GoogleButton } from "./GoogleButton";
 import { DailySection, InviteSheet, NeedNet } from "./Daily";
 import { RandomDaily } from "./RandomDaily";
 import { useOnline } from "../lib/net";
@@ -51,6 +52,7 @@ export function Friends({ initialCode, onAccount, onRoom, onLinkGame, onDaily, o
         <button type="button" className="btn btn--primary" onClick={onAccount}>
           <span>Sign in</span> <span aria-hidden="true">→</span>
         </button>
+        <GoogleButton />
       </div>
     );
   else if (!p) body = <p className="dim">Loading…</p>;

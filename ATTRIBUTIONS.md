@@ -19,6 +19,7 @@ Lesson sources: FIDE Laws of Chess (2023), art. 3.8.2; L. Kaufman, "The Evaluati
 - Cinzel by Natanael Gama, SIL Open Font License 1.1.
 - Cormorant Garamond by Christian Thalmann, SIL Open Font License 1.1.
 - Inter by Rasmus Andersson, SIL Open Font License 1.1.
+- Roboto Medium (Roboto 3 by Christian Robertson and Google), SIL Open Font License 1.1: only the letters of "Continue with Google" (`public/fonts/roboto-500-google.woff2`, a Google Fonts subset), for Google's sign-in button.
 
 Bundled through Fontsource (`@fontsource/cinzel`, `@fontsource/cormorant-garamond`, `@fontsource-variable/inter`).
 

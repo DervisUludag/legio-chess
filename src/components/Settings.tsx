@@ -5,6 +5,7 @@ import { Icon, IconBtn } from "./Icon";
 import { PointsToggle, Seg } from "./Ui";
 import { exportCode, importCode } from "../lib/backup";
 import { CHANNEL } from "../lib/links";
+import { GoogleButton, OrLine } from "./GoogleButton";
 import { completeSignIn, deleteAccount, MIN_PASSWORD, register, resetPassword, sendLink, setPassword, signInPassword, signOutCloud, signUpPassword, useCloud } from "../lib/cloud";
 import { TermsSummary } from "./TermsSummary";
 import { setWave, useWave } from "../lib/motion";
@@ -390,7 +391,7 @@ function Account() {
             Playing as a guest: <b>{cloud.profile?.username ?? "Legionary"}</b>.
           </p>
           <p className="dim">
-            Your Daily games and rating are on our server; a guest with no move for 30 days is removed with its games. Create an account below to keep them, with the same name until you change it.
+            Your Daily games and rating are on our server; a guest with no move for 30 days is removed with its games. Add an email or a Google account below to keep them, with the same name until you change it.
           </p>
           <div className="actions">
             <button type="button" className="btn" onClick={() => void signOutCloud()}>
@@ -413,6 +414,18 @@ function Account() {
         </p>
         {cloud.error ? <p className="note-line">{cloud.error}</p> : null}
         <SetPassword />
+        <div className="link-google" id="link-google">
+          {cloud.google ? (
+            <p className="dim">Google sign-in is on for this account.</p>
+          ) : (
+            <>
+              <p className="dim">
+                <b>Add Google sign-in.</b> Then you can also sign in with your Google account. Same account, same progress.
+              </p>
+              <GoogleButton />
+            </>
+          )}
+        </div>
         <div className="actions">
           <button type="button" className="btn" onClick={() => void signOutCloud()}>
             Sign out
@@ -604,6 +617,12 @@ function SignIn({ done, privacy }: { done: string; privacy: React.ReactNode }) {
           </button>
         </form>
       )}
+      {mode === "signin" || mode === "create" ? (
+        <>
+          <OrLine />
+          <GoogleButton agreed={mode === "create" && agreed} />
+        </>
+      ) : null}
       {err || cloud.error ? (
         <p className="note-line" role="alert">
           {err || cloud.error}

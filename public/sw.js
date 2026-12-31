@@ -39,8 +39,9 @@ self.addEventListener("activate", (e) => {
 self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET" || new URL(req.url).origin !== location.origin) return;
-  // The game server (/api) is live data: never cached.
-  if (new URL(req.url).pathname.startsWith("/api/")) return;
+  // The game server (/api) is live data: never cached. Firebase's sign-in helper (/__/auth/*, proxied) neither: a
+  // navigation to its handler must not replace the cached app page.
+  if (new URL(req.url).pathname.startsWith("/api/") || new URL(req.url).pathname.startsWith("/__/")) return;
   if (req.mode === "navigate") {
     e.respondWith(fetch(req).then((res) => { caches.open(CACHE).then((c) => c.put("/", res.clone())); return res; }).catch(() => caches.match("/", { ignoreVary: true })));
     return;

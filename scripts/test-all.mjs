@@ -27,6 +27,7 @@ const TESTS = [
   ["daily-api", "api", false],
   ["clock-api", "api", false],
   ["random-daily-api", "api", false],
+  ["google-api", "api", false],
   // the app
   ["play-army-ladder", "ui", true],
   ["en-passant", "ui", false],
@@ -70,6 +71,7 @@ const TESTS = [
   ["clock-e2e", "ui", false],
   ["declines-e2e", "ui", false],
   ["random-daily-e2e", "ui", false],
+  ["google-e2e", "ui", false],
   // the seeded random user: 3 minutes per browser here (Chrome Pixel 7 + WebKit iPhone 13, seed 303); --full: 10
   ["monkey", "ui", false],
 ];

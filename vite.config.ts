@@ -35,7 +35,11 @@ function swBuildHash(): Plugin {
 
 // /api goes to the rooms Worker (worker/): `npm run rooms` serves it locally on :8787.
 // In production the Worker answers legiochess.com/api/* itself.
-const api = { '/api': { target: 'http://127.0.0.1:8787', ws: true, changeOrigin: true } }
+// The Auth emulator through the app's own origin too (only the same-origin test build uses it, npm run
+// build:emulator-same): Firebase's sign-in helper on the app's own site, as legiochess.com serves it in production
+// (functions/__/[[path]].js), so Safari keeps the Google redirect result (scripts/google-e2e.mjs, WebKit).
+const emu = { target: 'http://127.0.0.1:9099', changeOrigin: true }
+const api = { '/api': { target: 'http://127.0.0.1:8787', ws: true, changeOrigin: true }, '/emulator': emu, '/identitytoolkit.googleapis.com': emu, '/securetoken.googleapis.com': emu }
 
 // https://vite.dev/config/
 export default defineConfig({

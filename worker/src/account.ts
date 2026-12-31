@@ -165,19 +165,26 @@ export async function deleteUser(env: AccountEnv, id: string) {
 export async function cleanGuests(env: AccountEnv, before: number): Promise<number> {
   const db = env.DB;
   const gone = (await db.prepare("SELECT id FROM users WHERE guest = 1 AND COALESCE(last_seen, created_at) < ? LIMIT 200").bind(before).all<{ id: string }>()).results;
-  for (const g of gone) {
-    await db
-      .prepare("UPDATE daily_games SET status = 'over', winner = NULL, reason = 'abandoned', rated = 0, draw_offer = NULL, ended_at = ?2, updated_at = ?2 WHERE status = 'active' AND (white_id = ?1 OR black_id = ?1)")
-      .bind(g.id, Date.now())
-      .run();
-    // the other player keeps the game on their list ("A former player"); the guest's side points nowhere
-    await db.batch([
-      db.prepare("UPDATE daily_games SET white_id = 'gone' WHERE white_id = ?").bind(g.id),
-      db.prepare("UPDATE daily_games SET black_id = 'gone' WHERE black_id = ?").bind(g.id),
-    ]);
-    await deleteUser(env, g.id);
-  }
+  for (const g of gone) await removeGuest(env, g.id);
   return gone.length;
+}
+
+/**
+ * Removes one guest: a game still running against it ends as an unrated draw ("abandoned"); the other player keeps
+ * it on their list ("A former player"), the guest's side points nowhere; then every row of the guest goes. Used by the
+ * nightly clean-up and by a guest who signs in to an existing account instead (POST /api/me/guest/leave).
+ */
+export async function removeGuest(env: AccountEnv, id: string): Promise<void> {
+  const db = env.DB;
+  await db
+    .prepare("UPDATE daily_games SET status = 'over', winner = NULL, reason = 'abandoned', rated = 0, draw_offer = NULL, ended_at = ?2, updated_at = ?2 WHERE status = 'active' AND (white_id = ?1 OR black_id = ?1)")
+    .bind(id, Date.now())
+    .run();
+  await db.batch([
+    db.prepare("UPDATE daily_games SET white_id = 'gone' WHERE white_id = ?").bind(id),
+    db.prepare("UPDATE daily_games SET black_id = 'gone' WHERE black_id = ?").bind(id),
+  ]);
+  await deleteUser(env, id);
 }
 
 export async function userFor(env: AccountEnv, uid: string, create: boolean, terms = false): Promise<string | null> {
@@ -210,6 +217,24 @@ export async function account(req: Request, env: AccountEnv, path: string[]): Pr
   if (path.length === 1 && req.method === "DELETE") {
     if (me.user) await deleteUser(env, me.user.id);
     return json({ deleted: true });
+  }
+
+  // A guest that signs in to an account it already has (Google or email already in use): the guest's games can't be
+  // moved to another account. GET /api/me/guest says what it leaves (games running, games in all); POST
+  // /api/me/guest/leave, after the player said yes, ends the running ones as unrated draws and removes the guest.
+  if (path[1] === "guest" && (path.length === 2 || (path.length === 3 && path[2] === "leave"))) {
+    if (!me.user || me.user.guest !== 1 || me.provider !== "anonymous") return json({ error: "Only a guest can do that.", code: 403 });
+    if (path.length === 2 && req.method === "GET") {
+      const r = await env.DB.prepare("SELECT COUNT(*) AS games, COALESCE(SUM(status = 'active'), 0) AS active FROM daily_games WHERE white_id = ?1 OR black_id = ?1")
+        .bind(me.user.id)
+        .first<{ games: number; active: number }>();
+      return json({ games: r?.games ?? 0, active: r?.active ?? 0 });
+    }
+    if (path.length === 3 && req.method === "POST") {
+      await removeGuest(env, me.user.id);
+      return json({ left: true });
+    }
+    return json({ error: "not found" }, 404);
   }
 
   // GET /api/me/profile: who am I to the server (nothing is created)

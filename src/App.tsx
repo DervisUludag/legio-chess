@@ -10,6 +10,7 @@ import { Friends } from "./components/Friends";
 import { Icon } from "./components/Icon";
 import type { IconId } from "./lib/icons";
 import { InviteModal } from "./components/InviteModal";
+import { GoogleSwitch } from "./components/GoogleButton";
 import { IconGuide } from "./components/IconGuide";
 import { Builder } from "./components/Builder";
 import { Home } from "./components/Home";
@@ -459,6 +460,7 @@ export default function App() {
       {tab === "friends" ? null : <SocialToast />}
       <PushSheet />
       <InviteModal onRoom={openRoom} />
+      <GoogleSwitch />
       <UpdateToast />
       {share !== undefined ? <ShareModal battle={shareBattle ?? battle} games={share} onClose={() => setShare(undefined)} /> : null}
       {askNew ? (

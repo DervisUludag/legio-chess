@@ -16,6 +16,8 @@ Third-party assets keep their own licences:
 - Stockfish (GPL-3.0);
 - chess.js (BSD-2-Clause);
 - the optional "Classic" cburnett pieces (CC BY-SA 3.0);
-- the fonts Cinzel, Cormorant Garamond and Inter (SIL OFL 1.1).
+- the fonts Cinzel, Cormorant Garamond, Inter and Roboto (SIL OFL 1.1).
+
+The Google "G" logo in the "Continue with Google" button (`src/components/GoogleButton.tsx`) is a trademark of Google LLC, used only for that button and as Google's sign-in branding guidelines describe; it is not licensed under the GPL.
 
 See `ATTRIBUTIONS.md`.
