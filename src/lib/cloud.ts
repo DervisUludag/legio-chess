@@ -103,6 +103,7 @@ const MESSAGES: Record<string, string> = {
   "auth/email-already-in-use":
     "This email already has an account. Sign in with your password, or tap “Email me a sign-in link instead” once and then set a password in Settings.",
 };
+const SAVE_ERROR = "Couldn't reach the save server. Your progress is safe on this device; we'll try again.";
 /** Passwords: at least 8 characters (Firebase itself asks for 6). */
 export const MIN_PASSWORD = 8;
 const message = (e: unknown) => MESSAGES[(e as { code?: string })?.code ?? ""] ?? "Something went wrong. Please try again.";
@@ -529,9 +530,10 @@ async function startSync(u: User) {
     if (!same(merged, readLocal())) writeLocal(merged);
     if (!json.data || !same(merged, json.data)) await push(u, merged);
     else lastPushed = merged;
-    set({ synced: Date.now(), error: "" });
+    // a save clears only its own error, not another one on screen (a Google sign-in refusal just after a redirect)
+    set({ synced: Date.now(), ...(state.error === SAVE_ERROR ? { error: "" } : {}) });
   } catch {
-    set({ error: "Couldn't reach the save server. Your progress is safe on this device; we'll try again." });
+    set({ error: SAVE_ERROR });
   }
   stopWatch?.();
   stopWatch = subscribeProgress(() => {
